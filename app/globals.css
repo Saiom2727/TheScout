@@ -1,26 +1,36 @@
+
+
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --foreground-rgb: 15, 23, 42;
+  --background-start-rgb: 243, 244, 246; /* Cool athletic grey */
+  --background-end-rgb: 255, 255, 255;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: rgb(var(--foreground-rgb));
+  background-color: rgb(var(--background-start-rgb));
+  /* Tactical athletic grid pattern */
+  background-image: linear-gradient(rgba(0, 0, 0, 0.03) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.03) 2px, transparent 2px);
+  background-size: 32px 32px;
+}
+
+/* Sporty, Punchy Utilities */
+
+@utility btn-primary {
+  @apply bg-blue-700 hover:bg-blue-800 text-white font-black uppercase tracking-wide py-3 px-6 rounded-xl transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 active:scale-95 active:translate-y-0 flex items-center justify-center;
+}
+
+@utility btn-secondary {
+  @apply bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200 font-black uppercase tracking-wide py-3 px-6 rounded-xl transition-all shadow-sm hover:shadow hover:-translate-y-0.5 active:scale-95 active:translate-y-0 flex items-center justify-center;
+}
+
+@utility section-title {
+  @apply text-xl font-black text-slate-900 tracking-widest uppercase mb-6 flex items-center gap-2;
+}
+
+@utility input-field {
+  @apply w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 outline-none transition-all text-slate-900 font-semibold shadow-sm;
 }
