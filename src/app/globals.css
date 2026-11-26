@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------
+   The Scout design tokens (identity carried over from the prototype)
+   ink   – near-black: text, scoreboards, primary buttons
+   volt  – electric lime accent: fills and highlights only, never as
+           text on a light background (fails contrast)
+   paper – warm off-white page background
+   Text contrast: muted text uses text-ink/65 (≥5.9:1), never lighter;
+   axe checks every page in tests/e2e/a11y.spec.ts.
+   ------------------------------------------------------------------ */
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-barlow), var(--font-geist-sans), sans-serif;
+}
+
+@theme {
+  --color-ink: #0c0d10;
+  --color-ink-2: #1a1c22;
+  --color-volt: #d4ff3a;
+  --color-volt-dim: #b8e61f;
+  --color-paper: #f4f4ef;
+  --color-live: #b42318; /* ≥5:1 on white, paper and its own 10% tint */
+  --color-success: #15803d;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+::selection {
+  background: var(--color-volt);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+@utility live-dot {
+  @apply inline-block size-2 rounded-full bg-live;
+  animation: live-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

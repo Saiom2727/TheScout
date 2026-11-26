@@ -1,0 +1,109 @@
+'use client'
+
+import Link from 'next/link'
+import { useActionState } from 'react'
+import { Field, FormAlert, SubmitButton } from '@/ui/form'
+import { logIn, requestPasswordReset, signUp, updatePassword } from './actions'
+
+export function SignUpForm() {
+  const [state, action] = useActionState(signUp, null)
+  const errors = state && !state.ok ? state.fieldErrors : undefined
+  if (state?.ok) return <FormAlert state={state} />
+  return (
+    <form action={action} className="flex flex-col gap-5" noValidate>
+      <Field label="Email" name="email" type="email" autoComplete="email" required errors={errors?.email} />
+      <Field
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        required
+        minLength={8}
+        hint="At least 8 characters."
+        errors={errors?.password}
+      />
+      <FormAlert state={state} />
+      <SubmitButton pendingText="Creating account…">Create account</SubmitButton>
+      <p className="text-center text-sm text-ink/65">
+        Already on The Scout?{' '}
+        <Link href="/log-in" className="font-semibold text-ink underline underline-offset-4">
+          Log in
+        </Link>
+      </p>
+    </form>
+  )
+}
+
+export function LogInForm({ next }: { next?: string }) {
+  const [state, action] = useActionState(logIn, null)
+  const errors = state && !state.ok ? state.fieldErrors : undefined
+  return (
+    <form action={action} className="flex flex-col gap-5" noValidate>
+      {next && <input type="hidden" name="next" value={next} />}
+      <Field label="Email" name="email" type="email" autoComplete="email" required errors={errors?.email} />
+      <Field
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        required
+        errors={errors?.password}
+      />
+      <div className="-mt-2 text-right">
+        <Link href="/forgot-password" className="text-sm font-semibold text-ink/65 hover:text-ink">
+          Forgot password?
+        </Link>
+      </div>
+      <FormAlert state={state} />
+      <SubmitButton pendingText="Logging in…">Log in</SubmitButton>
+      <p className="text-center text-sm text-ink/65">
+        New here?{' '}
+        <Link href="/sign-up" className="font-semibold text-ink underline underline-offset-4">
+          Create an account
+        </Link>
+      </p>
+    </form>
+  )
+}
+
+export function ForgotPasswordForm() {
+  const [state, action] = useActionState(requestPasswordReset, null)
+  const errors = state && !state.ok ? state.fieldErrors : undefined
+  if (state?.ok) return <FormAlert state={state} />
+  return (
+    <form action={action} className="flex flex-col gap-5" noValidate>
+      <Field label="Email" name="email" type="email" autoComplete="email" required errors={errors?.email} />
+      <FormAlert state={state} />
+      <SubmitButton pendingText="Sending…">Send reset link</SubmitButton>
+    </form>
+  )
+}
+
+export function ResetPasswordForm() {
+  const [state, action] = useActionState(updatePassword, null)
+  const errors = state && !state.ok ? state.fieldErrors : undefined
+  return (
+    <form action={action} className="flex flex-col gap-5" noValidate>
+      <Field
+        label="New password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        required
+        minLength={8}
+        hint="At least 8 characters."
+        errors={errors?.password}
+      />
+      <Field
+        label="Repeat new password"
+        name="confirm"
+        type="password"
+        autoComplete="new-password"
+        required
+        errors={errors?.confirm}
+      />
+      <FormAlert state={state} />
+      <SubmitButton pendingText="Saving…">Save new password</SubmitButton>
+    </form>
+  )
+}
