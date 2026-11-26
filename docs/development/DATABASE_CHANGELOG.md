@@ -5,12 +5,12 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 **Environments**
 
-| Name        | Supabase project                                                               | Status                                                          |
-| ----------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `prototype` | Existing project, `public` schema                                              | No further changes to the prototype's tables (D-21)             |
-| `v2-local`  | Supabase CLI 3.4 + Docker (Postgres 17)                                        | **Running** since 2026-11-27 (`npm run db:start`)               |
-| `v2-demo`   | **Same existing project**, `v2` schema + `v2-*` buckets (D-21, decided 27 Nov) | Not created yet; needs `v2` added to Data API → Exposed schemas |
-| `final`     | New project for the final version                                              | Later                                                           |
+| Name        | Supabase project                                               | Status                                                                       |
+| ----------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `prototype` | Existing project, `public` schema                              | No further changes to the prototype's tables (D-21)                          |
+| `v2-local`  | Supabase CLI 3.4 + Docker (Postgres 17)                        | **Running** since 2026-11-27 (`npm run db:start`)                            |
+| `v2-demo`   | **Same existing project**, `v2` schema + `v2-*` buckets (D-21) | **Live** since 2026-11-27: foundations applied; `v2` exposed in the Data API |
+| `final`     | New project for the final version                              | Later                                                                        |
 
 **Entry format**
 
@@ -40,7 +40,14 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - **Functions:** `private.set_updated_at()` (trigger; EXECUTE revoked from API roles); `v2.health()` (anon-callable health check).
 - **Lesson recorded in the file:** a per-schema `ALTER DEFAULT PRIVILEGES … REVOKE EXECUTE` cannot remove Postgres's global EXECUTE-to-PUBLIC default. Each `private` function revokes it explicitly, and a pgTAP guard test fails if one doesn't.
 - **Destructive?** No.
-- **Applied:** v2-local ✓ 2026-11-27 (`supabase db reset`; pgTAP 13/13) · v2-demo ☐ (needs `supabase link` + `db push`, and `v2` added to Exposed schemas) · final ☐
+- **Applied:**
+  - v2-local ✓ 2026-11-27 (`supabase db reset`; pgTAP 13/13).
+  - **v2-demo ✓ 2026-11-27, via the dashboard SQL Editor.** `supabase db push` was impossible because the dev network blocks outbound ports 5432/6543 (KI-109).
+    - The SQL Editor script wrapped the migration file in `begin … commit` and inserted `(20261127120000, v2_foundations)` into `supabase_migrations.schema_migrations`, so a future `db push` treats it as applied.
+    - The script was first tested twice on a throwaway Postgres 15 container (applies, and re-applies harmlessly).
+    - The user then added `v2` to Data API → Exposed schemas.
+    - **Verified over HTTPS:** `POST /rest/v1/rpc/health` with `Content-Profile: v2` → `{"ok": true, "schema": "v2", "migration": "20261127120000"}`; `Content-Profile: private` → PGRST106 (not exposed, as intended); prototype `GET /rest/v1/profiles` → 200.
+  - final ☐
 - **Rollback:** `drop schema v2, private, audit cascade;` (nothing depends on them yet).
 
 ---

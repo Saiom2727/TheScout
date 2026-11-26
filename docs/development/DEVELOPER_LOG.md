@@ -395,3 +395,57 @@ Chronological record of development work on The Scout. **Newest entries at the b
    - then `npx supabase link` + `npx supabase db push` (or I can, with the DB password).
 2. Optionally deploy `v2` to Vercel for teammates and friends.
 3. **P2: Identity & organisations.** Needs D-01, D-02, D-11, D-16 (recommendations are in OPEN_DECISIONS).
+
+---
+
+## 2026-11-27: V2 foundations applied to the shared demo project
+
+**Phase:** V2 P1 (rollout) · **Branch:** `v2` · **Author(s):** the user (dashboard steps), Claude (AI assistant: script, verification, docs)
+
+**Context**
+
+- P1 commits from the previous entry: `20bba57` (tooling), `7aa6189` (db), `26d2313` (app), `3b7be61` (CI and docs).
+
+**What happened**
+
+1. **`supabase db push` failed** with "Connection timed out" to the session pooler.
+   - A TCP check from the dev machine showed outbound 5432 and 6543 blocked to Supabase _and_ to a neutral test host; 443 is reachable.
+   - So the network blocks Postgres ports; credentials were not the problem (KI-109).
+2. **Applied through the SQL Editor (HTTPS) instead.**
+   - Built a paste-in script: the migration file inside a transaction, plus a `supabase_migrations.schema_migrations` row, using the same columns the local CLI created (`version`, `statements`, `name`).
+   - Tested it twice on a throwaway Postgres 15 container first: it applies and re-applies harmlessly.
+   - The user ran it in the SQL Editor; result `{"ok": true, "schema": "v2", "migration": "20261127120000"}`.
+3. **The user exposed `v2`** under Data API → Exposed schemas.
+
+**Tests run and outcomes**
+
+- **REST over HTTPS with the publishable key:**
+  - `rpc/health` on profile `v2` → ok;
+  - profile `private` → PGRST106 "Invalid schema" (correctly not exposed);
+  - prototype `profiles` → 200 (prototype unaffected).
+- **V2 app (`next dev` on port 3200, using `.env.local` → shared project):**
+  - `/api/health` → `{"app":"ok","db":"ok",…}`;
+  - `/` → 200; `/sign-up` → 200.
+  - Server stopped afterwards.
+
+**Database changes**
+
+- `20261127120000_v2_foundations.sql` → v2-demo ✓ (see DATABASE_CHANGELOG).
+
+**Incomplete / limitations**
+
+- **KI-110:** the DB password was pasted into chat; the user still needs to reset it.
+- **KI-105:** Auth Site URL / redirect URLs not yet confirmed as configured.
+- **Not tested:** sign-up and password reset on the shared project. That would create real users, and the project has email confirmation off (KI-004).
+- **KI-109:** `db push` remains impossible from this network.
+
+**Commits**
+
+- "docs: record v2 foundations rollout to the shared demo project" (this entry).
+
+**Next steps**
+
+- Reset the DB password.
+- Set the Auth URL configuration.
+- Push the branches (KI-002).
+- Decide D-01, D-02, D-11, D-16, then start P2.
