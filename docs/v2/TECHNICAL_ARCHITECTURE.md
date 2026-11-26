@@ -17,16 +17,16 @@ Requirement IDs (ACC-, TEAM-, SOC-, FOOT-, VER-, STAT-, RANK-, PLAT-) → [PRODU
 
 ## 1. Stack and standards
 
-| Concern | Choice | Notes |
-|---|---|---|
-| Framework | Next.js 16 App Router, React 19, TypeScript `strict` | Prototype confirmed Next 16 conventions: `proxy.ts`, async request APIs |
-| Styling | Tailwind CSS v4 with design tokens; small in-house UI kit on accessible primitives (D-26) | Ported identity: ink/volt/paper, Barlow Condensed + Geist |
-| Validation | zod schemas shared by forms and server actions | One schema per input |
-| Data | Supabase (Postgres 15+), `@supabase/ssr`, generated types (`supabase gen types`) | No `any` on data access (lint rule) |
-| Testing | Vitest (unit), pgTAP via `supabase test db` (schema + RLS), Playwright (e2e) | See §9 |
-| Quality gates | ESLint, Prettier, `tsc --noEmit`, GitHub Actions | Required checks on PRs |
-| Hosting | Vercel (D-23) | Demo phase: one Supabase project shared with the prototype (D-21) |
-| Monitoring | Error tracking + structured logs (D-24) | No PII in logs |
+| Concern       | Choice                                                                                    | Notes                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Framework     | Next.js 16 App Router, React 19, TypeScript `strict`                                      | Prototype confirmed Next 16 conventions: `proxy.ts`, async request APIs |
+| Styling       | Tailwind CSS v4 with design tokens; small in-house UI kit on accessible primitives (D-26) | Ported identity: ink/volt/paper, Barlow Condensed + Geist               |
+| Validation    | zod schemas shared by forms and server actions                                            | One schema per input                                                    |
+| Data          | Supabase (Postgres 15+), `@supabase/ssr`, generated types (`supabase gen types`)          | No `any` on data access (lint rule)                                     |
+| Testing       | Vitest (unit), pgTAP via `supabase test db` (schema + RLS), Playwright (e2e)              | See §9                                                                  |
+| Quality gates | ESLint, Prettier, `tsc --noEmit`, GitHub Actions                                          | Required checks on PRs                                                  |
+| Hosting       | Vercel (D-23)                                                                             | Demo phase: one Supabase project shared with the prototype (D-21)       |
+| Monitoring    | Error tracking + structured logs (D-24)                                                   | No PII in logs                                                          |
 
 ## 2. Repository structure
 
@@ -54,6 +54,7 @@ docs/v2/  docs/development/
 ```
 
 **Boundaries:**
+
 - `features/*/queries.ts` are server-only (`import 'server-only'`).
 - `features/*/actions.ts` are the only write path.
 - Shared types come from generated DB types plus each feature's `types.ts`.
@@ -101,15 +102,15 @@ org_role_permissions role, permission                                           
 - **Permissions are checked by name** through `private.has_org_permission(org_id, permission)`. The table below is the initial catalogue.
 - **At least one owner:** a trigger blocks removing or demoting the last owner.
 
-| Permission | owner | admin | manager | editor | scorekeeper |
-|---|---|---|---|---|---|
-| `org.manage_admins` | ✓ | ✓ | | | |
-| `org.edit_profile` | ✓ | ✓ | | | |
-| `team.manage_roster` | ✓ | ✓ | ✓ | | |
-| `match.arrange` (friendlies, accept requests, enter competitions) | ✓ | ✓ | ✓ | | |
-| `match.score_own` | ✓ | ✓ | ✓ | | ✓ |
-| `content.post_as_org` | ✓ | ✓ | ✓ | ✓ | |
-| `org.delete` | ✓ | | | | |
+| Permission                                                        | owner | admin | manager | editor | scorekeeper |
+| ----------------------------------------------------------------- | ----- | ----- | ------- | ------ | ----------- |
+| `org.manage_admins`                                               | ✓     | ✓     |         |        |             |
+| `org.edit_profile`                                                | ✓     | ✓     |         |        |             |
+| `team.manage_roster`                                              | ✓     | ✓     | ✓       |        |             |
+| `match.arrange` (friendlies, accept requests, enter competitions) | ✓     | ✓     | ✓       |        |             |
+| `match.score_own`                                                 | ✓     | ✓     | ✓       |        | ✓           |
+| `content.post_as_org`                                             | ✓     | ✓     | ✓       | ✓      |             |
+| `org.delete`                                                      | ✓     |       |         |        |             |
 
 **"Acting as":** the UI lets a person act as themselves or as an org they have permissions in. Server actions receive the actor id and re-check permission server-side every time.
 
@@ -173,6 +174,7 @@ audit.match_event_history  event_id, match_id, action, old jsonb, new jsonb, act
   - the pickup organiser.
 
   None of these grants team-admin rights (VER-9).
+
 - **Minutes played** are derived from starters, `sub_on` / `sub_off` and red-card minutes, capped at the edition's or default match length.
 
 ### 5.5 Verification (VER-2..4)
@@ -209,12 +211,12 @@ career_entries      profile_id, organization/club text or registry ref, from/to,
 
 **Provenance** is labelled everywhere and never silently summed:
 
-| Provenance | Source |
-|---|---|
-| `match_verified` | Events in `verified` matches |
-| `match_unverified` | Events in `submitted` or `expired` matches |
-| `external_verified` | Registry-verified claims (D-03) |
-| `self_reported` | Career entries the player entered themselves |
+| Provenance          | Source                                       |
+| ------------------- | -------------------------------------------- |
+| `match_verified`    | Events in `verified` matches                 |
+| `match_unverified`  | Events in `submitted` or `expired` matches   |
+| `external_verified` | Registry-verified claims (D-03)              |
+| `self_reported`     | Career entries the player entered themselves |
 
 - **Leaderboards (post-launch)** are views over `player_match_stats`. **Ratings (D-10)** are computed only from verified data, with thresholds and a published formula.
 
@@ -236,6 +238,7 @@ hashtags, post_hashtags, post_mentions          -- parsed server-side on create
 ### 5.8 Media (SOC-1..3)
 
 **Buckets:**
+
 - `avatars` (public);
 - `media` (public read; paths `<actor_id>/<uuid>.<ext>`);
 - `logos` (public).
@@ -243,11 +246,13 @@ hashtags, post_hashtags, post_mentions          -- parsed server-side on create
 All writes are restricted to your own actor folder (or an org you have `content.post_as_org` for), via storage RLS.
 
 **Images:**
+
 - resized and compressed in the browser (≤ 2048 px, WebP/JPEG);
 - EXIF stripped;
 - MIME and size checked by bucket config and again in the server action.
 
 **Video:**
+
 - **Launch:** short MP4 clips (≤ 60 s, size-capped, resumable upload, poster frame from the browser).
 - **Reels and stories (post-launch):** a streaming/transcoding provider (D-09).
 
@@ -280,17 +285,17 @@ audit.admin_actions(actor_id, action, entity, at, details)
 
 ## 6. Security
 
-| Area | Approach |
-|---|---|
-| Auth | Email confirmation (shared project setting, currently off; on for the final version); password reset; no CAPTCHA for the demo (D-28); sessions refreshed in `proxy.ts`; `getUser()` (server-validated) for authorisation decisions |
-| Authorisation | Default-deny RLS on every table; permission helpers in `private` schema (`security definer`, `stable`, fixed `search_path`); RPCs for multi-step operations |
-| Privacy | Private data in `profile_private`; minors' defaults (D-11); public reads limited to what the product shows |
-| Input | zod on every action; DB constraints as a second layer; server-side parsing of hashtags and mentions |
-| Abuse | Rate limits in RPCs (`private.rate_limits`); reports and blocks; audit of admin actions |
-| Storage | Bucket MIME/size limits + storage RLS + server-side checks |
-| Secrets | Validated env module; service-role key only in server or scheduled code, never `NEXT_PUBLIC_*`; CI grep check |
-| Headers | CSP, `frame-ancestors 'none'`, `Referrer-Policy`, `Permissions-Policy` |
-| Dependencies | Dependabot or Renovate + `npm audit` in CI |
+| Area          | Approach                                                                                                                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth          | Email confirmation (shared project setting, currently off; on for the final version); password reset; no CAPTCHA for the demo (D-28); sessions refreshed in `proxy.ts`; `getUser()` (server-validated) for authorisation decisions |
+| Authorisation | Default-deny RLS on every table; permission helpers in `private` schema (`security definer`, `stable`, fixed `search_path`); RPCs for multi-step operations                                                                        |
+| Privacy       | Private data in `profile_private`; minors' defaults (D-11); public reads limited to what the product shows                                                                                                                         |
+| Input         | zod on every action; DB constraints as a second layer; server-side parsing of hashtags and mentions                                                                                                                                |
+| Abuse         | Rate limits in RPCs (`private.rate_limits`); reports and blocks; audit of admin actions                                                                                                                                            |
+| Storage       | Bucket MIME/size limits + storage RLS + server-side checks                                                                                                                                                                         |
+| Secrets       | Validated env module; service-role key only in server or scheduled code, never `NEXT_PUBLIC_*`; CI grep check                                                                                                                      |
+| Headers       | CSP, `frame-ancestors 'none'`, `Referrer-Policy`, `Permissions-Policy`                                                                                                                                                             |
+| Dependencies  | Dependabot or Renovate + `npm audit` in CI                                                                                                                                                                                         |
 
 ## 7. Multi-sport readiness (PLAT-1)
 
@@ -305,39 +310,42 @@ sports(code pk, name, positions jsonb, event_types jsonb, periods jsonb, default
 ## 8. Performance and accessibility
 
 **Performance:**
+
 - Server Components by default; client islands only for interactivity.
 - Paginate every list.
 - Indexes defined with each query in the same PR; `explain analyze` on feed, standings and profile queries before launch.
 - Images through `next/image` with remote patterns for Supabase Storage.
 
 **Accessibility:**
+
 - WCAG 2.2 AA target; keyboard-operable dialogs and menus;
 - colour-contrast checks on team colours (prototype's `readableOn` helper);
 - reduced-motion support.
 
 ## 9. Testing strategy
 
-| Layer | Tool | Minimum coverage |
-|---|---|---|
-| Pure logic | Vitest | Round-robin, standings, minutes, stat recompute expectations, hashtag/mention parsing, time zones |
-| Database | pgTAP (`supabase test db`) | Every table's RLS for anon / stranger / member / admin / owner; every RPC's allowed and forbidden paths; triggers (score, audit, last owner) |
-| E2E | Playwright | Golden journeys: sign up → org → team → invite → competition → live match → verify → stats on profile → result card in follower's feed; mobile viewport for scorekeeping |
-| CI | GitHub Actions | All of the above on each PR; e2e smoke on preview deploys |
+| Layer      | Tool                       | Minimum coverage                                                                                                                                                         |
+| ---------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pure logic | Vitest                     | Round-robin, standings, minutes, stat recompute expectations, hashtag/mention parsing, time zones                                                                        |
+| Database   | pgTAP (`supabase test db`) | Every table's RLS for anon / stranger / member / admin / owner; every RPC's allowed and forbidden paths; triggers (score, audit, last owner)                             |
+| E2E        | Playwright                 | Golden journeys: sign up → org → team → invite → competition → live match → verify → stats on profile → result card in follower's feed; mobile viewport for scorekeeping |
+| CI         | GitHub Actions             | All of the above on each PR; e2e smoke on preview deploys                                                                                                                |
 
 ## 10. Environments and delivery
 
-| Env | Supabase | Web | Data |
-|---|---|---|---|
-**Now (demo phase, D-21):**
+| Env                         | Supabase | Web | Data |
+| --------------------------- | -------- | --- | ---- |
+| **Now (demo phase, D-21):** |
 
-| Env | Supabase | Web | Data |
-|---|---|---|---|
-| Local | CLI + Docker (`supabase start`) for running migrations and DB tests | `next dev` | `seed.sql` demo data |
-| Shared demo | Existing project, `v2` schema | Vercel (D-23) | Teammates' and friends' accounts |
+| Env         | Supabase                                                            | Web           | Data                             |
+| ----------- | ------------------------------------------------------------------- | ------------- | -------------------------------- |
+| Local       | CLI + Docker (`supabase start`) for running migrations and DB tests | `next dev`    | `seed.sql` demo data             |
+| Shared demo | Existing project, `v2` schema                                       | Vercel (D-23) | Teammates' and friends' accounts |
 
 **Final version:** a new Supabase project (paid tier, backups, D-15), plus a staging project if needed.
 
 **Applying migrations:**
+
 1. Local: `supabase db reset` (tests run here first).
 2. Shared demo project: applied by a maintainer with `supabase db push` (needs the DB password), then recorded in the database changelog.
 
