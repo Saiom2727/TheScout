@@ -176,8 +176,16 @@ Create a `.env.local` file.
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=YOUR_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
 ```
+
+### Set up the database
+
+Open Supabase → **SQL Editor**, paste the contents of
+`supabase/migrations/20261126000000_teams_tournaments.sql` and run it.
+It creates the teams / tournaments / matches tables, their security
+rules, the `logos` storage bucket and realtime for live scores.
+It is safe to run more than once.
 
 ### Run the development server
 
