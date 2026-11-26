@@ -449,3 +449,38 @@ Chronological record of development work on The Scout. **Newest entries at the b
 - Set the Auth URL configuration.
 - Push the branches (KI-002).
 - Decide D-01, D-02, D-11, D-16, then start P2.
+
+---
+
+## 2026-11-27: V2 "prototype parity" build (P2–P9 basics, text-only)
+
+**Phase:** V2 parity milestone (user asked to match the prototype first, no photos/video) · **Branch:** `v2`
+**Decisions:** D-01, D-02, D-11, D-16 taken as recommended. Minimum age 13; under-18s only get new DMs from people they follow.
+
+**Implemented**
+- **Database** (4 migrations, local only):
+  - actors/handles, profiles (+ private DOB), multi-role, organisations with role→permission admins, follows;
+  - teams owned by orgs, roster spots with history and claims;
+  - competitions/editions/staff (organiser, scorekeeper)/entries; matches and events with a score trigger and audit history;
+  - posts, likes, comments, feed RPC with auto result posts; direct messages.
+- **App:**
+  - onboarding, profile page/edit, org create/page/manage;
+  - teams list/create/page/manage + claims;
+  - tournaments hub/create/matches/table/stats/teams/manage (round-robin generator with Euler home/away balancing, venue timezones);
+  - match centre with scorekeeper panel and live refresh;
+  - feed/composer/post page; Discover; messages; nav with unread badge.
+- **Fixes found by tests:**
+  - ambiguous PostgREST embeds (profiles↔actors via follows); fixed with explicit FK hints;
+  - React form reset wiping input after errors (new `ActionForm`);
+  - "unread" default; chat list markup (a11y);
+  - prototype's round-robin bug (unbalanced home games, odd team counts).
+
+**Tests (run 27 Nov)**
+- pgTAP: 89/89.
+- Vitest: 61/61.
+- Playwright: 26/27. The live-DM test failed, then I wrote a fix (`setAuth` before subscribing). It's **untested**, and the test is marked `fixme`.
+- lint, typecheck and build clean after the final change.
+
+**Not done / next:** see KNOWN_ISSUES KI-111…KI-118.
+
+**Commit:** "feat(v2): prototype-parity build" (this entry).

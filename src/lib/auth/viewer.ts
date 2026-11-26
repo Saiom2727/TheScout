@@ -5,6 +5,14 @@ import { createClient } from '@/lib/supabase/server'
 
 export type Viewer = { id: string; email: string | null }
 
+export type Me = {
+  id: string
+  actorId: string
+  handle: string
+  displayName: string
+  avatarColor: string
+}
+
 /**
  * The signed-in user for this request, or null. Uses getUser(), which
  * validates the session with Supabase Auth (never trust getSession() for
@@ -17,9 +25,37 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   return { id: data.user.id, email: data.user.email ?? null }
 })
 
+/** The signed-in user's V2 profile (null if not signed in or not onboarded). */
+export const getMe = cache(async (): Promise<Me | null> => {
+  const viewer = await getViewer()
+  if (!viewer) return null
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('profiles')
+    .select('id, actor:actors!profiles_actor_id_fkey!inner(id, handle, display_name, avatar_color)')
+    .eq('id', viewer.id)
+    .maybeSingle()
+  if (!data) return null
+  return {
+    id: data.id,
+    actorId: data.actor.id,
+    handle: data.actor.handle,
+    displayName: data.actor.display_name,
+    avatarColor: data.actor.avatar_color,
+  }
+})
+
 /** Use in protected pages and actions. Redirects to log-in, then back. */
 export async function requireViewer(returnTo: string): Promise<Viewer> {
   const viewer = await getViewer()
   if (!viewer) redirect(`/log-in?next=${encodeURIComponent(returnTo)}`)
   return viewer
+}
+
+/** Signed in AND onboarded; otherwise redirects to log-in or onboarding. */
+export async function requireMe(returnTo: string): Promise<Me> {
+  await requireViewer(returnTo)
+  const me = await getMe()
+  if (!me) redirect(`/onboarding?next=${encodeURIComponent(returnTo)}`)
+  return me
 }

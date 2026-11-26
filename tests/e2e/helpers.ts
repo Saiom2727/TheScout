@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Browser, type Page } from '@playwright/test'
 
 export const PASSWORD = 'pitch-side-2026'
 
@@ -11,7 +11,35 @@ export async function signUp(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page.getByText('You’re in')).toBeVisible()
+  // New accounts go straight to profile setup.
+  await expect(page.getByRole('heading', { name: 'Set up your profile' })).toBeVisible()
+}
+
+export function uniqueHandle(tag: string) {
+  return `${tag}_${Math.random().toString(36).slice(2, 8)}`
+}
+
+/** Completes onboarding on the current /onboarding page. Returns the handle. */
+export async function onboard(
+  page: Page,
+  opts: { name: string; handle?: string; dob?: string; roles?: string[] },
+) {
+  const handle = opts.handle ?? uniqueHandle(opts.name.split(' ')[0]!.toLowerCase())
+  await page.getByLabel('Your name').fill(opts.name)
+  await page.getByLabel('Handle').fill(handle)
+  for (const role of opts.roles ?? []) await page.getByText(role, { exact: true }).click()
+  await page.getByLabel('Date of birth').fill(opts.dob ?? '1998-04-12')
+  await page.getByRole('button', { name: 'Let’s go' }).click()
+  await expect(page.getByRole('heading', { name: 'Feed' })).toBeVisible()
+  return handle
+}
+
+/** New account, onboarded, signed in. */
+export async function newUser(page: Page, name: string, opts: { dob?: string; roles?: string[] } = {}) {
+  const email = uniqueEmail(name.split(' ')[0]!.toLowerCase())
+  await signUp(page, email)
+  const handle = await onboard(page, { name, ...opts })
+  return { email, handle }
 }
 
 export async function logIn(page: Page, email: string, password = PASSWORD) {
@@ -37,4 +65,29 @@ export async function latestEmailTo(to: string): Promise<{ html: string; text: s
     await new Promise((r) => setTimeout(r, 500))
   }
   throw new Error(`No email arrived for ${to}`)
+}
+
+/** Fails on any WCAG 2.2 A/AA violation (PLAT-7). */
+export async function expectAccessible(page: Page) {
+  const { default: AxeBuilder } = await import('@axe-core/playwright')
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  expect(
+    violations.flatMap((v) =>
+      v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} — ${n.failureSummary?.split('\n').pop()?.trim()}`),
+    ),
+  ).toEqual([])
+}
+
+export function acceptDialogs(page: Page) {
+  page.on('dialog', (d) => void d.accept())
+}
+
+export const rand = () => Math.random().toString(36).slice(2, 6).toUpperCase()
+
+/** A page in its own browser context (separate session; works with axe). */
+export async function freshPage(browser: Browser) {
+  const context = await browser.newContext()
+  return context.newPage()
 }

@@ -1,0 +1,230 @@
+import type { EventRow, MatchStatus, TeamLite } from './types'
+
+type MatchForTable = {
+  status: MatchStatus
+  kickoff_at: string | null
+  home_score: number
+  away_score: number
+  home: { id: string }
+  away: { id: string }
+}
+
+export type StandingRow = {
+  team: TeamLite
+  group: string | null
+  played: number
+  won: number
+  drawn: number
+  lost: number
+  goalsFor: number
+  goalsAgainst: number
+  goalDiff: number
+  points: number
+  form: ('W' | 'D' | 'L')[] // oldest → newest, last 5
+}
+
+export type PointsRule = { points_win: number; points_draw: number; points_loss: number }
+
+/**
+ * League tables from finished matches. Teams are bucketed by group (null =
+ * one table); only same-group matches count. Order: points, goal
+ * difference, goals for, then name.
+ */
+export function computeStandings(
+  entries: { team: TeamLite; group_label: string | null }[],
+  matches: MatchForTable[],
+  rule: PointsRule,
+) {
+  const rows = new Map<string, StandingRow>()
+  for (const { team, group_label } of entries) {
+    rows.set(team.id, {
+      team,
+      group: group_label,
+      played: 0,
+      won: 0,
+      drawn: 0,
+      lost: 0,
+      goalsFor: 0,
+      goalsAgainst: 0,
+      goalDiff: 0,
+      points: 0,
+      form: [],
+    })
+  }
+
+  const finished = matches
+    .filter((m) => m.status === 'finished')
+    .sort((a, b) => (a.kickoff_at ?? '').localeCompare(b.kickoff_at ?? ''))
+
+  for (const m of finished) {
+    const home = rows.get(m.home.id)
+    const away = rows.get(m.away.id)
+    if (!home || !away || home.group !== away.group) continue
+    const apply = (r: StandingRow, gf: number, ga: number) => {
+      r.played++
+      r.goalsFor += gf
+      r.goalsAgainst += ga
+      if (gf > ga) {
+        r.won++
+        r.points += rule.points_win
+        r.form.push('W')
+      } else if (gf < ga) {
+        r.lost++
+        r.points += rule.points_loss
+        r.form.push('L')
+      } else {
+        r.drawn++
+        r.points += rule.points_draw
+        r.form.push('D')
+      }
+    }
+    apply(home, m.home_score, m.away_score)
+    apply(away, m.away_score, m.home_score)
+  }
+
+  const groups = new Map<string, StandingRow[]>()
+  for (const r of rows.values()) {
+    r.goalDiff = r.goalsFor - r.goalsAgainst
+    r.form = r.form.slice(-5)
+    const key = r.group ?? ''
+    groups.set(key, [...(groups.get(key) ?? []), r])
+  }
+  for (const list of groups.values()) {
+    list.sort(
+      (a, b) =>
+        b.points - a.points ||
+        b.goalDiff - a.goalDiff ||
+        b.goalsFor - a.goalsFor ||
+        a.team.name.localeCompare(b.team.name),
+    )
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([group, list]) => ({ group: group || null, rows: list }))
+}
+
+export type PlayerStatRow = {
+  membershipId: string
+  name: string
+  jersey: number | null
+  profileId: string | null
+  teamId: string
+  goals: number
+  assists: number
+  yellow: number
+  red: number
+}
+
+/** Goals, assists and cards per roster spot. Own goals never count as goals. */
+export function computePlayerStats(events: EventRow[]): PlayerStatRow[] {
+  const rows = new Map<string, PlayerStatRow>()
+  const get = (p: NonNullable<EventRow['scorer']>, teamId: string) => {
+    let r = rows.get(p.id)
+    if (!r) {
+      r = {
+        membershipId: p.id,
+        name: p.display_name,
+        jersey: p.jersey_number,
+        profileId: p.profile_id,
+        teamId,
+        goals: 0,
+        assists: 0,
+        yellow: 0,
+        red: 0,
+      }
+      rows.set(p.id, r)
+    }
+    return r
+  }
+  for (const e of events) {
+    if (e.scorer) {
+      const r = get(e.scorer, e.team_id)
+      if (e.type === 'goal' || e.type === 'penalty_goal') r.goals++
+      if (e.type === 'yellow_card') r.yellow++
+      if (e.type === 'red_card') r.red++
+    }
+    if (e.assist && e.type === 'goal') get(e.assist, e.team_id).assists++
+  }
+  return [...rows.values()]
+}
+
+/**
+ * Round-robin fixtures (circle method), home games balanced. Each pair
+ * meets once, or twice with venues swapped when `doubleRound` is true.
+ */
+export function roundRobin<T>(teams: T[], doubleRound = false): [T, T][][] {
+  const list: (T | null)[] = [...teams]
+  if (list.length % 2 === 1) list.push(null) // bye
+  const n = list.length
+  const rounds: [T, T][][] = []
+  for (let r = 0; r < n - 1; r++) {
+    const pairs: [T, T][] = []
+    for (let i = 0; i < n / 2; i++) {
+      const a = list[i]
+      const b = list[n - 1 - i]
+      if (a != null && b != null) pairs.push([a, b])
+    }
+    rounds.push(pairs)
+    list.splice(1, 0, list.pop() ?? null) // rotate all but the first
+  }
+  balanceHomeAway(rounds)
+  if (doubleRound) rounds.push(...rounds.map((pairs) => pairs.map(([a, b]) => [b, a] as [T, T])))
+  return rounds
+}
+
+export function matchWinner(m: {
+  status: MatchStatus
+  home_score: number
+  away_score: number
+  home_pens: number | null
+  away_pens: number | null
+}): 'home' | 'away' | 'draw' | null {
+  if (m.status !== 'finished') return null
+  if (m.home_score !== m.away_score) return m.home_score > m.away_score ? 'home' : 'away'
+  if (m.home_pens != null && m.away_pens != null && m.home_pens !== m.away_pens)
+    return m.home_pens > m.away_pens ? 'home' : 'away'
+  return 'draw'
+}
+
+/**
+ * Chooses home/away for every pair so each team's home and away counts
+ * differ by at most one. Walks an Eulerian circuit of the fixture graph
+ * (after linking odd-degree teams to a virtual "bye" vertex, which makes
+ * every degree even) and gives home to the team the walk leaves from.
+ * Every vertex entered is also left, so home = away per team, ±1 for the
+ * single removed bye edge.
+ */
+function balanceHomeAway<T>(rounds: [T, T][][]): void {
+  const BYE = Symbol('bye')
+  type V = T | symbol
+  type Edge = { a: V; b: V; used: boolean; slot?: { r: number; i: number } }
+  const edges: Edge[] = []
+  const adjacency = new Map<V, number[]>()
+  const link = (a: V, b: V, slot?: Edge['slot']) => {
+    const id = edges.push({ a, b, used: false, slot }) - 1
+    for (const v of [a, b]) adjacency.set(v, [...(adjacency.get(v) ?? []), id])
+  }
+  rounds.forEach((pairs, r) => pairs.forEach(([a, b], i) => link(a, b, { r, i })))
+  for (const [v, list] of [...adjacency]) if (list.length % 2 === 1) link(v, BYE)
+
+  const cursor = new Map<V, number>()
+  for (const start of adjacency.keys()) {
+    const stack: V[] = [start]
+    while (stack.length > 0) {
+      const v = stack[stack.length - 1] as V
+      const list = adjacency.get(v) ?? []
+      let p = cursor.get(v) ?? 0
+      while (p < list.length && edges[list[p]!]!.used) p++
+      cursor.set(v, p)
+      if (p === list.length) {
+        stack.pop()
+        continue
+      }
+      const edge = edges[list[p]!]!
+      edge.used = true
+      const w = edge.a === v ? edge.b : edge.a
+      if (edge.slot) rounds[edge.slot.r]![edge.slot.i] = [v as T, w as T]
+      stack.push(w)
+    }
+  }
+}

@@ -67,7 +67,8 @@ test('a malicious ?next= cannot redirect off-site after log in', async ({ page, 
 
   await page.goto('/log-in?next=//evil.example/steal')
   await logIn(page, email)
-  await expect(page).toHaveURL('http://localhost:3100/')
+  // Lands on our own site (onboarding, as this account has no profile yet).
+  await expect(page).toHaveURL(/^http:\/\/localhost:3100\/onboarding/)
 })
 
 test('password reset by email', async ({ page, context }) => {
@@ -94,7 +95,7 @@ test('password reset by email', async ({ page, context }) => {
   await context.clearCookies()
   await page.goto('/log-in')
   await logIn(page, email, 'new-pitch-side-2026')
-  await expect(page.getByText('You’re in')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Set up your profile' })).toBeVisible()
 })
 
 test('password reset for an unknown email gives the same answer (no account enumeration)', async ({

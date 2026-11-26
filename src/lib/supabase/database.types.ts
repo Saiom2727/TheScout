@@ -1180,7 +1180,7 @@ export type Database = {
         }
       }
       feed: {
-        Args: { p_actor?: string; p_before?: string; p_limit?: number; p_scope?: string }
+        Args: { p_actor?: string; p_before?: string; p_limit?: number; p_post?: string; p_scope?: string }
         Returns: {
           author_actor_id: string
           author_color: string

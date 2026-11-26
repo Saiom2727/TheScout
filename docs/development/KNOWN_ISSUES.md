@@ -66,3 +66,12 @@ Open problems, risks and gaps. Update this file when an issue is found, changes 
 | KI-108 | `tsconfig.json` was auto-extended by Next.js with `.next-e2e` type paths (because of `NEXT_DIST_DIR`). Harmless, but it looks odd.                                                           | Low        | Won't fix               | Expected Next behaviour.                                                                                                       |
 | KI-109 | The dev machine's network blocks outbound Postgres ports (5432 and 6543 time out to Supabase and to a neutral test host; 443 works), so `supabase db push` / `db dump` can't run from there. | Medium     | Open                    | Workarounds: SQL Editor (as on 27 Nov), another network (e.g. phone hotspot), or CI.                                           |
 | KI-110 | The shared project's database password was pasted into the AI chat and shell history on 2026-11-27.                                                                                          | High       | Open (you)              | Reset it: Project Settings → Database → Reset database password. API keys and the apps are unaffected.                         |
+| KI-111 | **The 4 new migrations are not on the shared demo project**, so the deployed demo only has auth. | High | Open | Apply via SQL Editor (DATABASE_CHANGELOG). |
+| KI-112 | Live direct messages: the fix (`realtime.setAuth`) is untested; e2e test marked `fixme`. Messages still appear after a page refresh. | Medium | Open | Re-enable the test in `identity-social.spec.ts`. |
+| KI-113 | Friendlies and pickup games: schema only, no UI. Opponent acceptance and result verification (P6) not built. | Medium | Open | Roadmap P5/P6. |
+| KI-114 | No lineups, substitutions or minutes; "Apps" counts matches with an event. Stats are not provenance-labelled beyond "unverified". | Medium | Open | P5/P7. |
+| KI-115 | Knockout format: no bracket view or auto-draw; fixtures are added manually. | Low | Open | |
+| KI-116 | Team invites and join requests, notifications, reports/blocks, verified badges, platform admin: not built. | Medium | Open | P3/P10. |
+| KI-117 | Organisers can only enter teams they manage (no cross-club entry invites yet). | Low | Open | D-08. |
+| KI-118 | No photos/video (by request), no hashtags/mentions/bookmarks/shares. Handles can't be changed after onboarding. | Low | Open | P8/P12. |
+

@@ -1,0 +1,192 @@
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import { ArrowRight } from 'lucide-react'
+import { requireMe } from '@/lib/auth/viewer'
+import { removeEntry, removeStaff } from '@/features/competitions/actions'
+import {
+  DeleteEditionButton,
+  EditionSettingsForm,
+  EntryForm,
+  FixtureForm,
+  GenerateFixturesForm,
+  StaffForm,
+} from '@/features/competitions/components'
+import {
+  getEditionBySlug,
+  getEditionMatches,
+  getEntries,
+  getMyStaffRole,
+  getStaff,
+} from '@/features/competitions/queries'
+import { MatchCard } from '@/features/matches/match-card'
+import { getMyManagedTeams } from '@/features/teams/queries'
+import { ActionButton } from '@/ui/client'
+import { cx } from '@/ui/cx'
+import { Avatar, SectionTitle } from '@/ui/misc'
+import { TeamBadge } from '@/ui/team-badge'
+
+export default async function ManageEditionPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const me = await requireMe(`/tournaments/${slug}/manage`)
+  const e = await getEditionBySlug(slug)
+  if (!e) notFound()
+  if ((await getMyStaffRole(e.id)) !== 'organizer') redirect(`/tournaments/${slug}`)
+
+  const [entries, matches, staff, myTeams] = await Promise.all([
+    getEntries(e.id),
+    getEditionMatches(e.id),
+    getStaff(e.id),
+    getMyManagedTeams(),
+  ])
+  const entered = new Set(entries.map((x) => x.team.id))
+  const steps = [
+    { label: 'Teams', done: entries.length >= 2 },
+    { label: 'Fixtures', done: matches.length > 0 },
+    { label: 'Results', done: matches.some((m) => m.status === 'finished') },
+  ]
+
+  return (
+    <div className="flex flex-col gap-12">
+      <ol className="grid grid-cols-3 gap-2" aria-label="Setup progress">
+        {steps.map((s, i) => (
+          <li
+            key={s.label}
+            className={cx('rounded-2xl p-4', s.done ? 'bg-volt' : 'bg-white ring-1 ring-ink/5')}
+          >
+            <span className="font-display text-3xl font-extrabold italic leading-none">
+              {s.done ? '✓' : i + 1}
+            </span>
+            <span className="mt-1 block text-xs font-bold uppercase tracking-wider">
+              {s.label}
+              <span className="sr-only">{s.done ? ' (done)' : ' (to do)'}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div>
+          <SectionTitle count={entries.length}>Teams</SectionTitle>
+          {entries.length === 0 ? (
+            <p className="text-sm text-ink/65">No teams yet. Add the first one →</p>
+          ) : (
+            <ul className="divide-y divide-ink/5 rounded-3xl bg-white ring-1 ring-ink/5">
+              {entries.map(({ team, group_label }) => (
+                <li key={team.id} className="flex items-center gap-3 p-3">
+                  <TeamBadge
+                    name={team.name}
+                    shortName={team.short_name}
+                    color={team.primary_color}
+                    size="md"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{team.name}</p>
+                    {group_label && <p className="text-xs text-ink/65">Group {group_label}</p>}
+                  </div>
+                  <Link
+                    href={`/teams/${team.slug}/manage`}
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"
+                  >
+                    Roster <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                  <ActionButton
+                    action={removeEntry.bind(null, e.id, team.id)}
+                    confirm={`Remove ${team.name} from this competition? Their matches stay.`}
+                    className="rounded-full px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
+                  >
+                    Remove
+                  </ActionButton>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
+          <h3 className="mb-4 font-display text-xl font-extrabold uppercase">Enter a team</h3>
+          <EntryForm
+            editionId={e.id}
+            myTeams={myTeams.filter((t) => !entered.has(t.id))}
+            usesGroups={e.format === 'groups'}
+          />
+        </div>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div>
+          <SectionTitle count={matches.length}>Fixtures</SectionTitle>
+          {matches.length === 0 ? (
+            <p className="text-sm text-ink/65">
+              No fixtures yet. Generate a full schedule, or add matches one by one.
+            </p>
+          ) : (
+            <>
+              <p className="mb-3 text-sm text-ink/65">
+                Open a match to go live, log goals and cards, or set the result. Times are in {e.timezone}.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {matches.map((m) => (
+                  <MatchCard key={m.id} match={m} />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        <div className="flex flex-col gap-4">
+          {matches.length === 0 && entries.length >= 2 && e.format !== 'knockout' && (
+            <GenerateFixturesForm editionId={e.id} timezone={e.timezone} />
+          )}
+          {entries.length >= 2 && (
+            <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
+              <h3 className="mb-4 font-display text-xl font-extrabold uppercase">Add a fixture</h3>
+              <FixtureForm editionId={e.id} teams={entries.map((x) => x.team)} timezone={e.timezone} />
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div>
+          <SectionTitle count={staff.length}>Organisers & scorekeepers</SectionTitle>
+          <ul className="divide-y divide-ink/5 rounded-3xl bg-white ring-1 ring-ink/5">
+            {staff.map((s) => (
+              <li key={s.profile_id} className="flex items-center gap-3 p-3">
+                <Avatar name={s.profile.actor.display_name} color={s.profile.actor.avatar_color} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{s.profile.actor.display_name}</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-ink/65">{s.role}</p>
+                </div>
+                {s.profile_id !== me.id && (
+                  <ActionButton
+                    action={removeStaff.bind(null, e.id, s.profile_id)}
+                    confirm={`Remove @${s.profile.actor.handle}?`}
+                    className="rounded-full px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
+                  >
+                    Remove
+                  </ActionButton>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
+          <h3 className="mb-4 font-display text-xl font-extrabold uppercase">Add a helper</h3>
+          <StaffForm editionId={e.id} />
+        </div>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div>
+          <SectionTitle>Settings</SectionTitle>
+          <EditionSettingsForm edition={e} />
+        </div>
+        <div className="self-start rounded-3xl border-2 border-dashed border-live/30 p-5">
+          <h3 className="font-display text-lg font-extrabold uppercase text-live">Danger zone</h3>
+          <p className="mb-4 text-sm text-ink/70">
+            Deletes this competition and all its matches. Teams and players are kept.
+          </p>
+          <DeleteEditionButton editionId={e.id} name={`${e.competition.name} ${e.season_label}`} />
+        </div>
+      </section>
+    </div>
+  )
+}
