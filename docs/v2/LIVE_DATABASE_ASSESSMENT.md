@@ -10,7 +10,7 @@ Labels: **[Verified]** observed directly · **[Unknown]** needs the database pas
 ## 1. Verdict
 
 - **The prototype database is small, partly undocumented, and not a suitable base for V2.**
-- **Recommendation:** freeze it as a read-only reference and build V2 in **new Supabase projects** (local → staging → production) from versioned migrations ([OPEN_DECISIONS.md](OPEN_DECISIONS.md) D-21).
+- **Decision (D-21, 27 Nov):** keep using this project while V2 is a demo. V2 lives in its own `v2` schema built only from migrations; the prototype's `public` tables are left as they are. A new project is created for the final version.
 - **There's very little data to carry over:** 7 profiles, 4 posts, 2 teams, 1 tournament, plus 41 registry rows (D-22).
 
 ## 2. What's in it
@@ -50,7 +50,7 @@ Labels: **[Verified]** observed directly · **[Unknown]** needs the database pas
 | DB-5 | Sign-up is open (`disable_signup: false`) and only the email provider is enabled. No CAPTCHA was observed. | [Verified] (settings); CAPTCHA [Unknown] |
 | DB-6 | No record of backups. On Supabase's free tier, downloadable backups may not be available; check the dashboard → Database → Backups. | [Unknown] |
 
-These are prototype issues and are **not** fixed in the prototype project (see D-21). V2 addresses each one by design; [KNOWN_ISSUES.md](../development/KNOWN_ISSUES.md) tracks them.
+These are prototype issues. The prototype's tables aren't being changed (see D-21), so they aren't fixed there. V2 addresses each one by design; [KNOWN_ISSUES.md](../development/KNOWN_ISSUES.md) tracks them.
 
 > **Low-effort protection while the prototype stays online:** turn on "Confirm email" in Supabase → Authentication → Providers → Email. This is a dashboard setting change, so you need to do it; I haven't.
 
@@ -96,7 +96,8 @@ Storage files (logos) need downloading separately from the dashboard. The bucket
 |---|---|
 | Take the full dump (§4) | Now |
 | Turn on email confirmation | Now (optional, recommended) |
-| **No further schema changes** to this project | From now on |
-| Keep it running read-only as the prototype's backend while V2 is built | During V2 development |
-| Import whatever D-22 decides into V2 | V2 launch-readiness phase |
-| Pause or delete the project | After V2 launch + 30 days, once the full dump is verified restorable |
+| **No changes to the prototype's `public` tables** | From now on |
+| Expose the `v2` schema (Data API → Exposed schemas) | Before V2 P1 |
+| V2 migrations create and change only the `v2` schema and `v2-*` buckets | During V2 development |
+| Create a new project for the final version; apply the V2 migrations there | Final version |
+| Pause or delete this project | After the final version launches + 30 days, once the full dump is verified restorable |

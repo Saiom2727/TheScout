@@ -7,10 +7,10 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 | Name | Supabase project | Status |
 |---|---|---|
-| `prototype` | Prototype project (URL in prototype `.env.local`) | **Frozen** (proposed, D-21): no further schema changes |
+| `prototype` | Existing project, `public` schema | No further changes to the prototype's tables (D-21) |
 | `v2-local` | Supabase CLI + Docker | Not created yet |
-| `v2-staging` | `scout-v2-staging` (proposed) | Not created yet |
-| `v2-prod` | `scout-v2-prod` (proposed) | Not created yet |
+| `v2-demo` | **Same existing project**, `v2` schema + `v2-*` buckets (D-21, decided 27 Nov) | Not created yet; needs `v2` added to Data API → Exposed schemas |
+| `final` | New project for the final version | Later |
 
 **Entry format**
 
@@ -20,7 +20,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 - **Summary:** what and why
 - **Objects:** tables / functions / policies / buckets added, changed or removed
 - **Destructive?** no | yes (backup taken: <where>)
-- **Applied:** v2-local ✓ <date> · v2-staging ☐ · v2-prod ☐
+- **Applied:** v2-local ✓ <date> · v2-demo ☐ · final ☐
 - **Rollback:** how to undo, or "forward-fix only"
 ```
 
@@ -28,7 +28,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
-_No V2 migrations yet. V2 starts in empty projects; its first migration is planned in roadmap P1._
+_No V2 migrations yet. V2 starts as an empty `v2` schema in the existing project (D-21); its first migration is planned in roadmap P1._
 
 ---
 
@@ -56,7 +56,7 @@ _No V2 migrations yet. V2 starts in empty projects; its first migration is plann
 - **Applied:**
   - throwaway Docker Postgres ✓ 2026-11-26 (twice);
   - **prototype ✓**: applied by the user; confirmed present on 2026-11-27, exact date and time unknown.
-- **Rollback:** drop the six tables, the functions and the `logos` policies/bucket. Not planned; the prototype is frozen.
+- **Rollback:** drop the six tables, the functions and the `logos` policies/bucket. Not planned; the prototype's tables are left as they are.
 
 ### Registry tables (origin unknown; likely the co-developer's)
 - `clubs`, `competitions`, `seasons`, `player_claims`, `verification_records` exist in the prototype project with **no migration or code in this repository**.

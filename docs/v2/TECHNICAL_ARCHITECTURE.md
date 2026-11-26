@@ -25,7 +25,7 @@ Requirement IDs (ACC-, TEAM-, SOC-, FOOT-, VER-, STAT-, RANK-, PLAT-) → [PRODU
 | Data | Supabase (Postgres 15+), `@supabase/ssr`, generated types (`supabase gen types`) | No `any` on data access (lint rule) |
 | Testing | Vitest (unit), pgTAP via `supabase test db` (schema + RLS), Playwright (e2e) | See §9 |
 | Quality gates | ESLint, Prettier, `tsc --noEmit`, GitHub Actions | Required checks on PRs |
-| Hosting | Vercel (D-23) | Preview per PR → staging Supabase |
+| Hosting | Vercel (D-23) | Demo phase: one Supabase project shared with the prototype (D-21) |
 | Monitoring | Error tracking + structured logs (D-24) | No PII in logs |
 
 ## 2. Repository structure
@@ -47,7 +47,7 @@ src/
 supabase/
   migrations/                  # forward-only, numbered
   tests/                       # pgTAP: schema, RLS matrix, RPC behaviour
-  seed.sql                     # local/staging demo data (no real personal data)
+  seed.sql                     # local demo data (no real personal data)
   config.toml
 tests/e2e/                     # Playwright
 docs/v2/  docs/development/
@@ -78,7 +78,7 @@ Live:  Client island ──► Supabase Realtime (RLS-filtered) ──► router
 - **Foreign keys use `on delete restrict` for anything history depends on** (memberships, participants, events). Soft-deletion uses explicit status columns, never silent deletes.
 - **Every table has RLS enabled in the migration that creates it**, and a pgTAP test in the same PR.
 - Schemas:
-  - `public`: app tables;
+  - `v2`: app tables. While V2 shares the prototype's Supabase project (D-21), the prototype owns `public`. In the final-version project the app tables can move to `public`;
   - `private`: helper functions and internal tables not exposed to the API;
   - `registry`: external reference data (D-03);
   - `audit`: history tables.
@@ -282,7 +282,7 @@ audit.admin_actions(actor_id, action, entity, at, details)
 
 | Area | Approach |
 |---|---|
-| Auth | Email confirmation **on**; password reset; CAPTCHA on sign-up (D-28); sessions refreshed in `proxy.ts`; `getUser()` (server-validated) for authorisation decisions |
+| Auth | Email confirmation (shared project setting, currently off; on for the final version); password reset; no CAPTCHA for the demo (D-28); sessions refreshed in `proxy.ts`; `getUser()` (server-validated) for authorisation decisions |
 | Authorisation | Default-deny RLS on every table; permission helpers in `private` schema (`security definer`, `stable`, fixed `search_path`); RPCs for multi-step operations |
 | Privacy | Private data in `profile_private`; minors' defaults (D-11); public reads limited to what the product shows |
 | Input | zod on every action; DB constraints as a second layer; server-side parsing of hashtags and mentions |
@@ -328,13 +328,17 @@ sports(code pk, name, positions jsonb, event_types jsonb, periods jsonb, default
 
 | Env | Supabase | Web | Data |
 |---|---|---|---|
-| Local | CLI + Docker (`supabase start`) | `next dev` | `seed.sql` demo data |
-| Staging | `scout-v2-staging` project | Vercel previews + staging URL | Seed + test accounts; never real personal data |
-| Production | `scout-v2-prod` project (paid tier, backups, D-15) | Vercel production | Real |
+**Now (demo phase, D-21):**
+
+| Env | Supabase | Web | Data |
+|---|---|---|---|
+| Local | CLI + Docker (`supabase start`) for running migrations and DB tests | `next dev` | `seed.sql` demo data |
+| Shared demo | Existing project, `v2` schema | Vercel (D-23) | Teammates' and friends' accounts |
+
+**Final version:** a new Supabase project (paid tier, backups, D-15), plus a staging project if needed.
 
 **Applying migrations:**
-1. Local: `supabase db reset`.
-2. Staging: applied automatically on merge to `v2`.
-3. Production: applied by a maintainer, following the database-changelog checklist (automate later).
+1. Local: `supabase db reset` (tests run here first).
+2. Shared demo project: applied by a maintainer with `supabase db push` (needs the DB password), then recorded in the database changelog.
 
 Every migration is recorded in [DATABASE_CHANGELOG.md](../development/DATABASE_CHANGELOG.md) with the environments it has reached.

@@ -9,12 +9,12 @@ Each decision has a recommendation, but they're product and ownership calls for 
 | ID | Question | Recommendation | Decision |
 |---|---|---|---|
 | D-03 | What are the registry tables (clubs, competitions, seasons, player_claims, verification_records) and who owns them? | Move into a `registry` schema in V2; import the 41 reference rows (+ claims) | _open_ |
-| D-21 | New Supabase projects for V2, or reuse the prototype project? | **New** staging + production projects; prototype frozen | _open_ |
+| D-21 | New Supabase projects for V2, or reuse the prototype project? | Reuse during development via a separate `v2` schema | **Decided 2026-11-27:** keep the existing project for now; V2 tables live in their own `v2` schema; a new project is made for the final version |
 | D-23 | Hosting and environments | Vercel (previews → staging, production from `main` after launch) | _open_ |
 | D-24 | Error monitoring | Sentry (free tier) or Vercel's built-in observability; pick one | _open_ |
 | D-25 | Repository layout | Single Next.js app, `src/features/<domain>` (architecture §2) | _open_ |
 | D-26 | UI component foundation | In-house kit on accessible headless primitives (Radix UI, shadcn-style copy-in components) | _open_ |
-| D-28 | Bot protection on sign-up | Supabase Auth CAPTCHA (Cloudflare Turnstile or hCaptcha) from day one | _open_ |
+| D-28 | Bot protection on sign-up | Not needed while V2 is a demo for teammates and friends | **Decided 2026-11-27:** no bot protection for now; revisit before any public launch |
 | D-19 | Git workflow and review | `v2` branch; feature branches + PRs; the other brother reviews; CI required | _open_ |
 
 ## Needed before P2 (Identity & organisations)
@@ -52,7 +52,7 @@ Each decision has a recommendation, but they're product and ownership calls for 
 
 | ID | Question | Recommendation | Decision |
 |---|---|---|---|
-| D-15 | Supabase plan | Paid tier for production (backups, no pausing) | _open_ |
+| D-15 | Supabase plan | Paid tier for production (backups, no pausing) | Deferred: free tier while V2 is a demo; decide with the final-version project |
 | D-22 | What to import from the prototype | Invite the ~7 prototype users to re-register (no account migration); import registry data; re-create the 2 teams / 1 tournament by hand if wanted; drop the rest | _open_ |
 | D-10 | Player rating methodology | Post-launch; publish the formula before building | _open_ |
 
@@ -81,16 +81,26 @@ Questions for your brother:
 2. What does `verification_records.record_id` point at?
 3. Does he want to own the registry module in V2?
 
-### D-21: New Supabase projects
-- **Why new:** the prototype schema was partly created in the dashboard, its policies aren't in source control, and it carries prototype tables V2 doesn't want. A fresh project built only from migrations is reproducible and reviewable.
-- **Cost:** one more project; users re-register (only ~7 exist).
-- **Alternative:** a new schema inside the old project. That's cheaper, but it mixes old and new policies, auth settings and storage.
+### D-21: Supabase project (decided 2026-11-27)
+**Decision:** V2 is a demo for teammates and friends for now, so it reuses the existing Supabase project. A new project is created when the final version is built.
+
+**How the two share one project:**
+- **Tables:** all V2 tables, functions and policies live in a Postgres schema named **`v2`**, created only by migrations in the repository. The prototype's `public` tables are never touched, so the prototype keeps working, and table names like `profiles`, `teams` and `posts` don't collide.
+- **Accounts:** `auth.users` is shared, so prototype accounts can log in to V2 (a `v2.profiles` row is created on first V2 login).
+- **Files:** V2 storage buckets are prefixed `v2-` (e.g. `v2-media`, `v2-avatars`).
+- **One dashboard step (you):** add `v2` under Project Settings → Data API → Exposed schemas. The V2 app then uses the Supabase client with `db: { schema: 'v2' }`.
+- **Moving to the final project:** apply the same migrations to the new project, with no `v2` prefix needed if the old tables aren't there.
+
+**Accepted trade-offs:**
+- one shared set of auth settings (email confirmation currently off);
+- free-tier limits, and the project pauses when idle;
+- an auth trigger added for V2 would also fire on prototype sign-ups (harmless: it only creates a `v2` profile row).
 
 ### D-22: Prototype data
 Very little to import (see the assessment).
 - **Recommended:**
   1. Email the prototype users an invite.
-  2. Import registry rows with a one-off script.
+  2. Import registry rows with a one-off script (or read them in place while V2 shares the project).
   3. Don't migrate `auth.users`: password hashes can be migrated, but it's not worth the risk for 7 accounts.
   4. Re-create test teams by hand.
 
