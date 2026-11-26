@@ -4,6 +4,7 @@ import Link from 'next/link'
 import PostCard from '../../components/PostCard'
 import SaveProspectButton from '../../components/SaveProspectButton'
 import EndorsementForm from '../../components/EndorsementForm'
+import ProfileTeams from '../../components/sports/ProfileTeams'
 
 function getYouTubeEmbedUrl(url: string) {
     const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
@@ -144,6 +145,8 @@ export default async function PublicProfile({ params }: { params: Promise<{ id: 
                 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     <div className="lg:col-span-2 flex flex-col gap-8">
+
+                        <ProfileTeams profileId={profile.id} />
 
                         <div className="bg-white border-2 border-slate-100 rounded-2xl shadow-sm p-6 md:p-8">
                             <h2 className={`text-xl font-black uppercase tracking-widest ${themeText} mb-6 flex items-center gap-2`}>

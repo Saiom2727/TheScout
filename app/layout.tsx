@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import Navbar from "./components/Navbar"; // <-- Import the Navbar
+import Navbar from "./components/Navbar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,9 +13,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Condensed display face for headlines, scores and jersey numbers —
+// the broadcast-scoreboard look.
+const barlow = Barlow_Condensed({
+  variable: "--font-barlow",
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  style: ["normal", "italic"],
+});
+
 export const metadata: Metadata = {
-  title: "THE SCOUT | Sports Network",
-  description: "The professional network for sports talent.",
+  title: {
+    default: "THE SCOUT | Sports Network",
+    template: "%s | THE SCOUT",
+  },
+  description: "Teams, players, tournaments and results — the sports community in one place.",
 };
 
 export default function RootLayout({
@@ -26,16 +38,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${barlow.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {/* Render the Navbar globally */}
         <Navbar />
-        
-        {/* Main content wrapper */}
-        <main className="flex-1 flex flex-col">
-          {children}
-        </main>
+        {/* bottom padding leaves room for the mobile tab bar */}
+        <main className="flex-1 flex flex-col pb-20 md:pb-0">{children}</main>
       </body>
     </html>
   );
