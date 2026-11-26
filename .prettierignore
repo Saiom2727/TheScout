@@ -1,0 +1,9 @@
+.next
+node_modules
+package-lock.json
+supabase/.temp
+supabase/config.jsonc
+test-results
+playwright-report
+docs/prototype
+.next-e2e
