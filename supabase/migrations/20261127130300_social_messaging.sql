@@ -110,7 +110,8 @@ create or replace function v2.feed(
   p_scope   text default 'home',          -- 'home' | 'actor' | 'all'
   p_actor   uuid default null,
   p_before  timestamptz default null,
-  p_limit   int default 20
+  p_limit   int default 20,
+  p_post    uuid default null             -- fetch one post by id (ignores scope)
 )
 returns table (
   id uuid, kind v2.post_kind, body text, match_id uuid, created_at timestamptz, edited_at timestamptz,
@@ -135,8 +136,9 @@ as $$
          exists (select 1 from v2.post_likes l where l.post_id = po.id and l.profile_id = (select auth.uid()))
   from v2.posts po
   join v2.actors a on a.id = po.author_actor_id
-  where (p_before is null or po.created_at < p_before)
-    and case p_scope
+  where (p_post is null or po.id = p_post)
+    and (p_before is null or po.created_at < p_before)
+    and case when p_post is not null then true else case p_scope
       when 'actor' then po.author_actor_id = p_actor
       when 'all' then true
       else (
@@ -149,11 +151,11 @@ as $$
               join v2.organizations o on o.id = t.org_id
               where m.id = po.match_id and o.actor_id in (select followee_actor_id from my_follows)))
       )
-    end
+    end end
   order by po.created_at desc, po.id desc
   limit least(greatest(coalesce(p_limit, 20), 1), 50);
 $$;
-grant execute on function v2.feed(text, uuid, timestamptz, int) to anon, authenticated;
+grant execute on function v2.feed(text, uuid, timestamptz, int, uuid) to anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- Messaging

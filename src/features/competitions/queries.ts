@@ -1,0 +1,94 @@
+import 'server-only'
+import { cache } from 'react'
+import { getMe } from '@/lib/auth/viewer'
+import { createClient } from '@/lib/supabase/server'
+import type { EventRow, MatchRow, TeamLite } from '@/lib/sports/types'
+import { MATCH_SELECT } from '@/features/matches/match-card'
+
+export const getEditionBySlug = cache(async (slug: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('competition_editions')
+    .select(
+      '*, competition:competitions!inner(id, name, org:organizations(actor:actors!organizations_actor_id_fkey!inner(handle, display_name)))',
+    )
+    .eq('slug', slug.toLowerCase())
+    .maybeSingle()
+  return data
+})
+
+export type Edition = NonNullable<Awaited<ReturnType<typeof getEditionBySlug>>>
+
+export const getEntries = cache(async (editionId: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('entries')
+    .select('group_label, team:teams!inner(id, slug, name, short_name, primary_color)')
+    .eq('edition_id', editionId)
+  return ((data ?? []) as { group_label: string | null; team: TeamLite }[]).sort(
+    (a, b) =>
+      (a.group_label ?? '').localeCompare(b.group_label ?? '') || a.team.name.localeCompare(b.team.name),
+  )
+})
+
+export const getEditionMatches = cache(async (editionId: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('matches')
+    .select(MATCH_SELECT)
+    .eq('edition_id', editionId)
+    .order('kickoff_at', { ascending: true, nullsFirst: false })
+    .order('round_label')
+  return (data ?? []) as unknown as MatchRow[]
+})
+
+export const getEditionEvents = cache(async (editionId: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('match_events')
+    .select(
+      `id, match_id, team_id, type, minute,
+       scorer:team_memberships!match_events_membership_id_fkey(id, display_name, jersey_number, profile_id),
+       assist:team_memberships!match_events_assist_membership_id_fkey(id, display_name, jersey_number, profile_id),
+       match:matches!inner(edition_id)`,
+    )
+    .eq('match.edition_id', editionId)
+    .limit(5000)
+  return (data ?? []) as unknown as EventRow[]
+})
+
+export const getStaff = cache(async (editionId: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('competition_staff')
+    .select(
+      'profile_id, role, profile:profiles!competition_staff_profile_id_fkey!inner(actor:actors!profiles_actor_id_fkey!inner(handle, display_name, avatar_color))',
+    )
+    .eq('edition_id', editionId)
+  return data ?? []
+})
+
+/** 'organizer' | 'scorekeeper' | null for the viewer. */
+export const getMyStaffRole = cache(async (editionId: string) => {
+  const me = await getMe()
+  if (!me) return null
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('competition_staff')
+    .select('role')
+    .eq('edition_id', editionId)
+    .eq('profile_id', me.id)
+    .maybeSingle()
+  return data?.role ?? null
+})
+
+export type Phase = 'upcoming' | 'live' | 'completed'
+
+export function editionPhase(
+  e: { starts_on: string | null; ends_on: string | null },
+  today = new Date().toISOString().slice(0, 10),
+): Phase {
+  if (e.ends_on && e.ends_on < today) return 'completed'
+  if (e.starts_on && e.starts_on <= today) return 'live'
+  return 'upcoming'
+}

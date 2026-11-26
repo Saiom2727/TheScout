@@ -29,6 +29,14 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261127130000_identity_orgs` · `130100_teams` · `130200_competitions_matches` · `130300_social_messaging`
+
+- **Date:** 2026-11-27 · **Author:** Claude (AI assistant)
+- **Summary:** all V2 parity tables, RLS, RPCs and triggers (see the developer log entry of the same date).
+- **Destructive?** No.
+- **Applied:** v2-local ✓ (pgTAP 89/89) · **v2-demo ☐ NOT applied yet** · final ☐
+- **To apply to the demo project:** paste each file into the SQL Editor in order, then insert its version into `supabase_migrations.schema_migrations` (as was done for 0001).
+
 ### `20261127120000_v2_foundations.sql`
 
 - **Date written:** 2026-11-27 · **Author:** Claude (AI assistant) · **Commit:** "db(v2): foundations migration…" on branch `v2`

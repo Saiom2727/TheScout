@@ -1,97 +1,90 @@
-import { CalendarCheck2, ShieldCheck, Trophy, UsersRound } from 'lucide-react'
-import { getViewer } from '@/lib/auth/viewer'
-import { Card } from '@/ui/brand'
-import { ButtonLink } from '@/ui/button'
-import { TeamBadge } from '@/ui/team-badge'
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { Plus, Trophy, UsersRound } from 'lucide-react'
+import { getMe, getViewer } from '@/lib/auth/viewer'
+import { createClient } from '@/lib/supabase/server'
+import type { MatchRow } from '@/lib/sports/types'
+import { getMyOrgs } from '@/features/identity/queries'
+import { MATCH_SELECT, MatchCard } from '@/features/matches/match-card'
+import { Composer } from '@/features/social/components'
+import { FeedList } from '@/features/social/post-card'
+import { getFeed } from '@/features/social/queries'
+import { Landing } from '@/features/shell/landing'
+import { EmptyState } from '@/ui/misc'
 
-const PILLARS = [
-  {
-    icon: UsersRound,
-    title: 'Your sporting identity',
-    body: 'One profile for every team you play for or coach.',
-  },
-  {
-    icon: Trophy,
-    title: 'Tournaments & leagues',
-    body: 'Fixtures, tables and top scorers that update themselves.',
-  },
-  {
-    icon: CalendarCheck2,
-    title: 'Live match centre',
-    body: 'Lineups, goals and cards logged pitch-side, live for everyone.',
-  },
-  { icon: ShieldCheck, title: 'Verified stats', body: 'Numbers confirmed by both sides, not just typed in.' },
-]
-
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
   const viewer = await getViewer()
+  if (!viewer) return <Landing />
+  const me = await getMe()
+  if (!me) redirect('/onboarding')
+
+  const { before } = await searchParams
+  const supabase = await createClient()
+  const [posts, myOrgs, { data: live }] = await Promise.all([
+    getFeed({ scope: 'home', before }),
+    getMyOrgs(),
+    supabase.from('matches').select(MATCH_SELECT).eq('status', 'live').limit(4),
+  ])
+  const postAs = myOrgs
+    .filter((m) => ['owner', 'admin', 'manager', 'editor'].includes(m.role))
+    .map((m) => ({ actorId: m.org.actor.id, label: m.org.actor.display_name }))
+  const last = posts.at(-1)
+  const moreHref = posts.length === 20 && last ? `/?before=${encodeURIComponent(last.created_at)}` : null
 
   return (
-    <>
-      <section className="relative overflow-hidden bg-ink text-white">
-        <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-volt/20 blur-3xl" />
-        <div className="relative mx-auto flex max-w-6xl flex-col gap-8 px-4 py-14 sm:px-6 sm:py-20">
-          <p className="font-display text-sm font-bold uppercase tracking-[0.3em] text-volt">
-            {viewer ? 'You’re in' : 'Football’s social network'}
-          </p>
-          <h1 className="max-w-3xl font-display text-5xl font-extrabold uppercase italic leading-[0.9] tracking-tight sm:text-7xl">
-            Every match. <br />
-            <span className="text-volt">Every player.</span>
-          </h1>
-          <p className="max-w-lg text-lg text-white/65">
-            Teams, matches and verified stats, with the social side built in. Follow players and clubs; see
-            results the moment they happen.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {viewer ? (
-              <ButtonLink href="/account" variant="volt" size="lg">
-                Your account
-              </ButtonLink>
-            ) : (
-              <>
-                <ButtonLink href="/sign-up" variant="volt" size="lg">
-                  Create your account
-                </ButtonLink>
-                <ButtonLink href="/log-in" variant="outlineLight" size="lg">
-                  Log in
-                </ButtonLink>
-              </>
-            )}
-          </div>
-        </div>
-      </section>
+    <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_320px]">
+      <div className="flex flex-col gap-5">
+        <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none">Feed</h1>
+        {!before && <Composer postAs={postAs} />}
+        {posts.length ? (
+          <FeedList posts={posts} me={me} orgActorIds={postAs.map((p) => p.actorId)} moreHref={moreHref} />
+        ) : (
+          <EmptyState
+            icon={<UsersRound className="size-6" />}
+            title="Nothing here yet"
+            hint="Post something, or follow players and clubs from Discover to fill your feed."
+          >
+            <Link href="/discover" className="font-semibold underline underline-offset-4">
+              Go to Discover
+            </Link>
+          </EmptyState>
+        )}
+      </div>
 
-      <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <h2 className="font-display text-3xl font-extrabold uppercase tracking-tight">What’s coming</h2>
-          <span className="rounded-full bg-volt px-3 py-1 text-xs font-bold uppercase tracking-wider">
-            V2 in development
-          </span>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PILLARS.map(({ icon: Icon, title, body }) => (
-            <Card key={title} className="p-5">
-              <span className="mb-4 grid size-11 place-items-center rounded-2xl bg-ink text-volt">
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <h3 className="font-display text-xl font-extrabold uppercase leading-tight">{title}</h3>
-              <p className="mt-1 text-sm text-ink/65">{body}</p>
-            </Card>
-          ))}
-        </div>
-
-        <Card className="mt-8 flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
-          <div className="flex -space-x-2">
-            <TeamBadge name="Riverside FC" color="#2563eb" />
-            <TeamBadge name="Northside United" color="#e11d48" />
-            <TeamBadge name="Kingsway Academy" color="#d4ff3a" />
-          </div>
-          <p className="text-sm text-ink/70">
-            Running a tournament? Hosts are first in line: register teams and players, schedule fixtures and
-            log results live.
-          </p>
-        </Card>
-      </section>
-    </>
+      <aside className="flex flex-col gap-6">
+        {(live as unknown as MatchRow[] | null)?.length ? (
+          <section>
+            <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-extrabold uppercase">
+              <span className="live-dot" /> Live now
+            </h2>
+            <div className="flex flex-col gap-3">
+              {(live as unknown as MatchRow[]).map((m) => (
+                <MatchCard key={m.id} match={m} showCompetition />
+              ))}
+            </div>
+          </section>
+        ) : null}
+        <section className="rounded-3xl bg-ink p-5 text-white">
+          <h2 className="font-display text-xl font-extrabold uppercase text-volt">Get started</h2>
+          <ul className="mt-3 flex flex-col gap-2 text-sm">
+            <li>
+              <Link href="/tournaments/new" className="flex items-center gap-2 hover:underline">
+                <Trophy className="size-4" aria-hidden /> Host a tournament
+              </Link>
+            </li>
+            <li>
+              <Link href="/teams/new" className="flex items-center gap-2 hover:underline">
+                <Plus className="size-4" aria-hidden /> Create a team
+              </Link>
+            </li>
+            <li>
+              <Link href={`/u/${me.handle}`} className="flex items-center gap-2 hover:underline">
+                <UsersRound className="size-4" aria-hidden /> Your profile
+              </Link>
+            </li>
+          </ul>
+        </section>
+      </aside>
+    </div>
   )
 }

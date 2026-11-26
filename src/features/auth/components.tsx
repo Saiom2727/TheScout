@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useActionState } from 'react'
-import { Field, FormAlert, SubmitButton } from '@/ui/form'
+import { ActionForm, Field, FormAlert, SubmitButton } from '@/ui/form'
 import { logIn, requestPasswordReset, signUp, updatePassword } from './actions'
 
 export function SignUpForm() {
@@ -10,7 +10,7 @@ export function SignUpForm() {
   const errors = state && !state.ok ? state.fieldErrors : undefined
   if (state?.ok) return <FormAlert state={state} />
   return (
-    <form action={action} className="flex flex-col gap-5" noValidate>
+    <ActionForm action={action} className="flex flex-col gap-5" noValidate>
       <Field label="Email" name="email" type="email" autoComplete="email" required errors={errors?.email} />
       <Field
         label="Password"
@@ -30,7 +30,7 @@ export function SignUpForm() {
           Log in
         </Link>
       </p>
-    </form>
+    </ActionForm>
   )
 }
 
@@ -38,7 +38,7 @@ export function LogInForm({ next }: { next?: string }) {
   const [state, action] = useActionState(logIn, null)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   return (
-    <form action={action} className="flex flex-col gap-5" noValidate>
+    <ActionForm action={action} className="flex flex-col gap-5" noValidate>
       {next && <input type="hidden" name="next" value={next} />}
       <Field label="Email" name="email" type="email" autoComplete="email" required errors={errors?.email} />
       <Field
@@ -62,7 +62,7 @@ export function LogInForm({ next }: { next?: string }) {
           Create an account
         </Link>
       </p>
-    </form>
+    </ActionForm>
   )
 }
 
@@ -71,11 +71,11 @@ export function ForgotPasswordForm() {
   const errors = state && !state.ok ? state.fieldErrors : undefined
   if (state?.ok) return <FormAlert state={state} />
   return (
-    <form action={action} className="flex flex-col gap-5" noValidate>
+    <ActionForm action={action} className="flex flex-col gap-5" noValidate>
       <Field label="Email" name="email" type="email" autoComplete="email" required errors={errors?.email} />
       <FormAlert state={state} />
       <SubmitButton pendingText="Sending…">Send reset link</SubmitButton>
-    </form>
+    </ActionForm>
   )
 }
 
@@ -83,7 +83,7 @@ export function ResetPasswordForm() {
   const [state, action] = useActionState(updatePassword, null)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   return (
-    <form action={action} className="flex flex-col gap-5" noValidate>
+    <ActionForm action={action} className="flex flex-col gap-5" noValidate>
       <Field
         label="New password"
         name="password"
@@ -104,6 +104,6 @@ export function ResetPasswordForm() {
       />
       <FormAlert state={state} />
       <SubmitButton pendingText="Saving…">Save new password</SubmitButton>
-    </form>
+    </ActionForm>
   )
 }

@@ -29,11 +29,4 @@ export const resetPasswordSchema = z
   .object({ password: newPasswordSchema, confirm: z.string() })
   .refine((v) => v.password === v.confirm, { message: 'Passwords don’t match.', path: ['confirm'] })
 
-/** FormData → plain object of string fields (files and repeated keys ignored). */
-export function formFields(formData: FormData): Record<string, string> {
-  const out: Record<string, string> = {}
-  for (const [key, value] of formData.entries()) {
-    if (typeof value === 'string' && !(key in out)) out[key] = value
-  }
-  return out
-}
+export { formFields } from '@/lib/forms'
