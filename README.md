@@ -1,218 +1,72 @@
-# THE SCOUT
+# The Scout
 
-**THE SCOUT** is a professional sports networking and recruitment platform built to connect **athletes, coaches, academies, teams, and sponsors** in one ecosystem.
+Football's social network: teams, matches, verified stats and the people who play.
+Think Instagram's social experience combined with Strava's sporting identity and performance tracking.
 
-The platform serves as a centralized place where sports professionals can build their profiles, showcase achievements, discover opportunities, network with organizations, and grow their careers.
+> **Status:** V2 in development (branch `v2`). The original prototype is preserved at tag
+> `prototype-v1`; see [docs/prototype](docs/prototype/).
 
----
+## Stack
 
-## Features
+Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Supabase (Postgres, Auth,
+Storage, Realtime) · zod · Vitest · pgTAP · Playwright
 
-### Athlete Profiles
+## Getting started
 
-* Create and manage professional athlete profiles
-* Add sport, position, experience, bio, and personal information
-* Showcase career achievements
-* Add highlight videos
-* Maintain a career timeline
+**Requirements:** Node 20.9+, Docker (for the local Supabase stack), Google Chrome (for e2e tests locally).
 
-### Coach Profiles
+```bash
+npm ci
+npm run db:start          # local Supabase in Docker; applies migrations + seed
+npx supabase status       # shows the local API URL and publishable key
+cp .env.example .env.local  # then fill in (see below)
+npm run dev               # http://localhost:3000
+```
 
-* Professional coach profiles
-* Connect with athletes
-* Endorse players
-* Discover new talent
+### Environment
 
-### Academy Profiles
+| Variable                               | Local stack                                    | Shared demo project                     |
+| -------------------------------------- | ---------------------------------------------- | --------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | `http://127.0.0.1:54321`                       | Project URL (Supabase → Settings → API) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | "Publishable" key from `npx supabase status`   | Project publishable key                 |
+| `NEXT_PUBLIC_SITE_URL`                 | optional (defaults to `http://localhost:3000`) | the deployed URL                        |
 
-* Create academy pages
-* Display academy information
-* Publish updates through the platform feed
-* Be discoverable by athletes
+V2 keeps all its tables in a Postgres schema named **`v2`** (it shares the prototype's Supabase project
+during the demo phase; see [OPEN_DECISIONS D-21](docs/v2/OPEN_DECISIONS.md)). Against a hosted
+project, `v2` must be listed under **Data API → Exposed schemas**, and the migrations in
+`supabase/migrations/` must have been applied. `GET /api/health` reports whether the app can reach it.
 
-### Sponsor Profiles
+## Scripts
 
-* Create sponsor/company pages
-* Display sponsorship interests
-* Connect with athletes and organizations
-* Publish updates
+| Command            | What it does                                                          |
+| ------------------ | --------------------------------------------------------------------- |
+| `npm run dev`      | Development server                                                    |
+| `npm run check`    | Lint, typecheck, format check, unit tests, production build           |
+| `npm test`         | Unit tests (Vitest)                                                   |
+| `npm run test:db`  | Database tests (pgTAP) against the local stack                        |
+| `npm run test:e2e` | End-to-end + accessibility tests (Playwright) against the local stack |
+| `npm run db:start` | Start local Supabase · `db:stop` stops it                             |
+| `npm run db:reset` | Rebuild the local database from migrations + seed                     |
+| `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` after a migration     |
+| `npm run format`   | Format everything with Prettier                                       |
 
-### Social Feed
-
-* Create posts
-* Like posts
-* Comment on posts
-* Edit and delete your own posts
-* View updates from the sports community
-
-### Discover
-
-Search and browse:
-
-* Athletes
-* Coaches
-* Academies
-* Sponsors
-
-### Messaging
-
-* Direct messaging between users
-* Conversation history
-* Real-time communication using Supabase
-
-### Career Highlights
-
-* Upload and manage highlight video links
-* Showcase performances
-* Build a professional sports portfolio
-
-### Career Timeline
-
-Maintain important milestones including:
-
-* Awards
-* Championships
-* Team changes
-* Career achievements
-
-### Coach Endorsements
-
-Coaches can endorse athletes to improve credibility and visibility.
-
----
-
-## Tech Stack
-
-### Frontend
-
-* Next.js
-* React
-* TypeScript
-* Tailwind CSS
-
-### Backend
-
-* Supabase
-* PostgreSQL
-* Supabase Authentication
-* Supabase Storage (future)
-* Row Level Security (RLS)
-
----
-
-## Project Structure
+## Project layout
 
 ```text
-app/
-├── components/
-├── discover/
-├── inbox/
-├── login/
-├── onboarding/
-├── profile/
-├── auth/
-└── utils/
+src/
+  app/          routes only (thin pages and layouts)
+  features/     one folder per domain (auth, shell, … teams, matches later)
+  ui/           design system: tokens live in app/globals.css; primitives here
+  lib/          env, Supabase clients, auth helpers, shared utilities
+supabase/
+  migrations/   forward-only schema changes (the only way the schema changes)
+  tests/        pgTAP database and security tests
+tests/e2e/      Playwright end-to-end and accessibility tests
+docs/           product, architecture, roadmap, decisions, developer log
 ```
 
----
+## Documentation
 
-## Current Modules
-
-* Authentication
-* User Onboarding
-* Athlete Profiles
-* Coach Profiles
-* Academy Profiles
-* Sponsor Profiles
-* Discover Page
-* Social Feed
-* Likes & Comments
-* Direct Messaging
-* Career Timeline
-* Highlight Videos
-* Coach Endorsements
-
----
-
-## Future Roadmap
-
-Planned features include:
-
-* Team / Club Profiles
-* Trial Listings
-* Recruitment Dashboard
-* Player Statistics
-* Verification System
-* Organization Management
-* Public Athlete Portfolio URLs
-* Profile Analytics
-* Notifications
-* AI-Powered Scouting Reports
-* Match Video Analysis
-* Resume Generator
-* Recruitment Pipeline
-* Mobile Application
-
----
-
-## Getting Started
-
-### Clone the repository
-
-```bash
-git clone https://github.com/yourusername/the-scout.git
-cd the-scout
-```
-
-### Install dependencies
-
-```bash
-npm install
-```
-
-### Configure environment variables
-
-Create a `.env.local` file.
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=YOUR_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
-```
-
-### Set up the database
-
-Open Supabase → **SQL Editor**, paste the contents of
-`supabase/migrations/20261126000000_teams_tournaments.sql` and run it.
-It creates the teams / tournaments / matches tables, their security
-rules, the `logos` storage bucket and realtime for live scores.
-It is safe to run more than once.
-
-### Run the development server
-
-```bash
-npm run dev
-```
-
-Open:
-
-```
-http://localhost:3000
-```
-
----
-
-## Security
-
-THE SCOUT uses Supabase Authentication together with PostgreSQL Row Level Security (RLS) to ensure users can only access and modify data they are authorized to manage.
-
----
-
-## Vision
-
-THE SCOUT aims to become the professional networking and recruitment platform for sports, enabling athletes, coaches, academies, teams, and sponsors to discover opportunities, build meaningful connections, and accelerate sporting careers through a modern digital ecosystem.
-
----
-
-## License
-
-This project is currently under active development and is intended for educational and portfolio purposes. Licensing may be updated as the platform evolves.
+- **Plan:** [requirements](docs/v2/PRODUCT_REQUIREMENTS.md) · [architecture](docs/v2/TECHNICAL_ARCHITECTURE.md) · [roadmap](docs/v2/IMPLEMENTATION_ROADMAP.md) · [open decisions](docs/v2/OPEN_DECISIONS.md)
+- **Development:** [developer log](docs/development/DEVELOPER_LOG.md) · [database changelog](docs/development/DATABASE_CHANGELOG.md) · [known issues](docs/development/KNOWN_ISSUES.md)
+- **How we work:** [CONTRIBUTING.md](CONTRIBUTING.md)

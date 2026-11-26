@@ -5,17 +5,18 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 **Environments**
 
-| Name | Supabase project | Status |
-|---|---|---|
-| `prototype` | Existing project, `public` schema | No further changes to the prototype's tables (D-21) |
-| `v2-local` | Supabase CLI + Docker | Not created yet |
-| `v2-demo` | **Same existing project**, `v2` schema + `v2-*` buckets (D-21, decided 27 Nov) | Not created yet; needs `v2` added to Data API → Exposed schemas |
-| `final` | New project for the final version | Later |
+| Name        | Supabase project                                                               | Status                                                          |
+| ----------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `prototype` | Existing project, `public` schema                                              | No further changes to the prototype's tables (D-21)             |
+| `v2-local`  | Supabase CLI 3.4 + Docker (Postgres 17)                                        | **Running** since 2026-11-27 (`npm run db:start`)               |
+| `v2-demo`   | **Same existing project**, `v2` schema + `v2-*` buckets (D-21, decided 27 Nov) | Not created yet; needs `v2` added to Data API → Exposed schemas |
+| `final`     | New project for the final version                                              | Later                                                           |
 
 **Entry format**
 
 ```markdown
 ### <migration file or change title>
+
 - **Date written:** · **Author:** · **PR/commit:**
 - **Summary:** what and why
 - **Objects:** tables / functions / policies / buckets added, changed or removed
@@ -28,13 +29,26 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
-_No V2 migrations yet. V2 starts as an empty `v2` schema in the existing project (D-21); its first migration is planned in roadmap P1._
+### `20261127120000_v2_foundations.sql`
+
+- **Date written:** 2026-11-27 · **Author:** Claude (AI assistant) · **Commit:** "db(v2): foundations migration…" on branch `v2`
+- **Summary:** creates the V2 schemas and shared conventions. No app tables yet.
+- **Objects:**
+  - **Extension:** `citext` (in `extensions`).
+  - **Schemas:** `v2` (exposed via the API), `private` (internal helpers; API roles have USAGE only), `audit` (service role only).
+  - **Default privileges in `v2`:** tables are selectable by `anon`; selectable/insertable/updatable/deletable by `authenticated`; all for `service_role`. RLS still decides row access.
+  - **Functions:** `private.set_updated_at()` (trigger; EXECUTE revoked from API roles); `v2.health()` (anon-callable health check).
+- **Lesson recorded in the file:** a per-schema `ALTER DEFAULT PRIVILEGES … REVOKE EXECUTE` cannot remove Postgres's global EXECUTE-to-PUBLIC default. Each `private` function revokes it explicitly, and a pgTAP guard test fails if one doesn't.
+- **Destructive?** No.
+- **Applied:** v2-local ✓ 2026-11-27 (`supabase db reset`; pgTAP 13/13) · v2-demo ☐ (needs `supabase link` + `db push`, and `v2` added to Exposed schemas) · final ☐
+- **Rollback:** `drop schema v2, private, audit cascade;` (nothing depends on them yet).
 
 ---
 
 ## Prototype (historical record)
 
 ### 2026-11-27: Read-only assessment (no change)
+
 - **Author:** Claude (AI assistant)
 - **Summary:** anon REST reads of 21 tables and `/auth/v1/settings`; JSON export of anon-readable rows to `~/TheScout-backups/2026-11-27-db-anon-export/`. **No writes.**
 - **Observed:**
@@ -43,6 +57,7 @@ _No V2 migrations yet. V2 starts as an empty `v2` schema in the existing project
   - `logos` bucket present.
 
 ### `20261126000000_teams_tournaments.sql`
+
 - **Date written:** 2026-11-26 · **Author:** Claude (AI assistant) · **Commit:** `921b59e`
 - **Summary:** sports layer.
 - **Objects:**
@@ -59,11 +74,13 @@ _No V2 migrations yet. V2 starts as an empty `v2` schema in the existing project
 - **Rollback:** drop the six tables, the functions and the `logos` policies/bucket. Not planned; the prototype's tables are left as they are.
 
 ### Registry tables (origin unknown; likely the co-developer's)
+
 - `clubs`, `competitions`, `seasons`, `player_claims`, `verification_records` exist in the prototype project with **no migration or code in this repository**.
 - First observed 2026-11-27. Earliest `created_at` seen in the data: 2026-10-08.
 - Ownership pending (D-03).
 
 ### Pre-2026-11-26: Core tables (dashboard-created, undocumented)
+
 - `profiles`, `posts`, `likes`, `comments`, `messages`, `achievements`, `highlights`, `endorsements`, `player_stats`, `saved_prospects`.
 - Created by hand in the Supabase dashboard. **No migration files; policies unknown.**
 - Capture them with the full dump described in the assessment §4 before the project is retired.

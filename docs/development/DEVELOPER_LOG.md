@@ -3,8 +3,9 @@
 Chronological record of development work on The Scout. **Newest entries at the bottom.**
 
 **Rules**
+
 - Add an entry after every meaningful task, in the same PR as the work.
-- Record only what was actually done and observed. Anything planned but not done goes under *Incomplete / limitations* or *Next steps*.
+- Record only what was actually done and observed. Anything planned but not done goes under _Incomplete / limitations_ or _Next steps_.
 - "Tested" means a command was run, or a manual check performed, and its result is written here.
 - Database changes also go in [DATABASE_CHANGELOG.md](DATABASE_CHANGELOG.md); new or resolved problems in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
@@ -13,6 +14,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ```markdown
 ## YYYY-MM-DD: <short title>
+
 **Phase:** <roadmap phase> · **Branch:** <branch> · **Author(s):** <names>
 
 **Implemented / changed**
@@ -25,20 +27,24 @@ Chronological record of development work on The Scout. **Newest entries at the b
 -
 
 **Database changes**
+
 - None / migration `<file>` (applied to: v2-local | v2-demo | final)
 
 **Tests run and outcomes**
+
 - `<command>`: <result>
 
 **Incomplete / known limitations / bugs**
 -
 
 **Commits**
+
 - `<hash>` <subject>
 
 **Next steps**
 -
 ```
+
 </details>
 
 ---
@@ -48,16 +54,19 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Phase:** Prototype · **Branch:** `main` · **Source:** git history and code reading, not first-hand.
 
 **Implemented**
+
 - Next.js app scaffolded with create-next-app (`d6a57d3`).
 - `929a9cc` INIT: Supabase auth (email/password), onboarding with a single role (athlete/coach/academy/sponsor), role-themed profiles, edit profile, highlights, achievements, free-form stats, endorsements, coach shortlist, text feed with likes and comments, discover filters, 1:1 messaging.
 - `a5546aa`: `.gitignore` update.
 
 **Database changes**
+
 - Core tables were created in the Supabase dashboard. **No migrations exist for them.**
 
 **Tests run:** none recorded; no test suite exists.
 
 **Known limitations (found later in the 27 Nov audit)**
+
 - Messaging not real-time; `markChatAsRead` never called.
 - Browser components write directly to tables.
 - RLS policies unknown.
@@ -69,6 +78,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Phase:** Prototype · **Branch:** `feature/tournaments` (uncommitted until 27 Nov) · **Author(s):** Claude (AI assistant), with the user
 
 **Implemented / changed**
+
 - Env var `NEXT_PUBLIC_SUPABASE_ANON_KEY` → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, to match the user's `.env.local`. This fixed "URL and Key are required" at start-up.
 - `middleware.ts` → `proxy.ts` (Next 16 convention; exported function renamed `proxy`).
 - Design system: ink/volt/paper tokens, Barlow Condensed + Geist, shared utilities, mobile bottom tab bar.
@@ -81,20 +91,24 @@ Chronological record of development work on The Scout. **Newest entries at the b
 - `FEATURES.md` (written 27 Nov).
 
 **Key files**
+
 - `supabase/migrations/20261126000000_teams_tournaments.sql`
 - `app/actions/sports.ts`, `lib/sports/*`, `app/components/sports/*`
 - `app/tournaments/**`, `app/teams/**`, `app/matches/**`
 - `app/globals.css`, `app/layout.tsx`, `app/components/Navbar.tsx`, `NavLinks.tsx`
 
 **Decisions**
+
 - Roster spots don't require accounts, so hosts can register players up front. Claims are approved by the team admin.
 - Score is stored on the match and maintained by a trigger from goal events, plus manual +/- for unknown scorers.
 - Everything is publicly readable, so results can be shared.
 
 **Database changes**
+
 - Migration `20261126000000_teams_tournaments.sql` written. Applied to the live prototype project by the user (confirmed present on 27 Nov; exact time unknown).
 
 **Tests run and outcomes**
+
 - `npx tsc --noEmit`: pass.
 - `npx next build`: pass (21 routes).
 - `npx eslint` on the new files: clean. The whole repo has 31–32 problems, all in pre-existing files.
@@ -107,19 +121,22 @@ Chronological record of development work on The Scout. **Newest entries at the b
   - anon can read; anon can't write.
 
   All as expected.
+
 - Ad-hoc Node script for `roundRobin` (2–6 teams) and `computeStandings`: correct pairings; home games balanced after the fix; correct table order.
 - `curl` smoke test on a temporary dev server: public pages 200, protected pages 307 to login, unknown slugs 404.
 - Headless Chrome screenshots of `/tournaments` at desktop and mobile widths: layout correct; one overflow fixed.
 
 **Incomplete / limitations**
+
 - No committed tests.
 - Only the host can score.
 - No bracket view.
 - `adjustScore` race condition.
-- Kick-off times converted with the browser's *current* UTC offset (wrong across DST changes).
+- Kick-off times converted with the browser's _current_ UTC offset (wrong across DST changes).
 - Host can add teams without consent.
 
 **Commits**
+
 - None that day. The work was committed on 27 Nov as `921b59e`.
 
 ---
@@ -129,22 +146,26 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Phase:** V2 planning (Phase A–D of the audit brief) · **Branch:** `feature/tournaments` · **Author(s):** Claude (AI assistant)
 
 **Implemented / changed**
+
 - `FEATURES.md`: feature inventory. Corrected: messages are **not** marked read (`markChatAsRead` is never called).
 - `docs/v2/`: PRODUCT_REQUIREMENTS, CURRENT_STATE_AUDIT (with gap table), TECHNICAL_ARCHITECTURE (rev 1), IMPLEMENTATION_ROADMAP (rev 1), OPEN_DECISIONS (rev 1).
 
 **Findings worth remembering**
+
 - `feature/tournaments` had **no commits**; all sports work was only in the working tree.
 - The sports migration **is applied** to the live project.
 - Unowned "registry" tables exist in the database with no code in the repository.
 - `profiles` is fully readable by anonymous visitors.
 
 **Tests run**
+
 - `tsc`: pass.
 - `next build`: pass.
 - `eslint .`: 32 problems, all pre-existing (26 `no-explicit-any`).
 - Live REST probes with the publishable key: table existence, columns, row counts.
 
 **Commits**
+
 - Included in `921b59e` (below).
 
 ---
@@ -154,10 +175,12 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Phase:** V2 P0 (Backup & assessment) · **Branch:** `feature/tournaments` · **Author(s):** Claude (AI assistant)
 
 **Context**
+
 - The team decided the existing app is a prototype and V2 will be a **clean rebuild** on a dedicated branch.
 - No V2 implementation until the revised architecture and roadmap are approved.
 
 **Implemented / changed**
+
 - **Backup:**
   - Committed the full prototype working tree, including the previously uncommitted sports work, as `921b59e`, and created the annotated tag `prototype-v1`.
   - Created a git bundle `/home/omg/TheScout-backups/2026-11-27-prototype-v1.bundle`. `git bundle verify` reports "The bundle records a complete history".
@@ -173,28 +196,34 @@ Chronological record of development work on The Scout. **Newest entries at the b
 - **Developer documentation created:** this log, `DATABASE_CHANGELOG.md`, `KNOWN_ISSUES.md`.
 
 **Decisions (proposed; awaiting approval)**
+
 - V2 on branch `v2`, in new Supabase projects (D-21); the prototype project frozen.
 - The prototype is kept checked out via `git worktree` for reference.
 
 **Database changes**
+
 - **None.** All database access was read-only (anon REST and `/auth/v1/settings`).
 
 **Tests run and outcomes**
+
 - `git bundle verify`: complete history.
 - Secret scan before committing: the publishable key prefix, `sb_secret` and `service_role` patterns were not found in any file to be committed; `.env.local` is git-ignored.
 - `git ls-remote origin`: **hung** (SSH probably waiting for a key passphrase or host-key confirmation). Stopped. **Nothing was pushed.**
 
 **Incomplete / limitations**
+
 - **Not pushed to GitHub.** The only copies are this machine and the bundle on the same disk.
 - **No full database dump yet.** It needs the DB password; commands are in LIVE_DATABASE_ASSESSMENT.md §4.
 - RLS policies of dashboard-created tables are still unknown.
 - AGENTS.md and CLAUDE.md deletions (made before this session) are included in the snapshot commit; their content is still in history at `a5546aa`.
 
 **Commits**
+
 - `921b59e` Prototype snapshot: teams, tournaments, matches and live scoring (tag `prototype-v1`)
 - Docs commit, "docs: V2 clean-rebuild plan, live DB assessment and developer docs". Its hash is recorded in the next entry.
 
 **Next steps**
+
 1. **You:**
    - push `feature/tournaments` and tag `prototype-v1`: `git push origin feature/tournaments --follow-tags`;
    - take the full `pg_dump`;
@@ -209,10 +238,12 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Phase:** V2 P0 (planning) · **Branch:** `feature/tournaments` · **Author(s):** Claude (AI assistant), decisions by the user
 
 **Context**
+
 - Previous entry's docs commit: `4dd1eec`.
 - The user clarified that V2 is, for now, a prototype for discussion with teammates and friends; the final version comes later.
 
 **Decisions (and why)**
+
 - **D-28:** no bot protection or CAPTCHA for now. The audience is known people; revisit before any public launch.
 - **D-21:** keep the existing Supabase project instead of creating new ones; a new project will be made for the final version.
   - **How:** all V2 objects live in a separate Postgres schema `v2` (plus `v2-*` storage buckets), created only by migrations.
@@ -222,6 +253,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 - **KI-004** (email confirmation off) downgraded to "accepted for demo".
 
 **Implemented / changed**
+
 - Docs only:
   - `OPEN_DECISIONS.md` (D-21, D-28 decided; D-15 deferred);
   - `TECHNICAL_ARCHITECTURE.md` (§1, §4 schemas, §6 auth, §10 environments);
@@ -233,12 +265,15 @@ Chronological record of development work on The Scout. **Newest entries at the b
   - this log's entry template.
 
 **Database changes**
+
 - None.
 
 **Tests run**
+
 - None; documentation-only change.
 
 **Incomplete / limitations**
+
 - The `v2` schema still has to be added under Supabase → Project Settings → Data API → Exposed schemas before V2 can read it through the API. It's a dashboard step for the user, and the schema doesn't exist yet: P1's first migration creates it.
 - Still pending from the previous entry:
   - push to GitHub (KI-002);
@@ -247,7 +282,116 @@ Chronological record of development work on The Scout. **Newest entries at the b
   - approval of the architecture and roadmap.
 
 **Commits**
+
 - "docs: record D-21 (shared project, v2 schema) and D-28 (no bot protection)". Hash in the next entry.
 
 **Next steps**
+
 - Same as the previous entry, minus D-21 and D-28.
+
+---
+
+## 2026-11-27: V2 P1 Foundations (scaffold, tooling, auth, design system)
+
+**Phase:** V2 P1 · **Branch:** `v2` (new, from `21a223e`) · **Author(s):** Claude (AI assistant); approval to start by the user
+
+**Context**
+
+- Previous entry's docs commit: `21a223e`.
+- The user said "let's build v2". I took that as approval of the revised architecture and roadmap, and as acceptance of the recommended P1 decisions (D-19, D-23, D-25, D-26; D-24 deferred). D-03 is still open; it doesn't block P1.
+- Disk: initially 1.4 GB free (unrelated Docker images). The user freed space (22 GB free after) before the local Supabase stack was pulled. I deleted only my own regenerable `.next` build cache (861 MB).
+
+**Implemented / changed**
+
+- **Branch setup:**
+  - created `v2`;
+  - removed the prototype app code (kept at tag `prototype-v1`; checked out at `../TheScout-prototype` via `git worktree`);
+  - moved prototype `FEATURES.md`, `README.md` and its SQL to `docs/prototype/`.
+- **Tooling:**
+  - `src/` layout (Next 16, `src/proxy.ts`); TypeScript strict + `noUncheckedIndexedAccess`;
+  - ESLint (no `any`, no cross-feature deep imports, Prettier-compatible), Prettier;
+  - Vitest, Playwright (system Chrome locally), `@axe-core/playwright`;
+  - Supabase CLI 3.4 (`config.jsonc`), zod 4, `tailwind-merge`;
+  - npm scripts (`check`, `test:db`, `test:e2e`, `db:*`).
+- **Security dependency fix:** `npm audit` reported a critical advisory in `next@16.2.9` plus high ones in `sharp`/`postcss`. Upgraded `next` and `eslint-config-next` to `16.4.6`, then ran `npm audit fix` → 0 vulnerabilities.
+- **Database:** migration `20261127120000_v2_foundations.sql` (schemas `v2`/`private`/`audit`, `citext`, default privileges, `private.set_updated_at()`, `v2.health()`); pgTAP tests; generated types.
+- **Core library:**
+  - zod-validated env (`env-schema.ts` / `env.ts`);
+  - typed Supabase clients for server, browser and proxy, all pinned to schema `v2`;
+  - the proxy forwards the library's no-store headers on auth-cookie responses (the prototype didn't);
+  - `getViewer` / `requireViewer` (uses `getUser()`);
+  - `ActionResult` type; `safeNextPath` (open-redirect guard); `reportError` (no personal data).
+- **Design system:**
+  - tokens ported from the prototype (ink/volt/paper, Barlow Condensed + Geist);
+  - primitives: Button/ButtonLink (incl. `outlineLight` for dark backgrounds), Field (accessible hint and error), SubmitButton, FormAlert, Card, Logo, TeamBadge with contrast-checked monogram colours.
+- **App shell:** sticky header, desktop nav, mobile bottom tab bar.
+- **Auth:**
+  - sign up, log in, log out, forgot and reset password, `/auth/confirm` (PKCE `code` and `token_hash`);
+  - protected `/account`;
+  - errors mapped to safe messages; password reset answers the same whether or not the account exists.
+- **Other pages:** landing page, 404, error boundary, global error, `/api/health`.
+- **CI:** `.github/workflows/ci.yml` (quality job; database + e2e job with generated-types drift check; client-bundle secret check). PR template, `CONTRIBUTING.md`, new `README.md`.
+
+**Key files**
+
+- `src/lib/{env-schema,env,result,redirect,errors}.ts`, `src/lib/supabase/{server,client,proxy}.ts`, `src/lib/auth/viewer.ts`, `src/proxy.ts`
+- `src/features/auth/{actions,schemas,errors,components,heading}.tsx?`, `src/features/shell/{header,nav}.tsx`
+- `src/ui/*`, `src/app/**`
+- `supabase/config.jsonc`, `supabase/migrations/20261127120000_v2_foundations.sql`, `supabase/tests/database/00_foundations.test.sql`
+- `tests/e2e/{auth,a11y,mobile}.spec.ts`, `playwright.config.ts`, `vitest.config.mts`
+
+**Decisions (and why)**
+
+- **Local Supabase config** (local stack only; hosted projects keep their own settings):
+  - minimum password length 8;
+  - redirect allow-list includes port 3100 for e2e;
+  - email rate limit raised to 100/h so the reset test can run repeatedly.
+- **E2E runs a production build** in `.next-e2e` (via `NEXT_DIST_DIR`) against the local stack, never the shared project, so it doesn't clobber `.next` or create users in the demo project.
+- **`tailwind-merge` in `cx()`:** screenshots showed overridden classes silently losing (invisible hero button; header link not hidden on mobile). Merging makes the last class win; covered by unit tests.
+- **Contrast tokens:** axe found 8 contrast failures.
+  - `--color-live` changed `#e5322d` → `#b42318`;
+  - muted text standardised on `text-ink/65`.
+
+  Ratios were computed before choosing (ink/65 ≈ 5.9:1 on paper).
+
+**Database changes**
+
+- `20261127120000_v2_foundations.sql`: applied to **v2-local only**. See DATABASE_CHANGELOG.
+
+**Tests run and outcomes** (all on this machine, 27 Nov)
+
+- **`supabase test db` (pgTAP):**
+  - first run: 11/12 passed. Real bug: API roles could execute `private.set_updated_at()`, because a per-schema default-privilege revoke can't override the global default.
+  - Fixed with an explicit revoke and added a guard test; then 13/13 passed.
+  - Negative check: re-granting EXECUTE in a rolled-back transaction makes the guard query flag `private.set_updated_at()`.
+- **`npm test` (Vitest):** 38/38 passed (env parsing, open-redirect guard, contrast/initials, auth schemas, `cx` merge).
+- **`npx playwright test`:**
+  - first run: 7/11 passed. Failures were test-selector issues: Next's route announcer also has `role=alert`, a label substring matched two fields, and the mobile nav count was wrong. Fixed the tests, not the app; then 11/11.
+  - After adding axe: 4 contrast failures → fixed tokens → **18/18 passed**.
+  - Coverage: sign up, duplicate sign-up, validation, protected redirect + return, open-redirect attempt, password reset via a real email in local Mailpit, no account enumeration, health, 404, security headers, mobile tab bar, axe on 7 page states.
+- **After upgrading to Next 16.4.6:** `npm run check` (lint, typecheck, format, unit, build) passed; `test:db` 13/13; e2e 11/11 (before axe), then 18/18 after.
+- **Visual check:** headless-Chrome screenshots of home (desktop + mobile), sign-up with errors (mobile) and account (desktop). Found 3 layout bugs (above), fixed, re-screenshotted.
+- **CI secret check run locally** against `.next/static`: no matches.
+
+**Incomplete / known limitations**
+
+- Not pushed; CI never run on GitHub (KI-102).
+- Migration not applied to the shared demo project, and `v2` isn't exposed there (KI-103).
+- Auth URL configuration for deployments not set (KI-105).
+- Reset links only work in the same browser (KI-104).
+- CSP partial (KI-100); no monitoring (KI-101).
+- Not deployed to Vercel (needs the user's account).
+
+**Commits** (branch `v2`)
+
+- `e7ce74d` chore(v2): start clean V2 branch; move prototype references to docs/prototype
+- …plus the P1 commits that follow this entry (tooling; database; app; CI and docs). Hashes recorded in the next entry.
+
+**Next steps**
+
+1. **You:**
+   - `git push origin feature/tournaments v2 --follow-tags`;
+   - in the Supabase dashboard, add `v2` to Data API → Exposed schemas and set the Auth Site URL and redirect URLs;
+   - then `npx supabase link` + `npx supabase db push` (or I can, with the DB password).
+2. Optionally deploy `v2` to Vercel for teammates and friends.
+3. **P2: Identity & organisations.** Needs D-01, D-02, D-11, D-16 (recommendations are in OPEN_DECISIONS).

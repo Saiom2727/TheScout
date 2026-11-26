@@ -17,38 +17,40 @@ Labels: **[Verified]** observed directly · **[Unknown]** needs the database pas
 
 **[Verified]** Rows visible to an anonymous visitor on 27 Nov 2026:
 
-| Group | Table | Rows | Origin |
-|---|---|---|---|
-| Social core | `profiles` | 7 | Dashboard-created; no migration in repo |
-| | `posts` / `likes` / `comments` | 4 / 1 / 2 | Dashboard |
-| | `messages` | 0 visible | Dashboard; RLS may hide rows [Unknown] |
-| | `highlights` / `saved_prospects` | 0 visible | Dashboard; RLS may hide rows [Unknown] |
-| | `achievements` / `endorsements` / `player_stats` | 1 / 1 / 4 | Dashboard |
-| Sports layer | `teams` / `team_members` | 2 / 1 | `20261126000000_teams_tournaments.sql` |
-| | `tournaments` / `tournament_teams` | 1 / 1 | same |
-| | `matches` / `match_events` | 0 / 0 | same |
-| Registry (likely your brother's) | `clubs` / `competitions` / `seasons` | 21 / 10 / 10 | Unknown; no code in repo |
-| | `player_claims` / `verification_records` | 2 / 1 | Unknown; no code in repo |
-| Auth | `auth.users` | [Unknown], presumably ≈ 7 | Supabase Auth |
+| Group                            | Table                                            | Rows                      | Origin                                  |
+| -------------------------------- | ------------------------------------------------ | ------------------------- | --------------------------------------- |
+| Social core                      | `profiles`                                       | 7                         | Dashboard-created; no migration in repo |
+|                                  | `posts` / `likes` / `comments`                   | 4 / 1 / 2                 | Dashboard                               |
+|                                  | `messages`                                       | 0 visible                 | Dashboard; RLS may hide rows [Unknown]  |
+|                                  | `highlights` / `saved_prospects`                 | 0 visible                 | Dashboard; RLS may hide rows [Unknown]  |
+|                                  | `achievements` / `endorsements` / `player_stats` | 1 / 1 / 4                 | Dashboard                               |
+| Sports layer                     | `teams` / `team_members`                         | 2 / 1                     | `20261126000000_teams_tournaments.sql`  |
+|                                  | `tournaments` / `tournament_teams`               | 1 / 1                     | same                                    |
+|                                  | `matches` / `match_events`                       | 0 / 0                     | same                                    |
+| Registry (likely your brother's) | `clubs` / `competitions` / `seasons`             | 21 / 10 / 10              | Unknown; no code in repo                |
+|                                  | `player_claims` / `verification_records`         | 2 / 1                     | Unknown; no code in repo                |
+| Auth                             | `auth.users`                                     | [Unknown], presumably ≈ 7 | Supabase Auth                           |
 
 **Storage:**
+
 - **[Verified]** The `logos` bucket exists.
 - Other buckets and their contents: **[Unknown]**.
 
 **Realtime:**
+
 - **[Verified by migration]** `matches` and `match_events` are in the `supabase_realtime` publication.
 - Other tables: **[Unknown]**.
 
 ## 3. Security observations
 
-| # | Finding | Status |
-|---|---|---|
-| DB-1 | **Email confirmation is off** (`mailer_autoconfirm: true` in `/auth/v1/settings`). Anyone can sign up with any email address, including someone else's, without verifying it. | [Verified] |
-| DB-2 | `profiles` is fully readable by anonymous visitors, including `contact_email`, `location`, `age`. (`contact_email` is empty for all users today.) | [Verified] |
-| DB-3 | The registry tables, including `player_claims` (player id + claimed stats), are readable by anonymous visitors. | [Verified] |
-| DB-4 | RLS policies for every dashboard-created table are not in source control and can't be read with the anon key. | [Unknown] |
-| DB-5 | Sign-up is open (`disable_signup: false`) and only the email provider is enabled. No CAPTCHA was observed. | [Verified] (settings); CAPTCHA [Unknown] |
-| DB-6 | No record of backups. On Supabase's free tier, downloadable backups may not be available; check the dashboard → Database → Backups. | [Unknown] |
+| #    | Finding                                                                                                                                                                       | Status                                   |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| DB-1 | **Email confirmation is off** (`mailer_autoconfirm: true` in `/auth/v1/settings`). Anyone can sign up with any email address, including someone else's, without verifying it. | [Verified]                               |
+| DB-2 | `profiles` is fully readable by anonymous visitors, including `contact_email`, `location`, `age`. (`contact_email` is empty for all users today.)                             | [Verified]                               |
+| DB-3 | The registry tables, including `player_claims` (player id + claimed stats), are readable by anonymous visitors.                                                               | [Verified]                               |
+| DB-4 | RLS policies for every dashboard-created table are not in source control and can't be read with the anon key.                                                                 | [Unknown]                                |
+| DB-5 | Sign-up is open (`disable_signup: false`) and only the email provider is enabled. No CAPTCHA was observed.                                                                    | [Verified] (settings); CAPTCHA [Unknown] |
+| DB-6 | No record of backups. On Supabase's free tier, downloadable backups may not be available; check the dashboard → Database → Backups.                                           | [Unknown]                                |
 
 These are prototype issues. The prototype's tables aren't being changed (see D-21), so they aren't fixed there. V2 addresses each one by design; [KNOWN_ISSUES.md](../development/KNOWN_ISSUES.md) tracks them.
 
@@ -56,11 +58,11 @@ These are prototype issues. The prototype's tables aren't being changed (see D-2
 
 ## 4. Backups taken
 
-| Backup | Location | Contents | Complete? |
-|---|---|---|---|
-| Git commit + tag | `feature/tournaments` @ `921b59e`, tag `prototype-v1` | All prototype code, including the previously uncommitted sports work | ✓ Code |
-| Git bundle | `/home/omg/TheScout-backups/2026-11-27-prototype-v1.bundle` (verified with `git bundle verify`) | Full repository history, restorable with `git clone <bundle>` | ✓ Code |
-| Anon JSON export | `/home/omg/TheScout-backups/2026-11-27-db-anon-export/` (21 files, `_counts.txt`) | Every row an anonymous visitor can read | ✗ **Partial.** Excludes `auth.users`, RLS-hidden rows, storage files, functions, policies |
+| Backup           | Location                                                                                        | Contents                                                             | Complete?                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Git commit + tag | `feature/tournaments` @ `921b59e`, tag `prototype-v1`                                           | All prototype code, including the previously uncommitted sports work | ✓ Code                                                                                    |
+| Git bundle       | `/home/omg/TheScout-backups/2026-11-27-prototype-v1.bundle` (verified with `git bundle verify`) | Full repository history, restorable with `git clone <bundle>`        | ✓ Code                                                                                    |
+| Anon JSON export | `/home/omg/TheScout-backups/2026-11-27-db-anon-export/` (21 files, `_counts.txt`)               | Every row an anonymous visitor can read                              | ✗ **Partial.** Excludes `auth.users`, RLS-hidden rows, storage files, functions, policies |
 
 The backup folder is outside the repository, so it can't be committed by accident. It contains personal data (names, profile fields); don't share it.
 
@@ -92,12 +94,12 @@ Storage files (logos) need downloading separately from the dashboard. The bucket
 
 ## 5. What happens to this database
 
-| Step | When |
-|---|---|
-| Take the full dump (§4) | Now |
-| Turn on email confirmation | Now (optional, recommended) |
-| **No changes to the prototype's `public` tables** | From now on |
-| Expose the `v2` schema (Data API → Exposed schemas) | Before V2 P1 |
-| V2 migrations create and change only the `v2` schema and `v2-*` buckets | During V2 development |
-| Create a new project for the final version; apply the V2 migrations there | Final version |
-| Pause or delete this project | After the final version launches + 30 days, once the full dump is verified restorable |
+| Step                                                                      | When                                                                                  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Take the full dump (§4)                                                   | Now                                                                                   |
+| Turn on email confirmation                                                | Now (optional, recommended)                                                           |
+| **No changes to the prototype's `public` tables**                         | From now on                                                                           |
+| Expose the `v2` schema (Data API → Exposed schemas)                       | Before V2 P1                                                                          |
+| V2 migrations create and change only the `v2` schema and `v2-*` buckets   | During V2 development                                                                 |
+| Create a new project for the final version; apply the V2 migrations there | Final version                                                                         |
+| Pause or delete this project                                              | After the final version launches + 30 days, once the full dump is verified restorable |
