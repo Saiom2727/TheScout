@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(14);
 
 select has_schema('v2', 'schema v2 exists');
 select has_schema('private', 'schema private exists');
@@ -29,11 +29,28 @@ select is_empty(
       and (has_function_privilege('anon', p.oid, 'execute')
            or has_function_privilege('authenticated', p.oid, 'execute'))
       and p.oid::regprocedure::text not in (
-        -- allow-list: 'private.fn(argtypes)'
-        ''
+        -- Allow-list: helpers that RLS policies or CHECK constraints call as
+        -- the signed-in user. Each must be security-definer-safe or pure.
+        'private.is_valid_handle(text)',
+        'private.is_hex_color(text)',
+        'private.my_actor_id()',
+        'private.has_org_permission(uuid,text)',
+        'private.can_manage_team(uuid)',
+        'private.is_edition_staff(uuid,boolean)',
+        'private.can_score_match(uuid)',
+        'private.can_manage_match(uuid)',
+        'private.can_post_as(uuid)',
+        'private.is_conversation_member(uuid)'
       )
   $$,
   'no private function is executable by anon/authenticated unless allow-listed'
+);
+select is_empty(
+  $$
+    select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'private' and has_function_privilege('anon', p.oid, 'execute')
+  $$,
+  'anon cannot execute any private function'
 );
 
 -- Health RPC
