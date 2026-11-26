@@ -141,7 +141,7 @@ These requirements are not in the original brief. They are added here because th
 | PLAT-3 | Platform administrator role for verification, moderation and disputes. | Verification (SOC-9) and disputes (VER-4) need someone to act on them. | P0 |
 | PLAT-4 | Privacy controls for personal data (contact email, date of birth, location). | See the audit: profile contact data is currently readable by anyone. | P0 |
 | PLAT-5 | Automated tests and CI for permissions and statistics. | Verification and stats are trust features; regressions would undermine the product. | P0 |
-| PLAT-6 | Reproducible environments: the database is built only from versioned migrations; local, staging and production are separate. | The prototype's schema was partly made by hand in the dashboard and can't be reproduced. | P0 |
+| PLAT-6 | Reproducible environments: the database is built only from versioned migrations; local and hosted environments are separate (during the demo phase, V2 shares the prototype's project in its own `v2` schema). | The prototype's schema was partly made by hand in the dashboard and can't be reproduced. | P0 |
 | PLAT-7 | Accessibility target WCAG 2.2 AA; mobile-first layouts. | Young users are mostly on phones; scorekeeping happens pitch-side. | P0 |
 | PLAT-8 | Error monitoring and structured logs without personal data. | Production quality; the prototype logged user emails. | P0 |
 | PLAT-9 | Maintained developer documentation: developer log, database changelog, known issues. | Two developers working together; nothing claimed without verification. | P0 |

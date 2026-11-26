@@ -54,7 +54,7 @@ The concept is valid, but the prototype's model is wrong for V2.
 
 | Item | Reason |
 |---|---|
-| The prototype's **database schema** (all dashboard-created tables and the sports migration) | V2 gets a new schema in new Supabase projects (D-21). Only data selected by D-22 is imported. |
+| The prototype's **database schema** (all dashboard-created tables and the sports migration) | V2 gets its own `v2` schema, built only from migrations (D-21). Only data selected by D-22 is imported. |
 | `profiles.team_name`, `profiles.achievements`, `twitter_url`, `age` (as public text) | Duplicates or unused; age becomes a private date of birth |
 | Free-form `player_stats` (text values) | Can't be aggregated; replaced by match-derived stats + structured historical claims |
 | **Direct database writes from browser components** | All writes go through validated server actions or RPCs |
@@ -71,13 +71,13 @@ The concept is valid, but the prototype's model is wrong for V2.
 | Prototype | Frozen at tag **`prototype-v1`** (`921b59e`) on `feature/tournaments`. Kept checked out side-by-side with `git worktree add ../TheScout-prototype prototype-v1` for reference. |
 | V2 branch | **`v2`**, created from the current commit. Its first commit removes the prototype app code (preserved by the tag) and keeps `docs/`. Feature branches `v2/<area>-<topic>` merge into `v2` via PRs. |
 | `main` | Unchanged until V2 launch, then fast-forwarded or merged to `v2`. |
-| Supabase | New projects for **staging** and **production** (D-21), plus a **local** stack via the Supabase CLI and Docker. The prototype project stays read-only. |
-| Hosting | Vercel (D-23): preview deployments per PR against staging; production from `main` after launch. |
+| Supabase | **Demo phase:** the existing project, with all V2 objects in a separate `v2` schema (D-21); the prototype's `public` tables are left alone. A **local** stack (Supabase CLI + Docker) runs migrations and DB tests first. **Final version:** a new project. |
+| Hosting | Vercel (D-23): one demo deployment of `v2` for teammates and friends. |
 | Commits | Conventional-style messages (`feat:`, `fix:`, `db:`, `docs:`, `test:`). Every PR updates `DEVELOPER_LOG.md`, and `DATABASE_CHANGELOG.md` when it includes a migration. |
 
 ## 3. Phases
 
-**Size:** S ≈ days · M ≈ 1–2 weeks · L ≈ 2–4 weeks for one developer. These are rough guides only. Every phase ends with: CI green, the developer log updated, known issues updated, and a demoable build on staging.
+**Size:** S ≈ days · M ≈ 1–2 weeks · L ≈ 2–4 weeks for one developer. These are rough guides only. Every phase ends with: CI green, the developer log updated, known issues updated, and a demoable build on the demo deployment.
 
 ```text
 P0 Backup & assessment ──► P1 Foundations ──► P2 Identity & orgs ─┬─► Football track: P3 Teams ► P4 Competitions ► P5 Matches ► P6 Verification ► P7 Stats
@@ -99,9 +99,9 @@ Post-launch: P12 Reels/stories/video · P13 Leaderboards · P14 Ratings · P15 S
 | | |
 |---|---|
 | **Scope** | `v2` branch scaffold (Next 16, TypeScript strict, Tailwind v4, ESLint + Prettier); folder structure (architecture §2); Supabase CLI local stack, `config.toml`, seed script; staging project; generated DB types; zod; Vitest, Playwright, pgTAP via `supabase test db`; GitHub Actions (lint, typecheck, unit, DB tests, build, e2e smoke); design tokens + base UI primitives (button, input, select, dialog, tabs, toast, avatar/badge); app shell (top nav, mobile tab bar); **auth** (sign up with email confirmation, log in, log out, password reset, protected routes); error and not-found pages; logging/monitoring hook (D-24) |
-| **Depends on** | P0; decisions D-21, D-23, D-24, D-25, D-26 |
+| **Depends on** | P0; decisions D-23, D-24, D-25, D-26 (D-21 decided: shared project, `v2` schema); the `v2` schema exposed in the dashboard |
 | **Migrations** | `0001_extensions_and_conventions.sql` (citext, `updated_at` trigger function, helper schemas) |
-| **Security** | Email confirmation on; CAPTCHA on sign-up if D-28 says so; security headers (CSP, frame-ancestors); no service-role key in client bundles (CI check) |
+| **Security** | No CAPTCHA (D-28); email confirmation follows the shared project's setting; security headers (CSP, frame-ancestors); no service-role key in client bundles (CI check) |
 | **Tests / acceptance** | CI green on an empty-feature PR; `supabase db reset` + `supabase test db` pass locally and in CI; Playwright: sign up → confirm (Inbucket local mail) → log in → log out; Lighthouse accessibility ≥ 95 on the shell |
 | **Risks** | Over-engineering the scaffold. Keep primitives minimal and add components as features need them. |
 
@@ -184,9 +184,9 @@ Post-launch: P12 Reels/stories/video · P13 Leaderboards · P14 Ratings · P15 S
 
 | | |
 |---|---|
-| **Scope** | Production Supabase project + backups (D-15); data import per D-22 (prototype users invited, registry seed); performance pass (Core Web Vitals, query plans, indexes); accessibility audit (WCAG 2.2 AA target); security review (RLS matrix, storage, headers, dependency audit); privacy policy and terms (needs your input); monitoring and alerting; runbook |
+| **Scope** | New Supabase project for the final version + backups (D-15); apply all V2 migrations there; data import per D-22 (prototype users invited, registry seed); performance pass (Core Web Vitals, query plans, indexes); accessibility audit (WCAG 2.2 AA target); security review (RLS matrix, storage, headers, dependency audit); privacy policy and terms (needs your input); monitoring and alerting; runbook |
 | **Depends on** | P1–P10 |
-| **Acceptance** | Launch checklist signed off; restore-from-backup rehearsed on staging |
+| **Acceptance** | Launch checklist signed off; restore-from-backup rehearsed on a non-production project |
 
 **→ V2 launch:** all P0-priority requirements in [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md) met.
 
@@ -203,10 +203,10 @@ Post-launch: P12 Reels/stories/video · P13 Leaderboards · P14 Ratings · P15 S
    - lint, typecheck, unit, DB and e2e tests green in CI;
    - RLS tests for any new table or RPC;
    - docs updated (developer log, plus the database changelog and known issues where relevant);
-   - deployed to staging.
+   - deployed to the demo environment.
 2. **Migrations:**
    - forward-only, one per PR, never edited after merge;
    - destructive changes only in a dedicated PR with a backup step.
 3. **No unverified claims.** The developer log records only what was actually run and observed.
 4. **Small PRs**, ideally under 400 changed lines excluding generated files and tests.
-5. **Feature flags** hide unfinished UI on staging and production.
+5. **Feature flags** hide unfinished UI in the demo deployment.

@@ -25,7 +25,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 -
 
 **Database changes**
-- None / migration `<file>` (applied to: local | staging | prod)
+- None / migration `<file>` (applied to: v2-local | v2-demo | final)
 
 **Tests run and outcomes**
 - `<command>`: <result>
@@ -201,3 +201,53 @@ Chronological record of development work on The Scout. **Newest entries at the b
    - optionally enable email confirmation on the prototype.
 2. **You + your brother:** answer the "before P1" decisions (D-03, D-19, D-21, D-23–D-26, D-28) and approve the architecture and roadmap.
 3. **After approval:** create the `v2` branch and start P1 (Foundations).
+
+---
+
+## 2026-11-27: Decisions D-21 and D-28 (shared Supabase project, no bot protection)
+
+**Phase:** V2 P0 (planning) · **Branch:** `feature/tournaments` · **Author(s):** Claude (AI assistant), decisions by the user
+
+**Context**
+- Previous entry's docs commit: `4dd1eec`.
+- The user clarified that V2 is, for now, a prototype for discussion with teammates and friends; the final version comes later.
+
+**Decisions (and why)**
+- **D-28:** no bot protection or CAPTCHA for now. The audience is known people; revisit before any public launch.
+- **D-21:** keep the existing Supabase project instead of creating new ones; a new project will be made for the final version.
+  - **How:** all V2 objects live in a separate Postgres schema `v2` (plus `v2-*` storage buckets), created only by migrations.
+  - **Why a separate schema:** the prototype already uses `public.profiles`, `teams`, `matches`, `posts`, `messages`. Sharing `public` would collide with V2's tables and break the prototype.
+  - `auth.users` is shared, so existing accounts work in both apps.
+- **D-15** (paid plan) deferred until the final-version project.
+- **KI-004** (email confirmation off) downgraded to "accepted for demo".
+
+**Implemented / changed**
+- Docs only:
+  - `OPEN_DECISIONS.md` (D-21, D-28 decided; D-15 deferred);
+  - `TECHNICAL_ARCHITECTURE.md` (§1, §4 schemas, §6 auth, §10 environments);
+  - `IMPLEMENTATION_ROADMAP.md` (§1.3, §2, P1, P11, phase rules);
+  - `LIVE_DATABASE_ASSESSMENT.md` (§1, §3, §5);
+  - `PRODUCT_REQUIREMENTS.md` (PLAT-6);
+  - `DATABASE_CHANGELOG.md` (environments);
+  - `KNOWN_ISSUES.md` (KI-004);
+  - this log's entry template.
+
+**Database changes**
+- None.
+
+**Tests run**
+- None; documentation-only change.
+
+**Incomplete / limitations**
+- The `v2` schema still has to be added under Supabase → Project Settings → Data API → Exposed schemas before V2 can read it through the API. It's a dashboard step for the user, and the schema doesn't exist yet: P1's first migration creates it.
+- Still pending from the previous entry:
+  - push to GitHub (KI-002);
+  - full DB dump (KI-003);
+  - decisions D-03, D-19, D-23–D-26;
+  - approval of the architecture and roadmap.
+
+**Commits**
+- "docs: record D-21 (shared project, v2 schema) and D-28 (no bot protection)". Hash in the next entry.
+
+**Next steps**
+- Same as the previous entry, minus D-21 and D-28.

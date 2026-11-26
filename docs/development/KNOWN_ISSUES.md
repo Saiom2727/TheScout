@@ -5,7 +5,7 @@ Open problems, risks and gaps. Update this file when an issue is found, changes 
 **Severity:** Critical (data loss / security breach likely) · High · Medium · Low
 **Status:** Open · Mitigated · Resolved · Won't fix (prototype)
 
-> **Prototype issues** are listed so they're not forgotten. Most are **Won't fix (prototype)**: the prototype is frozen, and each issue is designed out in V2 (see "V2 handling").
+> **Prototype issues** are listed so they're not forgotten. Most are **Won't fix (prototype)**: the prototype's code and tables aren't being changed, and each issue is designed out in V2 (see "V2 handling").
 
 ## Active: project-level (need action now)
 
@@ -14,7 +14,7 @@ Open problems, risks and gaps. Update this file when an issue is found, changes 
 | KI-001 | Prototype code existed only as uncommitted changes | Critical | **Mitigated** 2026-11-27 | — | Committed `921b59e`, tag `prototype-v1`, verified bundle. Fully resolved once pushed to GitHub (KI-002). |
 | KI-002 | Prototype branch and tag **not pushed**; the only copies are on one machine | High | Open | You | `git push origin feature/tournaments --follow-tags` (SSH key needed) |
 | KI-003 | **No full database backup.** The anon export misses `auth.users`, RLS-hidden rows, policies, functions and storage files. | High | Open | You | Run the `pg_dump` in [LIVE_DATABASE_ASSESSMENT.md](../v2/LIVE_DATABASE_ASSESSMENT.md) §4 |
-| KI-004 | Prototype auth has **email confirmation off** (`mailer_autoconfirm: true`) | Medium | Open | You | Enable "Confirm email" in the dashboard while the prototype is online. V2: on by default (P1). |
+| KI-004 | Auth has **email confirmation off** (`mailer_autoconfirm: true`). Now shared by the prototype and the V2 demo (D-21). | Low (demo with known people) | Accepted for demo | You | Fine while only teammates and friends sign up; turn on for the final version |
 | KI-005 | Ownership and purpose of the registry tables unknown | Medium | Open | You + your brother | D-03 |
 
 ## Prototype: security and data
