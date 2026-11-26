@@ -1,4 +1,6 @@
-# The Scout: Current State Audit
+# The Scout: Prototype Audit
+
+> **Context update (27 Nov 2026):** the team decided the existing app is a **prototype**, and V2 is a clean rebuild. This audit stays as the factual record of the prototype. Where it recommends *extending* prototype tables (§9, §10 and the "Proposed change" column in Part 2), read those as **requirements for the V2 design**. The reuse / redesign / discard decisions are in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) §1. The prototype is preserved at tag `prototype-v1` (`921b59e`); its database is assessed in [LIVE_DATABASE_ASSESSMENT.md](LIVE_DATABASE_ASSESSMENT.md).
 
 **Date:** 27 Nov 2026 · **Audited from:** local working copy at `/home/omg/TheScout` and the live Supabase project, queried with the public (publishable) key only.
 
