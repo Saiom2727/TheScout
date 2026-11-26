@@ -1,0 +1,2 @@
+-- Local development seed data for The Scout V2.
+-- Runs after migrations on `supabase db reset`. Never put real personal data here.
