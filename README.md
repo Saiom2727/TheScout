@@ -13,6 +13,8 @@ Storage, Realtime) · zod · Vitest · pgTAP · Playwright
 
 ## Getting started
 
+> **New machine with nothing installed?** Follow [docs/SETUP.md](docs/SETUP.md) step by step.
+
 **Requirements:** Node 20.9+, Docker (for the local Supabase stack), Google Chrome (for e2e tests locally).
 
 ```bash
