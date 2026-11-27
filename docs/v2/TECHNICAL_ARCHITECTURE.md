@@ -3,7 +3,7 @@
 **Status:** Revision 2, clean rebuild, **awaiting approval**. Nothing here is implemented. **Date:** 27 Nov 2026
 **Supersedes:** revision 1 (extend the prototype schema), kept in git history at tag `prototype-v1`.
 
-Diagrams: [ARCHITECTURE_DIAGRAM.md](ARCHITECTURE_DIAGRAM.md).
+Diagrams: [ARCHITECTURE_DIAGRAM.md](ARCHITECTURE_DIAGRAM.md) · UML: [UML_DIAGRAMS.md](UML_DIAGRAMS.md).
 
 Requirement IDs (ACC-, TEAM-, SOC-, FOOT-, VER-, STAT-, RANK-, PLAT-) → [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md). Decision IDs (D-xx) → [OPEN_DECISIONS.md](OPEN_DECISIONS.md).
 
