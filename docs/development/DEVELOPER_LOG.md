@@ -602,3 +602,9 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Not done:** auto-lock, live clock, table/top-scorer card, OG for tournaments/profiles, bracket re-seat after an edited result.
 
 **User actions:** paste `apply-0006-min-age.sql`, `apply-0007-match-engine.sql`, `apply-0008-bracket.sql` (in that order, each once); edit the hosted Magic Link template to include `{{ .Token }}`; set up custom SMTP.
+
+## 2026-12-04 · Fix: /tournaments 500 when a competition has dates
+
+- **Bug (found by the user in `npm run dev`):** `dateRange()` in `edition-card.tsx` (server) called `formatTime` from the client module `@/ui/client`, so any tournament list with start/end dates crashed. The e2e tests didn't catch it because their competitions have no dates.
+- **Fix:** `formatTime` moved to `src/lib/format-time.ts` (usable on server and client); `@/ui/client` re-exports it.
+- **Tests:** lint, typecheck and build clean; Playwright 28 passed, 2 skipped. Not yet covered by a test with dated competitions.

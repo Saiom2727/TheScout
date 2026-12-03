@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { MessageCircle, SendHorizontal } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { buttonClasses } from '@/ui/button'
-import { formatTime } from '@/ui/client'
+import { formatTime } from '@/lib/format-time'
 import { cx } from '@/ui/cx'
 import { markRead, sendMessage, startConversation } from './actions'
 

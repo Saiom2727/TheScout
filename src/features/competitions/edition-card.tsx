@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { CalendarDays, MapPin, Users } from 'lucide-react'
-import { formatTime } from '@/ui/client'
+import { formatTime } from '@/lib/format-time'
 import { Avatar, Chip } from '@/ui/misc'
 import { editionPhase } from './queries'
 
