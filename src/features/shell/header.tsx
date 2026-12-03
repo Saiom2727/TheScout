@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { getMe, getViewer } from '@/lib/auth/viewer'
+import { flags } from '@/lib/flags'
 import { Logo } from '@/ui/brand'
 import { ButtonLink } from '@/ui/button'
 import { Avatar } from '@/ui/misc'
@@ -10,7 +11,7 @@ import { DesktopNav, MobileTabBar } from './nav'
 export async function SiteHeader() {
   const viewer = await getViewer()
   const me = viewer ? await getMe() : null
-  const unread = me ? await getUnreadTotal() : 0
+  const unread = me && flags.social ? await getUnreadTotal() : 0
   const signedIn = !!viewer
   return (
     <>

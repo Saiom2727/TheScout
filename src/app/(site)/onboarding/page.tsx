@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { getMe, requireViewer } from '@/lib/auth/viewer'
 import { safeNextPath } from '@/lib/redirect'
 import { isoDateYearsAgo } from '@/lib/time'
+import { createClient } from '@/lib/supabase/server'
 import { OnboardingForm } from '@/features/identity/components'
 
 export const metadata: Metadata = { title: 'Set up your profile' }
@@ -12,7 +13,9 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   const { next } = await searchParams
   if (await getMe()) redirect(safeNextPath(next, '/'))
   // Latest date of birth allowed (13+, D-11); the database enforces it too.
-  const maxDob = isoDateYearsAgo(13)
+  const supabase = await createClient()
+  const { data: minAge } = await supabase.rpc('min_signup_age')
+  const maxDob = isoDateYearsAgo(minAge ?? 18)
   const suggested =
     (viewer.email ?? '')
       .split('@')[0]

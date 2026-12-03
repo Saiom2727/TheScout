@@ -1,3 +1,5 @@
+import { flags } from '@/lib/flags'
+import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { MessageCircle } from 'lucide-react'
@@ -9,6 +11,7 @@ import { Avatar, EmptyState, PageHeading } from '@/ui/misc'
 export const metadata: Metadata = { title: 'Messages' }
 
 export default async function MessagesPage() {
+  if (!flags.social) notFound()
   const me = await requireMe('/messages')
   const conversations = await getMyConversations()
   return (

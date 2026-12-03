@@ -20,7 +20,7 @@ test('onboarding validates handle and age, then creates a multi-role profile', a
   const handle = uniqueHandle('olu')
   await page.getByLabel('Handle').fill(handle)
   await page.getByRole('button', { name: 'Let’s go' }).click()
-  await expect(page.locator('form').getByRole('alert')).toContainText('at least 13')
+  await expect(page.locator('form').getByRole('alert')).toContainText('at least 18')
 
   await page.getByLabel('Date of birth').fill('1999-09-09')
   await page.getByText('Coach', { exact: true }).click()
@@ -115,7 +115,9 @@ test.fixme('follow, then direct messages arrive live with unread counts', async 
   await b.context().close()
 })
 
-test('adults cannot cold-message under-18s (D-11)', async ({ browser }) => {
+// Minimum sign-up age is 18 (FP-1), so no minor accounts can be created via the UI.
+// The under-18 DM rule is covered by pgTAP (02_competitions_social).
+test.skip('adults cannot cold-message under-18s (D-11)', async ({ browser }) => {
   const minor = await freshPage(browser)
   const adult = await freshPage(browser)
   const fifteen = `${new Date().getUTCFullYear() - 15}-01-15`

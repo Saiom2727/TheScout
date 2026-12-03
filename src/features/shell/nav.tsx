@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Home, LogIn, MessageCircle, Search, Shield, Trophy } from 'lucide-react'
+import { flags } from '@/lib/flags'
 import { cx } from '@/ui/cx'
 
 type Item = {
@@ -16,11 +17,12 @@ type Item = {
 
 function itemsFor(signedIn: boolean, unread: number): Item[] {
   const common: Item[] = [
-    { href: '/', label: signedIn ? 'Feed' : 'Home', icon: Home },
+    { href: '/', label: signedIn && flags.social ? 'Feed' : 'Home', icon: Home },
     { href: '/tournaments', label: 'Tournaments', short: 'Cups', icon: Trophy },
     { href: '/teams', label: 'Teams', icon: Shield },
     { href: '/discover', label: 'Discover', icon: Search },
   ]
+  if (signedIn && !flags.social) return common
   return signedIn
     ? [
         ...common,

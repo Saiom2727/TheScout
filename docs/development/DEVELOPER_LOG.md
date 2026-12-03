@@ -498,3 +498,29 @@ Chronological record of development work on The Scout. **Newest entries at the b
   - phases 0–3, then P1, then Stage 2.
 - **Marked** IMPLEMENTATION_ROADMAP as superseded for scheduling.
 - **No code or database changes. No tests run** (docs only).
+
+---
+
+## 2026-12-03: Phase 0 (pilot-ready)
+
+**Phase:** FINAL_PLAN Phase 0 · **Branch:** `v2` · **Author:** Claude (AI assistant)
+
+**Done**
+- Confirmed migrations 0002–0005 are on the shared project: anon REST read of `v2.teams` returns a row.
+- **Migration 0006:** configurable minimum sign-up age, default 18 (FP-1). The onboarding form reads it.
+- **Feature flag** `NEXT_PUBLIC_FEATURE_SOCIAL` (default off, `src/lib/flags.ts`). Off hides:
+  - Feed and Composer; Home becomes a dashboard of your tournaments, your teams and live matches;
+  - Messages (nav plus `/messages*` routes return 404);
+  - post pages, Follow/Message buttons, posts sections on profiles and orgs.
+
+**Tests**
+- pgTAP: all pass. Updated for 18+, with explicit overrides to 13 to keep the minor-DM rule tested.
+- Vitest: 61/61.
+- Playwright (flag on): 25 passed, 2 skipped (live DM `fixme`; under-18 UI test, now covered by pgTAP).
+- Build with flag off: compiles.
+- **Not verified in a browser with the flag off.**
+
+**Remaining for Phase 0 (user)**
+- Paste `apply-0006-min-age.sql` in the SQL Editor.
+- Set Auth URLs; deploy to Vercel with `NEXT_PUBLIC_FEATURE_SOCIAL=false`.
+- Run one real tournament.

@@ -1,3 +1,4 @@
+import { flags } from '@/lib/flags'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -87,18 +88,27 @@ export default async function PersonPage({ params }: { params: Promise<{ handle:
                 <Pencil className="size-4" aria-hidden /> Edit profile
               </ButtonLink>
             ) : (
-              <>
-                <FollowButton actorId={actor.id} following={following} signedIn={!!me} />
-                {me && <MessageButton profileId={profile.id} />}
-              </>
+              flags.social && (
+                <>
+                  <FollowButton actorId={actor.id} following={following} signedIn={!!me} />
+                  {me && <MessageButton profileId={profile.id} />}
+                </>
+              )
             )}
           </div>
         </div>
         <div className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
           <dl className="grid max-w-xl grid-cols-4 gap-2">
             {[
-              ['Followers', counts.followers],
-              ['Following', counts.following],
+              ...(flags.social
+                ? [
+                    ['Followers', counts.followers],
+                    ['Following', counts.following],
+                  ]
+                : [
+                    ['Apps*', totals.apps],
+                    ['Cards', totals.yellow + totals.red],
+                  ]),
               ['Goals', totals.goals],
               ['Assists', totals.assists],
             ].map(([k, v]) => (
@@ -112,10 +122,12 @@ export default async function PersonPage({ params }: { params: Promise<{ handle:
       </header>
 
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_340px]">
-        <section>
-          <SectionTitle count={posts.length}>Posts</SectionTitle>
-          {posts.length ? <FeedList posts={posts} me={me} /> : <EmptyState title="No posts yet" />}
-        </section>
+        {flags.social && (
+          <section>
+            <SectionTitle count={posts.length}>Posts</SectionTitle>
+            {posts.length ? <FeedList posts={posts} me={me} /> : <EmptyState title="No posts yet" />}
+          </section>
+        )}
 
         <aside className="flex flex-col gap-8">
           <section>

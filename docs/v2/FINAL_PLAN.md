@@ -65,9 +65,10 @@
 Sizes assume two people, part-time. **Track A** (match engine) and **Track B** (cards and app shell) can run in parallel after Phase 0.
 
 ### Phase 0: pilot-ready on what exists · ~3 days
-- [ ] Apply migrations 0002–0005 to the shared project (`apply-v2-parity.sql`); set the Auth URLs; deploy to Vercel.
-- [ ] Flag `social` off (FP-2); bottom nav = Home · Matches/Tournaments · Teams · Profile.
-- [ ] Minimum age 18 (FP-1): onboarding check + `complete_onboarding` RPC + test.
+- [x] Apply migrations 0002–0005 to the shared project (done by the user; `v2.teams` confirmed on 3 Dec).
+- [ ] Apply migration 0006 (min age) via SQL Editor; set the Auth URLs; deploy to Vercel.
+- [x] Flag `social` off (FP-2): feed, messages, follows and posts hidden; Home is a football dashboard.
+- [x] Minimum age 18 (FP-1): migration 0006 (setting `min_signup_age`), onboarding uses it, pgTAP updated.
 - [ ] Seed a demo tournament; run **one real tournament** with one organiser (you score it).
 - **Done when:** a real tournament has been scored end to end on phones.
 

@@ -29,12 +29,20 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261203120000_min_signup_age.sql`
+
+- **Date:** 2026-12-03 · **Author:** Claude (AI assistant)
+- **Summary:** `private.app_settings` (`min_signup_age` = 18); `v2.min_signup_age()` (public, read-only); `complete_onboarding` now uses the setting (FP-1, India 18+).
+- **Destructive?** No (`create or replace`, `if not exists`). Re-runnable.
+- **Applied:** v2-local ✓ (pgTAP pass) · **v2-demo ☐** (paste `apply-0006-min-age.sql`) · final ☐
+- **Rollback:** `update private.app_settings set value='13' where key='min_signup_age'`.
+
 ### `20261127130000_identity_orgs` · `130100_teams` · `130200_competitions_matches` · `130300_social_messaging`
 
 - **Date:** 2026-11-27 · **Author:** Claude (AI assistant)
 - **Summary:** all V2 parity tables, RLS, RPCs and triggers (see the developer log entry of the same date).
 - **Destructive?** No.
-- **Applied:** v2-local ✓ (pgTAP 89/89) · **v2-demo ☐ NOT applied yet** · final ☐
+- **Applied:** v2-local ✓ (pgTAP 89/89) · v2-demo ✓ (applied by the user via SQL Editor; `v2.teams` readable on 3 Dec) · final ☐
 - **To apply to the demo project:** paste each file into the SQL Editor in order, then insert its version into `supabase_migrations.schema_migrations` (as was done for 0001).
 
 ### `20261127120000_v2_foundations.sql`

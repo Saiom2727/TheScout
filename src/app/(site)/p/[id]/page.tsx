@@ -1,3 +1,4 @@
+import { flags } from '@/lib/flags'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -13,6 +14,7 @@ import { Avatar } from '@/ui/misc'
 export const metadata: Metadata = { title: 'Post' }
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
+  if (!flags.social) notFound()
   const { id } = await params
   if (!z.uuid().safeParse(id).success) notFound()
   const [post, comments, me] = await Promise.all([getPost(id), getComments(id), getMe()])

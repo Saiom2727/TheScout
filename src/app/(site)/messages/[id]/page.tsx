@@ -1,3 +1,4 @@
+import { flags } from '@/lib/flags'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -11,6 +12,7 @@ import { Avatar } from '@/ui/misc'
 export const metadata: Metadata = { title: 'Conversation' }
 
 export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
+  if (!flags.social) notFound()
   const { id } = await params
   const me = await requireMe(`/messages/${id}`)
   if (!z.uuid().safeParse(id).success) notFound()

@@ -1,3 +1,4 @@
+import { flags } from '@/lib/flags'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -99,7 +100,9 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
               )}
             </div>
             <div className="flex gap-2">
-              <FollowButton actorId={team.org.actor.id} following={following} signedIn={!!me} />
+              {flags.social && (
+                <FollowButton actorId={team.org.actor.id} following={following} signedIn={!!me} />
+              )}
               {manager && (
                 <ButtonLink href={`/teams/${team.slug}/manage`} variant="secondary" size="sm">
                   <Settings className="size-4" aria-hidden /> Manage

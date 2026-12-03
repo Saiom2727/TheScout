@@ -14,6 +14,9 @@ create function pg_temp.login(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', u::text, true);
 $$;
 
+-- Minor-protection tests need under-18 accounts (allowed outside India).
+update private.app_settings set value = '13' where key = 'min_signup_age';
+
 -- Setup (as each user)
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1'); set local role authenticated;
 select v2.complete_onboarding('org_ana', 'Ana Organiser', array['coach']::v2.person_role[], '1990-01-01');

@@ -11,6 +11,9 @@ import { FeedList } from '@/features/social/post-card'
 import { getFeed } from '@/features/social/queries'
 import { Landing } from '@/features/shell/landing'
 import { EmptyState } from '@/ui/misc'
+import { TeamBadge } from '@/ui/team-badge'
+import { flags } from '@/lib/flags'
+import { getMyManagedTeams } from '@/features/teams/queries'
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
   const viewer = await getViewer()
@@ -20,10 +23,18 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   const { before } = await searchParams
   const supabase = await createClient()
-  const [posts, myOrgs, { data: live }] = await Promise.all([
-    getFeed({ scope: 'home', before }),
+  const [posts, myOrgs, { data: live }, myTeams, { data: myEditions }] = await Promise.all([
+    flags.social ? getFeed({ scope: 'home', before }) : Promise.resolve([]),
     getMyOrgs(),
     supabase.from('matches').select(MATCH_SELECT).eq('status', 'live').limit(4),
+    getMyManagedTeams(),
+    supabase
+      .from('competition_staff')
+      .select(
+        'role, edition:competition_editions!inner(slug, season_label, competition:competitions!inner(name))',
+      )
+      .eq('profile_id', me.id)
+      .limit(20),
   ])
   const postAs = myOrgs
     .filter((m) => ['owner', 'admin', 'manager', 'editor'].includes(m.role))
@@ -33,23 +44,81 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_320px]">
-      <div className="flex flex-col gap-5">
-        <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none">Feed</h1>
-        {!before && <Composer postAs={postAs} />}
-        {posts.length ? (
-          <FeedList posts={posts} me={me} orgActorIds={postAs.map((p) => p.actorId)} moreHref={moreHref} />
-        ) : (
-          <EmptyState
-            icon={<UsersRound className="size-6" />}
-            title="Nothing here yet"
-            hint="Post something, or follow players and clubs from Discover to fill your feed."
-          >
-            <Link href="/discover" className="font-semibold underline underline-offset-4">
-              Go to Discover
-            </Link>
-          </EmptyState>
-        )}
-      </div>
+      {!flags.social ? (
+        <div className="flex flex-col gap-8">
+          <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none">
+            Hi, {me.displayName.split(' ')[0]}
+          </h1>
+          <section>
+            <h2 className="mb-3 font-display text-2xl font-extrabold uppercase">Your tournaments</h2>
+            {myEditions?.length ? (
+              <ul className="flex flex-col gap-2">
+                {myEditions.map((s) => (
+                  <li key={s.edition.slug}>
+                    <Link
+                      href={`/tournaments/${s.edition.slug}${s.role === 'organizer' ? '/manage' : ''}`}
+                      className="flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-ink/5 hover:ring-ink/20"
+                    >
+                      <span className="font-semibold">
+                        {s.edition.competition.name} {s.edition.season_label}
+                      </span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-ink/65">{s.role}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={<Trophy className="size-6" />}
+                title="No tournaments yet"
+                hint="Host one in about a minute."
+              >
+                <Link href="/tournaments/new" className="font-semibold underline">
+                  Host a tournament
+                </Link>
+              </EmptyState>
+            )}
+          </section>
+          <section>
+            <h2 className="mb-3 font-display text-2xl font-extrabold uppercase">Your teams</h2>
+            {myTeams.length ? (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {myTeams.map((t) => (
+                  <li key={t.id}>
+                    <Link
+                      href={`/teams/${t.slug}`}
+                      className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/5 hover:ring-ink/20"
+                    >
+                      <TeamBadge name={t.name} shortName={t.short_name} color={t.primary_color} size="md" />
+                      <span className="font-semibold">{t.name}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-ink/65">You don’t manage a team yet.</p>
+            )}
+          </section>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5">
+          <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none">Feed</h1>
+          {!before && <Composer postAs={postAs} />}
+          {posts.length ? (
+            <FeedList posts={posts} me={me} orgActorIds={postAs.map((p) => p.actorId)} moreHref={moreHref} />
+          ) : (
+            <EmptyState
+              icon={<UsersRound className="size-6" />}
+              title="Nothing here yet"
+              hint="Post something, or follow players and clubs from Discover to fill your feed."
+            >
+              <Link href="/discover" className="font-semibold underline underline-offset-4">
+                Go to Discover
+              </Link>
+            </EmptyState>
+          )}
+        </div>
+      )}
 
       <aside className="flex flex-col gap-6">
         {(live as unknown as MatchRow[] | null)?.length ? (

@@ -1202,6 +1202,7 @@ export type Database = {
       }
       health: { Args: Record<PropertyKey, never>; Returns: Json }
       leave_team: { Args: { p_membership: string }; Returns: undefined }
+      min_signup_age: { Args: Record<PropertyKey, never>; Returns: number }
       my_conversations: {
         Args: Record<PropertyKey, never>
         Returns: {

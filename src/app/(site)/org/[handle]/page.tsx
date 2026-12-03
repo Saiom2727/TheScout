@@ -1,3 +1,4 @@
+import { flags } from '@/lib/flags'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -73,7 +74,7 @@ export default async function OrgPage({ params }: { params: Promise<{ handle: st
             {org.actor.bio && <p className="mt-3 max-w-xl">{org.actor.bio}</p>}
           </div>
           <div className="flex gap-2">
-            <FollowButton actorId={org.actor.id} following={following} signedIn={!!me} />
+            {flags.social && <FollowButton actorId={org.actor.id} following={following} signedIn={!!me} />}
             {roleCan(role, 'editProfile') || roleCan(role, 'manageAdmins') ? (
               <ButtonLink href={`/org/${org.actor.handle}/manage`} variant="secondary" size="sm">
                 <Settings className="size-4" aria-hidden /> Manage
@@ -84,14 +85,20 @@ export default async function OrgPage({ params }: { params: Promise<{ handle: st
       </header>
 
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_340px]">
-        <section>
-          <SectionTitle count={posts.length}>Posts & results</SectionTitle>
-          {posts.length ? (
-            <FeedList posts={posts} me={me} orgActorIds={roleCan(role, 'postAsOrg') ? [org.actor.id] : []} />
-          ) : (
-            <EmptyState title="Nothing posted yet" />
-          )}
-        </section>
+        {flags.social && (
+          <section>
+            <SectionTitle count={posts.length}>Posts & results</SectionTitle>
+            {posts.length ? (
+              <FeedList
+                posts={posts}
+                me={me}
+                orgActorIds={roleCan(role, 'postAsOrg') ? [org.actor.id] : []}
+              />
+            ) : (
+              <EmptyState title="Nothing posted yet" />
+            )}
+          </section>
+        )}
         <aside className="flex flex-col gap-8">
           <section>
             <SectionTitle count={teams.length}>Teams</SectionTitle>

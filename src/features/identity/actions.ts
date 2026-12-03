@@ -60,7 +60,7 @@ export async function completeOnboarding(_: State, formData: FormData): Promise<
     if (error.code === '23505') return fail('That handle is taken.', { handle: ['That handle is taken.'] })
     if (error.code === '22023' && /handle/i.test(error.message))
       return fail(error.message, { handle: [error.message] })
-    if (error.code === '22023' && /13/.test(error.message))
+    if (error.code === '22023' && /at least/.test(error.message))
       return fail(error.message, { date_of_birth: [error.message] })
     if (!['P0001', '22023', '28000'].includes(error.code ?? ''))
       reportError(error, { where: 'identity.onboarding', code: error.code ?? 'none' })

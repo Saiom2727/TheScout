@@ -1,7 +1,7 @@
 -- Identity, organisations, teams, roster claims: behaviour + RLS.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(37);
 
 -- Test users: A = organiser, B = stranger/player, C = 15-year-old
 insert into auth.users (id, email) values
@@ -34,15 +34,21 @@ select throws_ok($$ select v2.complete_onboarding('admin', 'Nope', array['player
 select throws_ok($$ select v2.complete_onboarding('.bad', 'Nope', array['player']::v2.person_role[], '1990-01-01') $$,
   '22023', 'That handle isn''t allowed', 'malformed handles are rejected');
 select throws_ok($$ select v2.complete_onboarding('kiddo', 'Kid', array['player']::v2.person_role[], current_date - 3650) $$,
-  '22023', 'You must be at least 13 to join', 'under-13s cannot join');
+  '22023', 'You must be at least 18 to join The Scout for now', 'under-age sign-ups are blocked (default 18+)');
 select lives_ok($$ select v2.complete_onboarding('bea', 'Bea Player', array['player']::v2.person_role[], '2000-02-02') $$,
   'B completes onboarding');
 reset role;
 
 select pg_temp.login('00000000-0000-0000-0000-00000000000c');
 set local role authenticated;
+select throws_ok($$ select v2.complete_onboarding('cam', 'Cam Junior', array['player']::v2.person_role[], current_date - 5500) $$,
+  '22023', null, 'a 15-year-old is blocked while the minimum age is 18');
+reset role;
+update private.app_settings set value = '13' where key = 'min_signup_age';
+select pg_temp.login('00000000-0000-0000-0000-00000000000c');
+set local role authenticated;
 select lives_ok($$ select v2.complete_onboarding('cam', 'Cam Junior', array['player']::v2.person_role[], current_date - 5500) $$,
-  'a 15-year-old can join');
+  'with the minimum set to 13, a 15-year-old can join');
 reset role;
 
 -- ---------- profile privacy & column limits ----------
