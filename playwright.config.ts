@@ -56,6 +56,7 @@ export default defineConfig({
     timeout: 240_000,
     env: {
       NEXT_DIST_DIR: '.next-e2e',
+      NEXT_PUBLIC_FEATURE_CODE_LOGIN: 'true', // local stack has the code template
       NEXT_PUBLIC_FEATURE_SOCIAL: 'true', // e2e covers the (flagged) social features too
       NEXT_PUBLIC_SUPABASE_URL: sb.url,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb.key,

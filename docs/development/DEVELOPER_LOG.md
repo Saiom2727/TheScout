@@ -608,3 +608,10 @@ Chronological record of development work on The Scout. **Newest entries at the b
 - **Bug (found by the user in `npm run dev`):** `dateRange()` in `edition-card.tsx` (server) called `formatTime` from the client module `@/ui/client`, so any tournament list with start/end dates crashed. The e2e tests didn't catch it because their competitions have no dates.
 - **Fix:** `formatTime` moved to `src/lib/format-time.ts` (usable on server and client); `@/ui/client` re-exports it.
 - **Tests:** lint, typecheck and build clean; Playwright 28 passed, 2 skipped. Not yet covered by a test with dated competitions.
+
+## 2026-12-04 · Code sign-in behind a flag
+
+- The hosted free plan won't let you edit the Magic Link email body without custom SMTP (seen in the dashboard), so hosted emails can't contain the 6-digit code yet.
+- New flag `NEXT_PUBLIC_FEATURE_CODE_LOGIN` (default off): hides "Email me a code" and makes `/log-in/code` 404. It is on in Playwright (the local stack has the template).
+- Friends sign up and log in with email and password. "Confirm email" stays off on the shared project, so no email is sent.
+- **Tests:** checks clean; auth + phase1 e2e 13 passed. One run showed the knockout test failing once and passing on retry (flaky; see KI-122).
