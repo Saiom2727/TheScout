@@ -41,7 +41,8 @@ test('knockout: draw a 3-team bracket, finish the semi, the final appears; share
     await expect(page.getByRole('listitem').filter({ hasText: name })).toBeVisible()
   }
   await page.getByRole('button', { name: 'Draw bracket (random)' }).click()
-  await expect(page.getByRole('button', { name: 'Draw bracket (random)' })).toHaveCount(0)
+  // Wait for the draw to land (the button's label changes while pending, so don't wait on it).
+  await expect(page.getByRole('link', { name: /Semi-final/ }).first()).toBeVisible()
   await page.goto(`${base}/bracket`)
   await expect(page.getByRole('region', { name: 'Semi-finals' }).getByText('Bye')).toBeVisible()
   await expectAccessible(page)

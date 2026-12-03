@@ -1,6 +1,8 @@
 import { flags } from '@/lib/flags'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { avatarUrl } from '@/lib/avatar'
+import { luminance } from '@/ui/color'
 import { notFound } from 'next/navigation'
 import { MapPin, Pencil } from 'lucide-react'
 import { getMe } from '@/lib/auth/viewer'
@@ -62,18 +64,47 @@ export default async function PersonPage({
   const byTrust = await getPersonCareerTotals(memberships.filter((m) => m.role === 'player').map((m) => m.id))
   const bucket = BUCKETS.find((b) => b.key === stats)?.key ?? defaultBucket(byTrust)
   const totals = byTrust[bucket]
+  // Near-black default colour → use the brand volt so the banner still has life.
+  const tint = luminance(actor.avatar_color) < 0.01 ? '#c6f432' : actor.avatar_color
+  const glow = luminance(tint) > 0.4 ? 0.45 : 0.8 // light colours glow softer so white text stays readable
   const current = memberships.filter((m) => m.status === 'active')
   const former = memberships.filter((m) => m.status !== 'active')
 
   return (
     <div>
-      <header className="bg-ink text-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-end sm:px-6">
+      <header className="relative overflow-hidden bg-ink text-white">
+        {/* Banner tinted with the person's colour, with faint pitch lines. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: `linear-gradient(160deg, ${tint}33 0%, transparent 60%)`,
+          }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 120px), radial-gradient(circle at 85% 50%, transparent 0 88px, #fff 88px 90px, transparent 90px)',
+          }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-ink to-transparent"
+        />
+        <div className="relative isolate mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-10 pt-16 sm:flex-row sm:items-end sm:px-6">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -left-24 -top-20 -z-10 size-[26rem] rounded-full blur-3xl"
+            style={{ background: tint, opacity: glow }}
+          />
           <Avatar
             name={actor.display_name}
             color={actor.avatar_color}
+            src={avatarUrl(actor.avatar_path)}
             size="xl"
-            className="ring-4 ring-white/10"
+            className="relative size-28 shadow-2xl ring-4 ring-white/90 sm:size-32"
           />
           <div className="min-w-0 flex-1">
             <div className="mb-2 flex flex-wrap gap-1.5">
@@ -119,7 +150,7 @@ export default async function PersonPage({
             )}
           </div>
         </div>
-        <div className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
+        <div className="relative mx-auto max-w-6xl px-4 pb-6 sm:px-6">
           <nav aria-label="Stats by trust" className="mb-3 flex flex-wrap gap-1.5">
             {BUCKETS.map((b) => (
               <Link

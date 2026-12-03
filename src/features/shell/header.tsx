@@ -32,7 +32,7 @@ export async function SiteHeader() {
                     aria-label="Your profile"
                     className="rounded-full ring-offset-2 hover:ring-2 hover:ring-ink"
                   >
-                    <Avatar name={me.displayName} color={me.avatarColor} size="sm" />
+                    <Avatar name={me.displayName} color={me.avatarColor} src={me.avatarUrl} size="sm" />
                   </Link>
                 ) : (
                   <ButtonLink href="/onboarding" size="sm" variant="volt">

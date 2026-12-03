@@ -79,7 +79,11 @@ test('host a tournament: teams → players → fixtures → live scoring → tab
 
   // Tap-Pad: away goal (unknown scorer, no assist) then undo it.
   await page.getByRole('link', { name: 'Open Tap-Pad' }).click()
-  await page.getByRole('button', { name: new RegExp(`^Goal for ${away}`) }).click()
+  // Retry the tap until the page has hydrated and the player sheet opens (slow under a full run).
+  await expect(async () => {
+    await page.getByRole('button', { name: new RegExp(`^Goal for ${away}`) }).click()
+    await expect(page.getByRole('button', { name: 'Unknown' })).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Unknown' }).click()
   await page.getByRole('button', { name: 'No assist' }).click()
   await expect(page.getByLabel('Score 1 to 1')).toBeVisible()

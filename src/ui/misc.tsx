@@ -9,9 +9,11 @@ export function Avatar({
   size = 'md',
   square = false,
   className,
+  src,
 }: {
   name: string
   color?: string
+  src?: string | null
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
   square?: boolean
   className?: string
@@ -31,6 +33,23 @@ export function Avatar({
       .map((w) => w[0])
       .join('')
       .toUpperCase() || '?'
+  if (src)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- small public storage image; no optimiser needed
+      <img
+        src={src}
+        alt=""
+        aria-hidden
+        loading="lazy"
+        className={cx(
+          'inline-block shrink-0 object-cover ring-1 ring-ink/10',
+          square ? 'rounded-2xl' : 'rounded-full',
+          sizes[size],
+          className,
+        )}
+        style={{ background: color }}
+      />
+    )
   return (
     <span
       aria-hidden

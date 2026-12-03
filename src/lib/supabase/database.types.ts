@@ -6,6 +6,7 @@ export type Database = {
       actors: {
         Row: {
           avatar_color: string
+          avatar_path: string | null
           bio: string | null
           created_at: string
           display_name: string
@@ -18,6 +19,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           avatar_color?: string
+          avatar_path?: string | null
           bio?: string | null
           created_at?: string
           display_name: string
@@ -29,6 +31,7 @@ export type Database = {
         }
         Update: {
           avatar_color?: string
+          avatar_path?: string | null
           bio?: string | null
           created_at?: string
           display_name?: string

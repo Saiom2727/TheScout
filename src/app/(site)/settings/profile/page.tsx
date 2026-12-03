@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { requireMe } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
+import { avatarUrl } from '@/lib/avatar'
 import { ProfileForm } from '@/features/identity/components'
+import { PhotoUpload } from '@/features/identity/photo-upload'
 import { PageHeading } from '@/ui/misc'
 
 export const metadata: Metadata = { title: 'Edit profile' }
@@ -12,7 +14,7 @@ export default async function EditProfilePage() {
   const { data } = await supabase
     .from('profiles')
     .select(
-      'primary_position, city, country, person_roles(role), actor:actors!profiles_actor_id_fkey!inner(display_name, bio, avatar_color)',
+      'primary_position, city, country, person_roles(role), actor:actors!profiles_actor_id_fkey!inner(display_name, bio, avatar_color, avatar_path)',
     )
     .eq('id', me.id)
     .single()
@@ -20,6 +22,12 @@ export default async function EditProfilePage() {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
       <PageHeading title="Edit profile" kicker={`@${me.handle}`} />
+      <PhotoUpload
+        userId={me.id}
+        name={data.actor.display_name}
+        color={data.actor.avatar_color}
+        current={avatarUrl(data.actor.avatar_path)}
+      />
       <ProfileForm
         defaults={{
           display_name: data.actor.display_name,

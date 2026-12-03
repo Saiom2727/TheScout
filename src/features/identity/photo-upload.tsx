@@ -1,0 +1,129 @@
+'use client'
+
+import { useRef, useState, useTransition } from 'react'
+import { Camera, Loader2, Trash2 } from 'lucide-react'
+import { AVATAR_BUCKET } from '@/lib/avatar'
+import { createClient } from '@/lib/supabase/client'
+import { Avatar } from '@/ui/misc'
+import { setAvatar } from './actions'
+
+const SIZE = 512
+
+/** Centre-crop to a square and shrink to 512px WebP in the browser (no full-size upload). */
+async function toAvatarBlob(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const side = Math.min(bmp.width, bmp.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = SIZE
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('no canvas')
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, SIZE, SIZE)
+  bmp.close()
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.85))
+  if (!blob) throw new Error('encode failed')
+  return blob
+}
+
+export function PhotoUpload({
+  userId,
+  name,
+  color,
+  current,
+}: {
+  userId: string
+  name: string
+  color: string
+  current: string | null
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const [preview, setPreview] = useState<string | null>(current)
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [, start] = useTransition()
+
+  async function upload(file: File) {
+    setMessage(null)
+    if (!file.type.startsWith('image/')) return setMessage({ ok: false, text: 'Pick an image file.' })
+    setBusy(true)
+    try {
+      const blob = await toAvatarBlob(file)
+      const path = `${userId}/avatar-${Date.now()}.webp`
+      const supabase = createClient()
+      const { error } = await supabase.storage
+        .from(AVATAR_BUCKET)
+        .upload(path, blob, { contentType: 'image/webp', cacheControl: '31536000' })
+      if (error) throw error
+      const res = await setAvatar(path)
+      if (!res.ok) {
+        await supabase.storage.from(AVATAR_BUCKET).remove([path])
+        return setMessage({ ok: false, text: res.error })
+      }
+      setPreview(URL.createObjectURL(blob))
+      setMessage({ ok: true, text: 'Photo updated.' })
+    } catch {
+      setMessage({ ok: false, text: 'Couldn’t use that photo. Try a JPG or PNG.' })
+    } finally {
+      setBusy(false)
+      if (input.current) input.current.value = ''
+    }
+  }
+
+  return (
+    <section className="mb-8 flex items-center gap-5 rounded-3xl bg-white p-5 ring-1 ring-ink/5">
+      <div className="relative">
+        <Avatar name={name} color={color} src={preview} size="xl" />
+        {busy && (
+          <span className="absolute inset-0 grid place-items-center rounded-full bg-ink/50">
+            <Loader2 className="size-6 animate-spin text-white" aria-hidden />
+          </span>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <p className="font-display text-lg font-extrabold uppercase">Profile photo</p>
+        <div className="flex flex-wrap gap-2">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-bold text-white focus-within:ring-4 focus-within:ring-volt/60">
+            <Camera className="size-4" aria-hidden />
+            {preview ? 'Change photo' : 'Upload photo'}
+            <input
+              ref={input}
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={busy}
+              onChange={(e) => {
+                const f = e.currentTarget.files?.[0]
+                if (f) void upload(f)
+              }}
+            />
+          </label>
+          {preview && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                start(async () => {
+                  const res = await setAvatar(null)
+                  if (res.ok) setPreview(null)
+                  setMessage(res.ok ? { ok: true, text: 'Photo removed.' } : { ok: false, text: res.error })
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-live hover:bg-live/10"
+            >
+              <Trash2 className="size-4" aria-hidden /> Remove
+            </button>
+          )}
+        </div>
+        <p className="text-xs text-ink/65">Square crop, resized on your device before upload.</p>
+        {message && (
+          <p
+            role="status"
+            className={message.ok ? 'text-sm font-semibold text-success' : 'text-sm font-semibold text-live'}
+          >
+            {message.text}
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}

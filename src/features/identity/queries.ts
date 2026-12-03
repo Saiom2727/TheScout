@@ -10,6 +10,7 @@ export type ActorCard = {
   display_name: string
   bio: string | null
   avatar_color: string
+  avatar_path: string | null
   verified_at: string | null
 }
 
@@ -17,7 +18,7 @@ export const getActorByHandle = cache(async (handle: string) => {
   const supabase = await createClient()
   const { data } = await supabase
     .from('actors')
-    .select('id, kind, handle, display_name, bio, avatar_color, verified_at')
+    .select('id, kind, handle, display_name, bio, avatar_color, avatar_path, verified_at')
     .eq('handle', handle.toLowerCase())
     .maybeSingle()
   return data as ActorCard | null

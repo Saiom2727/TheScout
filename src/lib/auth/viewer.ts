@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { redirect } from 'next/navigation'
+import { avatarUrl } from '@/lib/avatar'
 import { createClient } from '@/lib/supabase/server'
 
 export type Viewer = { id: string; email: string | null }
@@ -11,6 +12,7 @@ export type Me = {
   handle: string
   displayName: string
   avatarColor: string
+  avatarUrl: string | null
 }
 
 /**
@@ -32,7 +34,9 @@ export const getMe = cache(async (): Promise<Me | null> => {
   const supabase = await createClient()
   const { data } = await supabase
     .from('profiles')
-    .select('id, actor:actors!profiles_actor_id_fkey!inner(id, handle, display_name, avatar_color)')
+    .select(
+      'id, actor:actors!profiles_actor_id_fkey!inner(id, handle, display_name, avatar_color, avatar_path)',
+    )
     .eq('id', viewer.id)
     .maybeSingle()
   if (!data) return null
@@ -42,6 +46,7 @@ export const getMe = cache(async (): Promise<Me | null> => {
     handle: data.actor.handle,
     displayName: data.actor.display_name,
     avatarColor: data.actor.avatar_color,
+    avatarUrl: avatarUrl(data.actor.avatar_path),
   }
 })
 

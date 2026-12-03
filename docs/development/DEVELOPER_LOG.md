@@ -654,3 +654,23 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Not done:** see KI-113 and KI-123.
 
 **User action:** paste `apply-0009-phase2.sql` once, after 0008.
+
+## 2026-12-05 · Polish: profile photos + colour banner
+
+**Done**
+
+- **Profile photo:** Settings → Edit profile → Upload / Change / Remove. The browser crops the photo to a square and resizes it to 512px WebP, then uploads it to bucket `v2-avatars/<uid>/avatar-<ms>.webp` (a new name each time, so no stale cache). The `setAvatar` server action checks the path, saves it and deletes the previous file.
+- **Shown in:** the profile header and the site header (`Avatar` now takes `src`).
+- **Profile banner:**
+  - A soft glow in the profile colour behind the photo, a faint full-width tint and faint pitch lines; the photo has a white ring.
+  - Light colours glow softer so the white text stays readable.
+  - The near-black default colour falls back to the brand lime.
+  - Checked by screenshot with near-black, yellow and red.
+- **`npm run dev:lan`** and `allowedDevOrigins` (private network ranges) let us test on phones over Wi-Fi.
+- **Test fixes:** KI-122 (bracket draw wait) and the Tap-Pad hydration race.
+
+**Bug found:** the glow first painted over the name and chip (an absolutely positioned layer above unpositioned text). Fixed with `isolate` plus `-z-10`.
+
+**Tests (run 2026-12-05):** pgTAP 142/142 (new `05_avatars`). Playwright 34 passed, 2 skipped, twice in a row; the new `profile-photo.spec.ts` uploads a non-square PNG, checks the 512px result on the profile, then removes it. lint, typecheck and build clean.
+
+**User action:** paste `apply-0010-avatars.sql` once, after 0009.

@@ -16,6 +16,7 @@ import {
 } from '@/lib/forms'
 import { safeNextPath } from '@/lib/redirect'
 import { fail, ok, type ActionResult } from '@/lib/result'
+import { AVATAR_BUCKET } from '@/lib/avatar'
 import { createClient } from '@/lib/supabase/server'
 import type { PersonRole, Position } from '@/lib/sports/types'
 
@@ -136,4 +137,23 @@ export async function setFollow(actorId: string, follow: boolean): Promise<Actio
   if (error && error.code !== '23505') return fail(dbErrorMessage(error))
   revalidatePath('/', 'layout')
   return ok(undefined)
+}
+
+/** Save (or clear) the profile photo after the browser uploaded it; removes the old file. */
+export async function setAvatar(path: string | null): Promise<ActionResult> {
+  const me = await getMe()
+  if (!me) return fail('Sign in first.')
+  if (path !== null && !new RegExp(`^${me.id}/avatar-\\d{10,16}\\.webp$`).test(path))
+    return fail('That upload didn’t work. Try again.')
+  const supabase = await createClient()
+  const { data: before } = await supabase.from('actors').select('avatar_path').eq('id', me.actorId).single()
+  const { error } = await supabase.from('actors').update({ avatar_path: path }).eq('id', me.actorId)
+  if (error) {
+    reportError(error, { where: 'identity.setAvatar', code: error.code ?? 'none' })
+    return fail(dbErrorMessage(error))
+  }
+  if (before?.avatar_path && before.avatar_path !== path)
+    await supabase.storage.from(AVATAR_BUCKET).remove([before.avatar_path])
+  revalidatePath('/', 'layout')
+  return ok(undefined, path ? 'Photo updated.' : 'Photo removed.')
 }

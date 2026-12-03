@@ -29,6 +29,19 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261205120000_avatars.sql`
+
+- **Date written:** 2026-12-05 · **Author:** Claude (AI assistant) · **Phase:** polish
+- **Summary:** profile photos.
+- **Objects:**
+  - `actors.avatar_path`, format-checked: `<uid>/avatar-<ms>.webp|jpg|png`. Column update granted.
+  - Trigger `actors_check_avatar_path`: a person can only point at a file in their own folder.
+  - Storage bucket `v2-avatars`: public read, 1 MB, WebP/JPEG/PNG.
+  - 4 `storage.objects` policies (select/insert/update/delete only inside the user's own folder), named `v2 avatars: …` so they don't clash with the prototype's `logos` policies.
+- **Destructive?** No.
+- **Applied:** v2-local ✓ (pgTAP 142/142, new `05_avatars` 4 tests) · **v2-demo ☐** (paste `apply-0010-avatars.sql`) · final ☐
+- **Rollback:** drop the trigger, function, policies and column; empty and delete the bucket.
+
 ### `20261204120000_phase2_invites_friendlies_notifications.sql`
 
 - **Date written:** 2026-12-04 · **Author:** Claude (AI assistant) · **Phase:** 2
