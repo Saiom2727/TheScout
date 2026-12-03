@@ -17,9 +17,12 @@ import {
   getEditionMatches,
   getEntries,
   getMyStaffRole,
+  getOpenEntryInvites,
   getStaff,
 } from '@/features/competitions/queries'
 import { MatchCard } from '@/features/matches/match-card'
+import { cancelEntryInvite } from '@/features/notifications/actions'
+import { InviteTeamToEditionForm } from '@/features/notifications/components'
 import { getMyManagedTeams } from '@/features/teams/queries'
 import { ActionButton } from '@/ui/client'
 import { cx } from '@/ui/cx'
@@ -119,6 +122,9 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
             myTeams={myTeams.filter((t) => !entered.has(t.id))}
             usesGroups={e.format === 'groups'}
           />
+          <h3 className="mb-4 mt-8 font-display text-xl font-extrabold uppercase">Invite a team</h3>
+          <InviteTeamToEditionForm editionId={e.id} usesGroups={e.format === 'groups'} />
+          <OpenInvites editionId={e.id} />
         </div>
       </section>
 
@@ -222,5 +228,28 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
         </div>
       </section>
     </div>
+  )
+}
+
+async function OpenInvites({ editionId }: { editionId: string }) {
+  const invites = await getOpenEntryInvites(editionId)
+  if (!invites.length) return null
+  return (
+    <ul className="mt-5 flex flex-col gap-2" aria-label="Open team invites">
+      {invites.map((i) => (
+        <li key={i.id} className="flex items-center gap-2 rounded-2xl bg-paper px-3 py-2 text-sm">
+          <span className="flex-1">
+            {i.team.name}
+            {i.group_label && ` · Group ${i.group_label}`} · <span className="text-ink/65">invited</span>
+          </span>
+          <ActionButton
+            action={cancelEntryInvite.bind(null, i.id)}
+            className="rounded-full px-3 py-1 text-xs font-semibold text-live hover:bg-live/10"
+          >
+            Cancel
+          </ActionButton>
+        </li>
+      ))}
+    </ul>
   )
 }

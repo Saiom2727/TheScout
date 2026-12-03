@@ -9,7 +9,9 @@ import { FollowButton } from '@/features/identity/components'
 import {
   getFollowCounts,
   getPerson,
+  defaultBucket,
   getPersonCareerTotals,
+  type StatBucket,
   getPersonMemberships,
   isFollowing,
 } from '@/features/identity/queries'
@@ -30,8 +32,21 @@ export async function generateMetadata({
   return { title: person ? `${person.actor.display_name} (@${person.actor.handle})` : 'Not found' }
 }
 
-export default async function PersonPage({ params }: { params: Promise<{ handle: string }> }) {
+const BUCKETS: { key: StatBucket; label: string; hint: string }[] = [
+  { key: 'verified', label: 'Verified', hint: 'Locked by a tournament organiser' },
+  { key: 'confirmed', label: 'Confirmed', hint: 'Friendlies confirmed by both teams' },
+  { key: 'pending', label: 'Pending', hint: 'Not yet locked or confirmed' },
+]
+
+export default async function PersonPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ handle: string }>
+  searchParams: Promise<{ stats?: string }>
+}) {
   const { handle } = await params
+  const { stats } = await searchParams
   const person = await getPerson(handle)
   if (!person) notFound()
   const { actor, profile, roles } = person
@@ -44,7 +59,9 @@ export default async function PersonPage({ params }: { params: Promise<{ handle:
     getPersonMemberships(profile.id),
     getFeed({ scope: 'actor', actorId: actor.id }),
   ])
-  const totals = await getPersonCareerTotals(memberships.filter((m) => m.role === 'player').map((m) => m.id))
+  const byTrust = await getPersonCareerTotals(memberships.filter((m) => m.role === 'player').map((m) => m.id))
+  const bucket = BUCKETS.find((b) => b.key === stats)?.key ?? defaultBucket(byTrust)
+  const totals = byTrust[bucket]
   const current = memberships.filter((m) => m.status === 'active')
   const former = memberships.filter((m) => m.status !== 'active')
 
@@ -103,6 +120,24 @@ export default async function PersonPage({ params }: { params: Promise<{ handle:
           </div>
         </div>
         <div className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
+          <nav aria-label="Stats by trust" className="mb-3 flex flex-wrap gap-1.5">
+            {BUCKETS.map((b) => (
+              <Link
+                key={b.key}
+                href={`/u/${actor.handle}?stats=${b.key}`}
+                scroll={false}
+                title={b.hint}
+                aria-current={b.key === bucket ? 'true' : undefined}
+                className={
+                  b.key === bucket
+                    ? 'rounded-full bg-volt px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink'
+                    : 'rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/80 hover:bg-white/20'
+                }
+              >
+                {b.label} · {byTrust[b.key].apps}
+              </Link>
+            ))}
+          </nav>
           <dl className="grid max-w-xl grid-cols-4 gap-2">
             {[
               ...(flags.social

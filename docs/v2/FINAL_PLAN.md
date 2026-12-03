@@ -97,10 +97,10 @@ Sizes assume two people, part-time. **Track A** (match engine) and **Track B** (
 
 ### Phase 2: friendlies, invites, notifications · ~2 weeks
 
-- [ ] Friendly **log** (5-step) with a registered or name-only opponent (U3) → Pending → opponent Confirm/Dispute (U2). No propose/accept flow yet.
-- [ ] Invite by @handle (search-as-you-type, U6) → invited → accept/decline; re-invite = new row.
-- [ ] `notifications` table + bell (Realtime) for invites, claims, confirm requests, disputes.
-- [ ] Claim conflict check (F2); profile stats filters by trust bucket (Verified / Confirmed / Pending, never blended).
+- [x] Friendly **log** (5-step, one page with 5 numbered parts) with a registered or name-only opponent (U3) → Pending → opponent Confirm/Dispute (U2). No propose/accept flow yet.
+- [x] Invite by @handle (players to teams; teams to competitions) (search-as-you-type, U6) → invited → accept/decline; re-invite = new row.
+- [x] `notifications` table + bell (Realtime) for invites, claims, confirm requests, disputes.
+- [x] Claim conflict check (F2); profile stats filters by trust bucket (Verified / Confirmed / Pending, never blended).
 
 ### Phase 3: hardening → local-market launch · ~1–2 weeks
 

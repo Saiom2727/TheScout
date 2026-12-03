@@ -99,3 +99,22 @@ export const getMyManagedTeams = cache(async () => {
     .order('name')
   return data ?? []
 })
+
+/** Open invites (status 'invited') for the Manage page. */
+export const getOpenTeamInvites = cache(async (teamId: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('team_memberships')
+    .select(
+      'id, display_name, role, person:profiles!team_memberships_profile_id_fkey(actor:actors!profiles_actor_id_fkey!inner(handle))',
+    )
+    .eq('team_id', teamId)
+    .eq('status', 'invited')
+    .order('created_at', { ascending: false })
+  return (data ?? []) as unknown as {
+    id: string
+    display_name: string
+    role: string
+    person: { actor: { handle: string } } | null
+  }[]
+})

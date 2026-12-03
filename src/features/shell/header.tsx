@@ -6,12 +6,15 @@ import { ButtonLink } from '@/ui/button'
 import { Avatar } from '@/ui/misc'
 import { logOut } from '@/features/auth/actions'
 import { getUnreadTotal } from '@/features/messaging/queries'
+import { NotificationBell } from '@/features/notifications/components'
+import { getUnreadNotificationCount } from '@/features/notifications/queries'
 import { DesktopNav, MobileTabBar } from './nav'
 
 export async function SiteHeader() {
   const viewer = await getViewer()
   const me = viewer ? await getMe() : null
   const unread = me && flags.social ? await getUnreadTotal() : 0
+  const notes = me ? await getUnreadNotificationCount() : 0
   const signedIn = !!viewer
   return (
     <>
@@ -22,6 +25,7 @@ export async function SiteHeader() {
           <div className="flex items-center gap-2">
             {signedIn ? (
               <>
+                {me && <NotificationBell key={notes} initial={notes} meId={me.id} />}
                 {me ? (
                   <Link
                     href={`/u/${me.handle}`}

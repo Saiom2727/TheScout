@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Plus, Trophy, UsersRound } from 'lucide-react'
+import { Plus, Swords, Trophy, UsersRound } from 'lucide-react'
 import { getMe, getViewer } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
 import type { MatchRow } from '@/lib/sports/types'
@@ -139,6 +139,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <li>
               <Link href="/tournaments/new" className="flex items-center gap-2 hover:underline">
                 <Trophy className="size-4" aria-hidden /> Host a tournament
+              </Link>
+            </li>
+            <li>
+              <Link href="/friendlies/new" className="flex items-center gap-2 hover:underline">
+                <Swords className="size-4" aria-hidden /> Log a friendly result
               </Link>
             </li>
             <li>

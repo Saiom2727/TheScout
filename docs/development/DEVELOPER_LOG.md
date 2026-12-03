@@ -623,3 +623,34 @@ Chronological record of development work on The Scout. **Newest entries at the b
   - In group-stage competitions, Group is now required (in the form and checked on the server).
   - New `setEntryGroup` action plus an inline Group editor on Manage → Teams. Blank groups are outlined red. No DB change: organisers already had update rights on `group_label`.
 - **Tests:** new e2e test `groups: a team needs a group…`. Full Playwright run and checks: see the commit.
+
+## 2026-12-04 · Phase 2: invites, friendlies, notifications, trust-split stats
+
+**Done**
+
+- **Migration 0009** (see DATABASE_CHANGELOG).
+- **Notifications:** a bell in the header with the unread count, updated live through Realtime (`setAuth` before subscribing). `/notifications` has a "Waiting for you" section with Accept/Decline/Confirm/Dispute (read from the current state, not from notifications) and an Activity list. Viewing the page marks everything read.
+- **Team invites:** Manage team → "Invite by @handle" with search-as-you-type, role and shirt number. Pending invites are listed with Cancel. Invited players only join the roster when they accept.
+- **Competition invites:** Manage tournament → "Invite a team" (search, group required for group stages). Open invites are listed with Cancel. The team's admin accepts from the inbox.
+- **Friendlies:** `/friendlies/new` (linked from Home and Manage team). Pick your team, then a registered or name-only opponent, date, home/away, venue and score. The result is finished + Pending.
+  - On the match page, the opponent's admins Confirm (→ Confirmed and locked) or Dispute with a reason.
+  - The logger sees the reason, fixes the score and Resubmits.
+- **Claims (F2):** you can't claim a second spot on a team you're on. Admins get notified, and claimants hear the decision.
+- **Profile stats** split into Verified / Confirmed / Pending tabs (never blended; disputed counts as Pending). The tab opens on the highest-trust one that has data. The player share card uses the same bucket and labels it.
+- **Error messages:** RPC messages for 23505 ("already…") and 42501 ("Only…") are now shown to users.
+
+**Decisions**
+
+- The name-only opponent becomes an unclaimed team (an organisation with no members), so the logger can never confirm their own result.
+- The 5-step friendly log is one page with 5 numbered parts, not a wizard (faster to build; same fields).
+
+**Tests (run 2026-12-04)**
+
+- pgTAP 138/138 (new `04_phase2`, 31 tests).
+- Vitest 61/61.
+- Playwright: 33 passed, 2 skipped. New `phase2.spec.ts` covers the invite with the live bell, friendly log→dispute→fix→resubmit→confirm, the name-only friendly, and the competition invite.
+- lint, typecheck, build clean.
+
+**Not done:** see KI-113 and KI-123.
+
+**User action:** paste `apply-0009-phase2.sql` once, after 0008.

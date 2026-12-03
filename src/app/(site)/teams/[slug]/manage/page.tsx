@@ -5,7 +5,16 @@ import { ChevronLeft } from 'lucide-react'
 import { requireMe } from '@/lib/auth/viewer'
 import { removeRosterSpot, resolveClaim } from '@/features/teams/actions'
 import { AddSpotForm, EditTeamForm } from '@/features/teams/components'
-import { canManageTeam, getRoster, getTeamBySlug, type RosterRow } from '@/features/teams/queries'
+import { cancelTeamInvite } from '@/features/notifications/actions'
+import { InviteToTeamForm } from '@/features/notifications/components'
+import {
+  canManageTeam,
+  getOpenTeamInvites,
+  getRoster,
+  getTeamBySlug,
+  type RosterRow,
+} from '@/features/teams/queries'
+import { ButtonLink } from '@/ui/button'
 import { ActionButton } from '@/ui/client'
 import { PageHeading, SectionTitle } from '@/ui/misc'
 
@@ -17,7 +26,8 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
   const team = await getTeamBySlug(slug)
   if (!team) notFound()
   if (!(await canManageTeam(team.org_id))) redirect(`/teams/${slug}`)
-  const roster = (await getRoster(team.id)).filter((r) => r.status === 'active')
+  const [all, invites] = await Promise.all([getRoster(team.id), getOpenTeamInvites(team.id)])
+  const roster = all.filter((r) => r.status === 'active')
   const players = roster.filter((r) => r.role === 'player')
   const staff = roster.filter((r) => r.role !== 'player')
   const claims = roster.filter((r) => r.claim_profile_id)
@@ -31,6 +41,11 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
         <ChevronLeft className="size-4" aria-hidden /> Back to team
       </Link>
       <PageHeading title="Manage" kicker={team.name} />
+      <div className="mb-8">
+        <ButtonLink href="/friendlies/new" variant="volt" size="sm">
+          Log a friendly result
+        </ButtonLink>
+      </div>
 
       {claims.length > 0 && (
         <section className="mb-10 rounded-3xl bg-volt p-5">
@@ -69,7 +84,29 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
         </div>
         <div className="flex flex-col gap-10">
           <section className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
-            <SectionTitle>Add to roster</SectionTitle>
+            <SectionTitle>Invite by @handle</SectionTitle>
+            <InviteToTeamForm teamId={team.id} />
+            {invites.length > 0 && (
+              <ul className="mt-5 flex flex-col gap-2" aria-label="Pending invites">
+                {invites.map((i) => (
+                  <li key={i.id} className="flex items-center gap-2 rounded-2xl bg-paper px-3 py-2 text-sm">
+                    <span className="flex-1">
+                      @{i.person?.actor.handle ?? i.display_name} · {i.role} ·{' '}
+                      <span className="text-ink/65">invited</span>
+                    </span>
+                    <ActionButton
+                      action={cancelTeamInvite.bind(null, i.id)}
+                      className="rounded-full px-3 py-1 text-xs font-semibold text-live hover:bg-live/10"
+                    >
+                      Cancel
+                    </ActionButton>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
+            <SectionTitle>Add without an account</SectionTitle>
             <AddSpotForm
               teamId={team.id}
               takenNumbers={players.map((p) => p.jersey_number).filter((n): n is number => n != null)}

@@ -29,6 +29,30 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261204120000_phase2_invites_friendlies_notifications.sql`
+
+- **Date written:** 2026-12-04 · **Author:** Claude (AI assistant) · **Phase:** 2
+- **Summary:** notifications inbox, team invites by @handle, competition entry invites, friendly log/confirm/dispute, claim conflict check.
+- **Objects:**
+  - **Tables:** `v2.notifications`: recipient-only read and mark-read; rows written only by functions; added to `supabase_realtime`. `v2.entry_invites`: readable by organisers and the invited team's admins; writes only through RPCs.
+  - **Columns:** `matches.logged_by_team`, `matches.dispute_reason`.
+  - **Private helpers (not executable by API roles):** `team_admin_ids`, `notify`, `notify_team_admins`.
+  - **RPCs:**
+    - `invite_to_team`, `respond_team_invite`, `cancel_team_invite`;
+    - `invite_team_to_edition`, `respond_entry_invite`, `cancel_entry_invite`;
+    - `log_friendly`, `respond_friendly`, `resubmit_friendly`;
+    - `mark_notifications_read`;
+    - replaced `request_roster_claim` (F2 conflict check + notify) and `resolve_roster_claim` (notify).
+- **Rules:**
+  - The logger can't confirm their own friendly.
+  - A name-only opponent becomes an unclaimed team with no admins, so it stays Pending.
+  - Confirm sets confirmed + locked.
+  - Dispute needs a reason.
+  - Only the logger can resubmit.
+- **Destructive?** No. Additive only. The two replaced functions keep their signatures.
+- **Applied:** v2-local ✓ (pgTAP 138/138, new `04_phase2` 31 tests) · **v2-demo ☐** (paste `apply-0009-phase2.sql` once, after 0008) · final ☐
+- **Rollback:** drop the new functions, both tables and the 2 columns, and restore the previous claim functions from 0003.
+
 ### `20261203140000_knockout_bracket.sql`
 
 - **Date written:** 2026-12-03 · **Author:** Claude (AI assistant) · **Phase:** 1A

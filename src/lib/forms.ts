@@ -52,9 +52,9 @@ const USER_FACING_CODES = new Set(['P0001', 'P0002', '22023', '28000', '23514'])
 export function dbErrorMessage(error: DbError): string {
   if (error.code && USER_FACING_CODES.has(error.code)) return error.message
   if (error.code === '23505')
-    return /taken|handle/i.test(error.message) ? error.message : 'That already exists.'
+    return /taken|handle|already/i.test(error.message) ? error.message : 'That already exists.'
   if (error.code === '42501')
-    return /not allowed|can.t/i.test(error.message) && error.message.length < 120
+    return /not allowed|can.t|^only /i.test(error.message) && error.message.length < 120
       ? error.message
       : 'You don’t have permission to do that.'
   return 'Something went wrong. Please try again.'

@@ -93,3 +93,19 @@ export function editionPhase(
   if (e.starts_on && e.starts_on <= today) return 'live'
   return 'upcoming'
 }
+
+/** Open entry invites (organisers' view). */
+export const getOpenEntryInvites = cache(async (editionId: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('entry_invites')
+    .select('id, group_label, team:teams!inner(name, slug)')
+    .eq('edition_id', editionId)
+    .eq('status', 'invited')
+    .order('created_at', { ascending: false })
+  return (data ?? []) as unknown as {
+    id: string
+    group_label: string | null
+    team: { name: string; slug: string }
+  }[]
+})

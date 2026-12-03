@@ -9,6 +9,10 @@ import { deleteMatchEvent } from '@/features/matches/actions'
 import { LiveRefresher, ScorekeeperPanel } from '@/features/matches/components'
 import { StatusChip, TrustBadge } from '@/features/matches/match-card'
 import { getActivePlayers, getMatch, getMatchEvents, getMatchPermission } from '@/features/matches/queries'
+import { confirmFriendly, resubmitFriendly } from '@/features/notifications/actions'
+import { DisputeForm } from '@/features/notifications/components'
+import { getMyManagedTeams } from '@/features/teams/queries'
+import { getMe } from '@/lib/auth/viewer'
 import { ActionButton, LocalTime } from '@/ui/client'
 import { cx } from '@/ui/cx'
 import { TeamBadge } from '@/ui/team-badge'
@@ -35,6 +39,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   const winner = matchWinner(match)
   const showScore = match.status === 'live' || match.status === 'finished'
   const backHref = match.edition ? `/tournaments/${match.edition.slug}` : '/tournaments'
+  const friendly = match.kind === 'friendly' && match.logged_by_team ? await friendlyRole(match) : null
 
   return (
     <div>
@@ -57,7 +62,9 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
               <ChevronLeft className="size-4" aria-hidden />
               {match.edition
                 ? `${match.edition.competition.name} ${match.edition.season_label}`
-                : 'Tournaments'}
+                : match.kind === 'friendly'
+                  ? 'Friendly'
+                  : 'Tournaments'}
             </Link>
             {match.round_label && (
               <span className="font-display font-bold uppercase tracking-widest text-white/80">
@@ -133,6 +140,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
       </section>
 
       <div className="mx-auto grid max-w-4xl gap-8 px-4 py-8 sm:px-6">
+        {friendly && <FriendlyPanel match={match} {...friendly} />}
         {permission && (
           <ScorekeeperPanel
             match={match}
@@ -256,4 +264,75 @@ function Timeline({ match, events, canEdit }: { match: MatchRow; events: EventRo
       )}
     </section>
   )
+}
+
+type FriendlyMatch = NonNullable<Awaited<ReturnType<typeof getMatch>>>
+
+async function friendlyRole(match: FriendlyMatch) {
+  const me = await getMe()
+  const opp = match.logged_by_team === match.home.id ? match.away : match.home
+  if (!me) return { opponent: opp.name, isLogger: false, canAnswer: false }
+  const isLogger = match.created_by === me.id
+  const canAnswer = !isLogger && (await getMyManagedTeams()).some((t) => t.id === opp.id)
+  return { opponent: opp.name, isLogger, canAnswer }
+}
+
+function FriendlyPanel({
+  match,
+  opponent,
+  isLogger,
+  canAnswer,
+}: {
+  match: FriendlyMatch
+  opponent: string
+  isLogger: boolean
+  canAnswer: boolean
+}) {
+  if (match.trust === 'pending' && canAnswer)
+    return (
+      <section aria-label="Confirm result" className="flex flex-col gap-4 rounded-3xl bg-volt p-5">
+        <p className="font-semibold">
+          The other team logged this result. Is {match.home_score}–{match.away_score} right?
+        </p>
+        <div className="flex flex-wrap items-start gap-4">
+          <ActionButton
+            action={confirmFriendly.bind(null, match.id)}
+            className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white"
+          >
+            Confirm result
+          </ActionButton>
+          <div className="min-w-64 flex-1 rounded-2xl bg-white p-3">
+            <DisputeForm matchId={match.id} />
+          </div>
+        </div>
+      </section>
+    )
+  if (match.trust === 'pending' && isLogger)
+    return (
+      <p className="rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/5">
+        Waiting for <b>{opponent}</b> to confirm. If they aren’t on The Scout yet, it stays <b>Pending</b>.
+      </p>
+    )
+  if (match.trust === 'disputed')
+    return (
+      <section aria-label="Disputed result" className="flex flex-col gap-3 rounded-3xl bg-live/10 p-5">
+        <p className="text-sm">
+          <b>{opponent}</b> disputed this result: “{match.dispute_reason}”
+        </p>
+        {isLogger && (
+          <>
+            <p className="text-sm text-ink/75">
+              Fix the score with the scorekeeper tools below, then send it again.
+            </p>
+            <ActionButton
+              action={resubmitFriendly.bind(null, match.id)}
+              className="self-start rounded-full bg-ink px-5 py-2 text-sm font-bold text-white"
+            >
+              Resubmit for confirmation
+            </ActionButton>
+          </>
+        )}
+      </section>
+    )
+  return null
 }

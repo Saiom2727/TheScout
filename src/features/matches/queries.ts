@@ -10,11 +10,17 @@ export const getMatch = cache(async (id: string) => {
   const supabase = await createClient()
   const { data } = await supabase
     .from('matches')
-    .select(`${MATCH_SELECT}, kind, created_by`)
+    .select(`${MATCH_SELECT}, kind, created_by, logged_by_team, dispute_reason`)
     .eq('id', id)
     .maybeSingle()
   return data as unknown as
-    (MatchRow & { kind: 'competition' | 'friendly' | 'pickup'; created_by: string | null }) | null
+    | (MatchRow & {
+        kind: 'competition' | 'friendly' | 'pickup'
+        created_by: string | null
+        logged_by_team: string | null
+        dispute_reason: string | null
+      })
+    | null
 })
 
 export const getMatchEvents = cache(async (matchId: string) => {

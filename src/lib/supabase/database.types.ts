@@ -329,6 +329,72 @@ export type Database = {
           },
         ]
       }
+      entry_invites: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          edition_id: string
+          group_label: string | null
+          id: string
+          invited_by: string | null
+          status: string
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          edition_id: string
+          group_label?: string | null
+          id?: string
+          invited_by?: string | null
+          status?: string
+          team_id: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          edition_id?: string
+          group_label?: string | null
+          id?: string
+          invited_by?: string | null
+          status?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'entry_invites_decided_by_fkey'
+            columns: ['decided_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'entry_invites_edition_id_fkey'
+            columns: ['edition_id']
+            isOneToOne: false
+            referencedRelation: 'competition_editions'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'entry_invites_invited_by_fkey'
+            columns: ['invited_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'entry_invites_team_id_fkey'
+            columns: ['team_id']
+            isOneToOne: false
+            referencedRelation: 'teams'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -467,6 +533,7 @@ export type Database = {
           bracket_slot: number | null
           created_at: string
           created_by: string | null
+          dispute_reason: string | null
           edition_id: string | null
           finalized_at: string | null
           home_pens: number | null
@@ -477,6 +544,7 @@ export type Database = {
           kind: Database['v2']['Enums']['match_kind']
           locked_at: string | null
           locked_by: string | null
+          logged_by_team: string | null
           round_label: string | null
           status: Database['v2']['Enums']['match_status']
           timezone: string
@@ -493,6 +561,7 @@ export type Database = {
           bracket_slot?: number | null
           created_at?: string
           created_by?: string | null
+          dispute_reason?: string | null
           edition_id?: string | null
           finalized_at?: string | null
           home_pens?: number | null
@@ -503,6 +572,7 @@ export type Database = {
           kind?: Database['v2']['Enums']['match_kind']
           locked_at?: string | null
           locked_by?: string | null
+          logged_by_team?: string | null
           round_label?: string | null
           status?: Database['v2']['Enums']['match_status']
           timezone?: string
@@ -518,6 +588,7 @@ export type Database = {
           bracket_slot?: number | null
           created_at?: string
           created_by?: string | null
+          dispute_reason?: string | null
           edition_id?: string | null
           finalized_at?: string | null
           home_pens?: number | null
@@ -528,6 +599,7 @@ export type Database = {
           kind?: Database['v2']['Enums']['match_kind']
           locked_at?: string | null
           locked_by?: string | null
+          logged_by_team?: string | null
           round_label?: string | null
           status?: Database['v2']['Enums']['match_status']
           timezone?: string
@@ -571,6 +643,13 @@ export type Database = {
             referencedRelation: 'profiles'
             referencedColumns: ['id']
           },
+          {
+            foreignKeyName: 'matches_logged_by_team_fkey'
+            columns: ['logged_by_team']
+            isOneToOne: false
+            referencedRelation: 'teams'
+            referencedColumns: ['id']
+          },
         ]
       }
       messages: {
@@ -609,6 +688,82 @@ export type Database = {
             columns: ['sender_id']
             isOneToOne: false
             referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          edition_id: string | null
+          id: string
+          kind: string
+          match_id: string | null
+          read_at: string | null
+          recipient_id: string
+          ref_id: string | null
+          team_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          edition_id?: string | null
+          id?: string
+          kind: string
+          match_id?: string | null
+          read_at?: string | null
+          recipient_id: string
+          ref_id?: string | null
+          team_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          edition_id?: string | null
+          id?: string
+          kind?: string
+          match_id?: string | null
+          read_at?: string | null
+          recipient_id?: string
+          ref_id?: string | null
+          team_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_actor_id_fkey'
+            columns: ['actor_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_edition_id_fkey'
+            columns: ['edition_id']
+            isOneToOne: false
+            referencedRelation: 'competition_editions'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_match_id_fkey'
+            columns: ['match_id']
+            isOneToOne: false
+            referencedRelation: 'matches'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_recipient_id_fkey'
+            columns: ['recipient_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_team_id_fkey'
+            columns: ['team_id']
+            isOneToOne: false
+            referencedRelation: 'teams'
             referencedColumns: ['id']
           },
         ]
@@ -1110,6 +1265,7 @@ export type Database = {
           bracket_slot: number | null
           created_at: string
           created_by: string | null
+          dispute_reason: string | null
           edition_id: string | null
           finalized_at: string | null
           home_pens: number | null
@@ -1120,6 +1276,7 @@ export type Database = {
           kind: Database['v2']['Enums']['match_kind']
           locked_at: string | null
           locked_by: string | null
+          logged_by_team: string | null
           round_label: string | null
           status: Database['v2']['Enums']['match_status']
           timezone: string
@@ -1134,6 +1291,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      cancel_entry_invite: { Args: { p_invite: string }; Returns: undefined }
+      cancel_team_invite: { Args: { p_membership: string }; Returns: undefined }
       complete_onboarding: {
         Args: {
           p_city?: string
@@ -1286,6 +1445,19 @@ export type Database = {
       }
       generate_bracket: { Args: { p_edition: string; p_teams: string[] }; Returns: number }
       health: { Args: Record<PropertyKey, never>; Returns: Json }
+      invite_team_to_edition: {
+        Args: { p_edition: string; p_group?: string; p_team: string }
+        Returns: string
+      }
+      invite_to_team: {
+        Args: {
+          p_handle: string
+          p_jersey?: number
+          p_role?: Database['v2']['Enums']['membership_role']
+          p_team: string
+        }
+        Returns: string
+      }
       leave_team: { Args: { p_membership: string }; Returns: undefined }
       lock_match: { Args: { p_lock: boolean; p_match: string }; Returns: undefined }
       log_event: {
@@ -1300,6 +1472,21 @@ export type Database = {
         }
         Returns: string
       }
+      log_friendly: {
+        Args: {
+          p_kickoff: string
+          p_my_home: boolean
+          p_my_score: number
+          p_my_team: string
+          p_opponent: string
+          p_opponent_name: string
+          p_their_score: number
+          p_timezone?: string
+          p_venue: string
+        }
+        Returns: string
+      }
+      mark_notifications_read: { Args: Record<PropertyKey, never>; Returns: undefined }
       min_signup_age: { Args: Record<PropertyKey, never>; Returns: number }
       my_conversations: {
         Args: Record<PropertyKey, never>
@@ -1317,6 +1504,13 @@ export type Database = {
       }
       request_roster_claim: { Args: { p_membership: string }; Returns: undefined }
       resolve_roster_claim: { Args: { p_approve: boolean; p_membership: string }; Returns: undefined }
+      respond_entry_invite: { Args: { p_accept: boolean; p_invite: string }; Returns: undefined }
+      respond_friendly: {
+        Args: { p_confirm: boolean; p_match: string; p_reason?: string }
+        Returns: undefined
+      }
+      respond_team_invite: { Args: { p_accept: boolean; p_membership: string }; Returns: undefined }
+      resubmit_friendly: { Args: { p_match: string }; Returns: undefined }
       set_competition_staff: {
         Args: { p_edition: string; p_handle: string; p_role: Database['v2']['Enums']['staff_role'] }
         Returns: undefined
