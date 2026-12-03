@@ -84,6 +84,7 @@ export const getPersonCareerTotals = cache(async (membershipIds: string[]) => {
   const { data } = await supabase
     .from('match_events')
     .select('type, membership_id, assist_membership_id, match_id')
+    .is('voided_at', null)
     .or(`membership_id.in.(${ids}),assist_membership_id.in.(${ids})`)
   const mine = new Set(membershipIds)
   const totals = { goals: 0, assists: 0, yellow: 0, red: 0, apps: 0 }
@@ -93,7 +94,7 @@ export const getPersonCareerTotals = cache(async (membershipIds: string[]) => {
       matches.add(e.match_id)
       if (e.type === 'goal' || e.type === 'penalty_goal') totals.goals++
       if (e.type === 'yellow_card') totals.yellow++
-      if (e.type === 'red_card') totals.red++
+      if (e.type === 'red_card' || e.type === 'second_yellow') totals.red++
     }
     if (e.assist_membership_id && mine.has(e.assist_membership_id) && e.type === 'goal') {
       totals.assists++

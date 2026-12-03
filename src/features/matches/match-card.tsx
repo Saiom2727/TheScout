@@ -1,17 +1,42 @@
 import Link from 'next/link'
 import { matchWinner } from '@/lib/sports/standings'
-import type { MatchRow, MatchStatus } from '@/lib/sports/types'
+import type { MatchRow, MatchStatus, TrustLevel } from '@/lib/sports/types'
 import { LocalTime } from '@/ui/client'
 import { cx } from '@/ui/cx'
 import { TeamBadge } from '@/ui/team-badge'
 
 export const MATCH_SELECT = `
   id, edition_id, round_label, kickoff_at, timezone, venue, status,
-  home_score, away_score, home_pens, away_pens,
+  home_score, away_score, home_pens, away_pens, trust, locked_at,
   home:teams!matches_home_team_id_fkey(id, slug, name, short_name, primary_color),
   away:teams!matches_away_team_id_fkey(id, slug, name, short_name, primary_color),
   edition:competition_editions(slug, season_label, competition:competitions(name))
 ` as const
+
+const TRUST: Record<TrustLevel, { label: string; cls: string; hint: string }> = {
+  verified: { label: 'Verified', cls: 'bg-volt text-ink', hint: 'Locked by the organiser' },
+  confirmed: { label: 'Confirmed', cls: 'bg-success/15 text-success', hint: 'Confirmed by both sides' },
+  pending: { label: 'Pending', cls: 'bg-ink/5 text-ink/70', hint: 'Recorded, not yet locked or confirmed' },
+  disputed: {
+    label: 'Disputed',
+    cls: 'bg-amber-100 text-amber-900',
+    hint: 'The other side disputes this result',
+  },
+  void: { label: 'Void', cls: 'bg-ink/5 text-ink/70 line-through', hint: 'Removed from all totals' },
+}
+
+/** Provenance badge: shown on every finished result (blueprint I6). */
+export function TrustBadge({ trust }: { trust: TrustLevel }) {
+  const t = TRUST[trust]
+  return (
+    <span
+      title={t.hint}
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${t.cls}`}
+    >
+      {t.label}
+    </span>
+  )
+}
 
 export function StatusChip({ status }: { status: MatchStatus }) {
   const base =
@@ -90,6 +115,7 @@ export function MatchCard({
     >
       <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink/65">
         <StatusChip status={match.status} />
+        {match.status === 'finished' && <TrustBadge trust={match.trust} />}
         <span className="min-w-0 flex-1 truncate">{meta}</span>
         {!hasScore && (
           <span className="shrink-0 text-ink">

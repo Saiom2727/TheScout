@@ -29,6 +29,22 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261203130000_match_engine_v2.sql`
+
+- **Date:** 2026-12-03 · **Author:** Claude (AI assistant)
+- **Summary:**
+  - enum values `second_yellow`, `motm`; new enum `trust_level`;
+  - `matches.trust/locked_at/locked_by`;
+  - `match_events.client_event_id` (unique per match), `voided_at/voided_by`, `seq`;
+  - `audit.match_log`;
+  - score recomputed from non-voided events;
+  - RPCs `log_event` (idempotent), `void_event`, `undo_last_event`, `lock_match`; `adjust_score` now logs/voids unattributed goals;
+  - knockout matches can't finish level without a shoot-out;
+  - **direct writes to `match_events` revoked (RPC-only).**
+- **Backfill:** goals added with the old manual ± are turned into unattributed goal events, so no score changes.
+- **Destructive?** No data removed. **Not re-runnable** (creates a type): run once.
+- **Applied:** v2-local ✓ (pgTAP 96/96) · **v2-demo ☐** (paste `apply-0007-match-engine.sql` once) · final ☐
+
 ### `20261203120000_min_signup_age.sql`
 
 - **Date:** 2026-12-03 · **Author:** Claude (AI assistant)

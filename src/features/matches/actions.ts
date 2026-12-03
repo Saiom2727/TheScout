@@ -12,7 +12,16 @@ import { zonedLocalToUtc } from '@/lib/time'
 type State = ActionResult | null
 
 const STATUSES = ['scheduled', 'live', 'finished', 'postponed', 'cancelled'] as const
-const EVENT_TYPES = ['goal', 'penalty_goal', 'own_goal', 'penalty_miss', 'yellow_card', 'red_card'] as const
+const EVENT_TYPES = [
+  'goal',
+  'penalty_goal',
+  'own_goal',
+  'penalty_miss',
+  'yellow_card',
+  'second_yellow',
+  'red_card',
+  'motm',
+] as const
 
 function refresh(matchId: string) {
   revalidatePath(`/matches/${matchId}`)
@@ -65,33 +74,78 @@ const eventSchema = z
     path: ['assist_membership_id'],
   })
 
-export async function addMatchEvent(_: State, formData: FormData): Promise<State> {
-  const parsed = eventSchema.safeParse(formFields(formData))
-  if (!parsed.success) return invalid(parsed.error)
-  const d = parsed.data
+async function logEventRpc(d: {
+  match_id: string
+  team_id: string
+  type: string
+  membership_id?: string | null
+  assist_membership_id?: string | null
+  minute?: number | null
+  client_event_id?: string | null
+}): Promise<ActionResult<{ id: string }>> {
   const supabase = await createClient()
-  const { error } = await supabase.from('match_events').insert({
-    match_id: d.match_id,
-    team_id: d.team_id,
-    type: d.type,
-    membership_id: d.membership_id ?? null,
-    assist_membership_id: d.type === 'goal' ? (d.assist_membership_id ?? null) : null,
-    minute: d.minute ?? null,
+  const { data, error } = await supabase.rpc('log_event', {
+    p_match: d.match_id,
+    p_team: d.team_id,
+    p_type: d.type,
+    p_membership: d.membership_id ?? undefined,
+    p_assist: d.type === 'goal' ? (d.assist_membership_id ?? undefined) : undefined,
+    p_minute: d.minute ?? undefined,
+    p_client_event_id: d.client_event_id ?? undefined,
   })
   if (error) {
-    if (error.code !== '23514' && error.code !== '42501')
-      reportError(error, { where: 'matches.addEvent', code: error.code ?? 'none' })
+    if (!['23514', '42501', 'P0001', '22023'].includes(error.code ?? ''))
+      reportError(error, { where: 'matches.logEvent', code: error.code ?? 'none' })
     return fail(dbErrorMessage(error))
   }
   refresh(d.match_id)
-  return ok(undefined, 'Logged.')
+  return ok({ id: data })
+}
+
+export async function addMatchEvent(_: State, formData: FormData): Promise<State> {
+  const parsed = eventSchema.safeParse(formFields(formData))
+  if (!parsed.success) return invalid(parsed.error)
+  const r = await logEventRpc({ ...parsed.data, client_event_id: crypto.randomUUID() })
+  return r.ok ? ok(undefined, 'Logged.') : r
+}
+
+const tapSchema = z.object({
+  match_id: z.uuid(),
+  team_id: z.uuid(),
+  type: z.enum(EVENT_TYPES),
+  membership_id: z.uuid().nullable().optional(),
+  assist_membership_id: z.uuid().nullable().optional(),
+  minute: z.number().int().min(0).max(150).nullable().optional(),
+  client_event_id: z.uuid(),
+})
+
+/** Tap-Pad: idempotent (same client_event_id => same event, safe to retry). */
+export async function logTap(input: z.input<typeof tapSchema>): Promise<ActionResult<{ id: string }>> {
+  const parsed = tapSchema.safeParse(input)
+  if (!parsed.success) return fail('Invalid tap.')
+  return logEventRpc(parsed.data)
 }
 
 export async function deleteMatchEvent(eventId: string, matchId: string): Promise<ActionResult> {
   const supabase = await createClient()
-  const { data, error } = await supabase.from('match_events').delete().eq('id', eventId).select('id')
+  const { error } = await supabase.rpc('void_event', { p_event: eventId })
   if (error) return fail(dbErrorMessage(error))
-  if (!data?.length) return fail('You can’t change this match.')
+  refresh(matchId)
+  return ok(undefined)
+}
+
+export async function undoLastEvent(matchId: string): Promise<ActionResult> {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('undo_last_event', { p_match: matchId })
+  if (error) return fail(dbErrorMessage(error))
+  refresh(matchId)
+  return ok(undefined)
+}
+
+export async function lockMatch(matchId: string, lock: boolean): Promise<ActionResult> {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('lock_match', { p_match: matchId, p_lock: lock })
+  if (error) return fail(dbErrorMessage(error))
   refresh(matchId)
   return ok(undefined)
 }

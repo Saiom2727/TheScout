@@ -10,7 +10,15 @@ import { ActionButton } from '@/ui/client'
 import { cx } from '@/ui/cx'
 import { ActionForm, Field, FormAlert, SelectField, SubmitButton } from '@/ui/form'
 import { TeamBadge } from '@/ui/team-badge'
-import { addMatchEvent, adjustScore, deleteMatch, setMatchStatus, updateMatchDetails } from './actions'
+import {
+  addMatchEvent,
+  adjustScore,
+  deleteMatch,
+  lockMatch,
+  setMatchStatus,
+  undoLastEvent,
+  updateMatchDetails,
+} from './actions'
 
 /** Re-renders the page when this match or its events change (Supabase Realtime). */
 export function LiveRefresher({ matchId }: { matchId: string }) {
@@ -56,7 +64,9 @@ const EVENT_OPTIONS = [
   { value: 'penalty_goal', label: '⚽ Penalty goal' },
   { value: 'own_goal', label: '⚽ Own goal' },
   { value: 'yellow_card', label: '🟨 Yellow card' },
+  { value: 'second_yellow', label: '🟨🟥 Second yellow' },
   { value: 'red_card', label: '🟥 Red card' },
+  { value: 'motm', label: '⭐ Player of the match' },
   { value: 'penalty_miss', label: '❌ Missed penalty' },
 ]
 
@@ -98,6 +108,32 @@ export function ScorekeeperPanel({
             {error}
           </p>
         )}
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`/matches/${match.id}/score`}
+            className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white"
+          >
+            Open Tap-Pad
+          </a>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => run(() => undoLastEvent(match.id))}
+            className="rounded-full bg-ink/5 px-4 py-2 text-sm font-bold text-ink/75 hover:bg-ink/10"
+          >
+            Undo last event
+          </button>
+          {canDelete && match.status === 'finished' && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => run(() => lockMatch(match.id, !match.locked_at))}
+              className="rounded-full bg-volt px-4 py-2 text-sm font-bold text-ink"
+            >
+              {match.locked_at ? 'Unlock result' : 'Lock result (Verified)'}
+            </button>
+          )}
+        </div>
         <div>
           <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">Status</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Match status">

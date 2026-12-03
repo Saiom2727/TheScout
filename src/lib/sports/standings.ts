@@ -142,6 +142,10 @@ export function computePlayerStats(events: EventRow[]): PlayerStatRow[] {
       if (e.type === 'goal' || e.type === 'penalty_goal') r.goals++
       if (e.type === 'yellow_card') r.yellow++
       if (e.type === 'red_card') r.red++
+      if (e.type === 'second_yellow') {
+        r.yellow++
+        r.red++
+      }
     }
     if (e.assist && e.type === 'goal') get(e.assist, e.team_id).assists++
   }

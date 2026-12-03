@@ -57,7 +57,12 @@ export const EVENT_SELECT = `
 
 export const getTeamEvents = cache(async (teamId: string) => {
   const supabase = await createClient()
-  const { data } = await supabase.from('match_events').select(EVENT_SELECT).eq('team_id', teamId).limit(2000)
+  const { data } = await supabase
+    .from('match_events')
+    .select(EVENT_SELECT)
+    .eq('team_id', teamId)
+    .is('voided_at', null)
+    .limit(2000)
   return (data ?? []) as unknown as EventRow[]
 })
 

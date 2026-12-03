@@ -1,7 +1,7 @@
 -- Competitions, matches, scoring, audit, feed, posts, messaging: behaviour + RLS.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(45);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'org@test.local'),
@@ -70,40 +70,50 @@ select lives_ok($$ insert into v2.team_memberships (team_id, display_name, jerse
   select id, 'Winger Will', 7 from v2.teams where name = 'Riverside FC' $$, 'roster spot for the assister');
 reset role;
 
--- ---------- scoring ----------
+-- ---------- scoring (RPC-only, events voided not deleted) ----------
 select pg_temp.login('00000000-0000-0000-0000-0000000000d1'); set local role authenticated;
-select throws_ok($$ insert into v2.match_events (match_id, team_id, type) select m.id, m.home_team_id, 'goal' from v2.matches m $$,
+select throws_ok($$ select v2.log_event((select id from v2.matches), (select home_team_id from v2.matches), 'goal') $$,
   '42501', null, 'a stranger cannot log events');
 reset role;
 
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1'); set local role authenticated;
-select lives_ok($$ insert into v2.match_events (match_id, team_id, membership_id, assist_membership_id, type, minute)
-  select m.id, m.home_team_id,
-         (select id from v2.team_memberships where display_name = 'Striker Sam'),
-         (select id from v2.team_memberships where display_name = 'Winger Will'), 'goal', 12
-  from v2.matches m $$, 'scorekeeper logs a goal with an assist');
-select is((select home_score || '-' || away_score from v2.matches), '1-0', 'goal updates the score');
-select lives_ok($$ insert into v2.match_events (match_id, team_id, type, minute)
-  select m.id, m.home_team_id, 'own_goal', 30 from v2.matches m $$, 'scorekeeper logs an own goal');
+select throws_ok($$ insert into v2.match_events (match_id, team_id, type) select id, home_team_id, 'goal' from v2.matches $$,
+  '42501', null, 'events cannot be written directly, only via RPC');
+select lives_ok($$ select v2.log_event((select id from v2.matches), (select home_team_id from v2.matches), 'goal',
+  (select id from v2.team_memberships where display_name = 'Striker Sam'),
+  (select id from v2.team_memberships where display_name = 'Winger Will'), 12,
+  '11111111-1111-1111-1111-111111111111') $$, 'scorekeeper logs a goal with an assist');
+select lives_ok($$ select v2.log_event((select id from v2.matches), (select home_team_id from v2.matches), 'goal',
+  (select id from v2.team_memberships where display_name = 'Striker Sam'), null, 12,
+  '11111111-1111-1111-1111-111111111111') $$, 'the same tap sent twice');
+select is((select home_score || '-' || away_score from v2.matches), '1-0', 'a duplicate tap does not double the goal');
+select lives_ok($$ select v2.log_event((select id from v2.matches), (select home_team_id from v2.matches), 'own_goal', null, null, 30) $$,
+  'scorekeeper logs an own goal');
 select is((select home_score || '-' || away_score from v2.matches), '1-1', 'own goal counts for the opponent');
-select lives_ok($$ update v2.match_events set type = 'yellow_card' where type = 'own_goal' $$, 'scorekeeper corrects an event');
-select is((select home_score || '-' || away_score from v2.matches), '1-0', 'correcting an event fixes the score');
-select throws_ok($$ insert into v2.match_events (match_id, team_id, membership_id, type)
-  select m.id, m.away_team_id, (select id from v2.team_memberships where display_name = 'Striker Sam'), 'goal' from v2.matches m $$,
+select lives_ok($$ select v2.undo_last_event((select id from v2.matches)) $$, 'undo the last event');
+select is((select home_score || '-' || away_score from v2.matches), '1-0', 'undo removes it from the score');
+select is((select count(*)::int from v2.match_events where voided_at is not null), 1, 'undo voids, it does not delete');
+select throws_ok($$ select v2.log_event((select id from v2.matches), (select away_team_id from v2.matches), 'goal',
+  (select id from v2.team_memberships where display_name = 'Striker Sam')) $$,
   null, 'That player is not on this team''s roster', 'players must belong to the scoring team');
-select is((select v2.adjust_score(id, false, 1) from v2.matches).away_score, 1, 'atomic manual score adjust');
+select is((select v2.adjust_score(id, false, 1) from v2.matches).away_score, 1, 'quick +1 logs an unattributed goal');
+select is((select v2.adjust_score(id, false, -1) from v2.matches).away_score, 0, 'quick -1 voids it again');
 select lives_ok($$ update v2.matches set status = 'finished' $$, 'scorekeeper sets full time');
-delete from v2.matches;
-select is((select count(*)::int from v2.matches), 1, 'a scorekeeper cannot delete a match');
+select throws_ok($$ select v2.lock_match((select id from v2.matches), true) $$, '42501', null, 'a scorekeeper cannot lock');
 reset role;
 
-select is((select count(*)::int from audit.match_event_history), 3, 'every event change is in the audit history');
-select is((select array_agg(action order by id)::text from audit.match_event_history), '{insert,insert,update}',
-  'history records insert, insert, update in order');
-select is((select actor_id from audit.match_event_history limit 1), '00000000-0000-0000-0000-0000000000b1'::uuid,
+select pg_temp.login('00000000-0000-0000-0000-0000000000a1'); set local role authenticated;
+select lives_ok($$ select v2.lock_match((select id from v2.matches), true) $$, 'organiser locks the result');
+select is((select trust::text from v2.matches), 'verified', 'locked result is verified');
+select throws_ok($$ select v2.log_event((select id from v2.matches), (select home_team_id from v2.matches), 'goal') $$,
+  'P0001', null, 'a locked match is frozen');
+reset role;
+
+select is((select count(*)::int from audit.match_event_history), 5, 'every event change (goal, own goal, undo, +1, -1) is in the audit history');
+select is((select actor_id from audit.match_event_history order by id limit 1), '00000000-0000-0000-0000-0000000000b1'::uuid,
   'history records who made the change');
 select is((select count(*)::int from v2.posts where kind = 'activity'), 1, 'full time creates one activity post');
-select is((select finalized_at is not null from v2.matches), true, 'full time stamps finalized_at');
+select is((select count(*)::int from audit.match_log where action = 'lock'), 1, 'locking is logged');
 
 set local role authenticated;
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1');

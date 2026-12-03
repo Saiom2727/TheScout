@@ -53,6 +53,7 @@ export const getEditionEvents = cache(async (editionId: string) => {
        match:matches!inner(edition_id)`,
     )
     .eq('match.edition_id', editionId)
+    .is('voided_at', null)
     .limit(5000)
   return (data ?? []) as unknown as EventRow[]
 })

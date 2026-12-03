@@ -329,40 +329,52 @@ export type Database = {
       match_events: {
         Row: {
           assist_membership_id: string | null
+          client_event_id: string | null
           created_at: string
           created_by: string | null
           id: string
           match_id: string
           membership_id: string | null
           minute: number | null
+          seq: number
           team_id: string
           type: Database['v2']['Enums']['event_type']
           updated_at: string
+          voided_at: string | null
+          voided_by: string | null
         }
         ComputedFields: never
         Insert: {
           assist_membership_id?: string | null
+          client_event_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           match_id: string
           membership_id?: string | null
           minute?: number | null
+          seq?: never
           team_id: string
           type: Database['v2']['Enums']['event_type']
           updated_at?: string
+          voided_at?: string | null
+          voided_by?: string | null
         }
         Update: {
           assist_membership_id?: string | null
+          client_event_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           match_id?: string
           membership_id?: string | null
           minute?: number | null
+          seq?: never
           team_id?: string
           type?: Database['v2']['Enums']['event_type']
           updated_at?: string
+          voided_at?: string | null
+          voided_by?: string | null
         }
         Relationships: [
           {
@@ -400,6 +412,13 @@ export type Database = {
             referencedRelation: 'teams'
             referencedColumns: ['id']
           },
+          {
+            foreignKeyName: 'match_events_voided_by_fkey'
+            columns: ['voided_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
         ]
       }
       matches: {
@@ -417,9 +436,12 @@ export type Database = {
           id: string
           kickoff_at: string | null
           kind: Database['v2']['Enums']['match_kind']
+          locked_at: string | null
+          locked_by: string | null
           round_label: string | null
           status: Database['v2']['Enums']['match_status']
           timezone: string
+          trust: Database['v2']['Enums']['trust_level']
           updated_at: string
           venue: string | null
         }
@@ -438,9 +460,12 @@ export type Database = {
           id?: string
           kickoff_at?: string | null
           kind?: Database['v2']['Enums']['match_kind']
+          locked_at?: string | null
+          locked_by?: string | null
           round_label?: string | null
           status?: Database['v2']['Enums']['match_status']
           timezone?: string
+          trust?: Database['v2']['Enums']['trust_level']
           updated_at?: string
           venue?: string | null
         }
@@ -458,9 +483,12 @@ export type Database = {
           id?: string
           kickoff_at?: string | null
           kind?: Database['v2']['Enums']['match_kind']
+          locked_at?: string | null
+          locked_by?: string | null
           round_label?: string | null
           status?: Database['v2']['Enums']['match_status']
           timezone?: string
+          trust?: Database['v2']['Enums']['trust_level']
           updated_at?: string
           venue?: string | null
         }
@@ -491,6 +519,13 @@ export type Database = {
             columns: ['home_team_id']
             isOneToOne: false
             referencedRelation: 'teams'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'matches_locked_by_fkey'
+            columns: ['locked_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
             referencedColumns: ['id']
           },
         ]
@@ -1038,9 +1073,12 @@ export type Database = {
           id: string
           kickoff_at: string | null
           kind: Database['v2']['Enums']['match_kind']
+          locked_at: string | null
+          locked_by: string | null
           round_label: string | null
           status: Database['v2']['Enums']['match_status']
           timezone: string
+          trust: Database['v2']['Enums']['trust_level']
           updated_at: string
           venue: string | null
         }
@@ -1202,6 +1240,19 @@ export type Database = {
       }
       health: { Args: Record<PropertyKey, never>; Returns: Json }
       leave_team: { Args: { p_membership: string }; Returns: undefined }
+      lock_match: { Args: { p_lock: boolean; p_match: string }; Returns: undefined }
+      log_event: {
+        Args: {
+          p_assist?: string
+          p_client_event_id?: string
+          p_match: string
+          p_membership?: string
+          p_minute?: number
+          p_team: string
+          p_type: string
+        }
+        Returns: string
+      }
       min_signup_age: { Args: Record<PropertyKey, never>; Returns: number }
       my_conversations: {
         Args: Record<PropertyKey, never>
@@ -1228,11 +1279,21 @@ export type Database = {
         Returns: undefined
       }
       start_direct_conversation: { Args: { p_other: string }; Returns: string }
+      undo_last_event: { Args: { p_match: string }; Returns: string }
+      void_event: { Args: { p_event: string }; Returns: undefined }
     }
     Enums: {
       actor_kind: 'person' | 'organization'
       competition_format: 'league' | 'groups' | 'knockout'
-      event_type: 'goal' | 'penalty_goal' | 'own_goal' | 'penalty_miss' | 'yellow_card' | 'red_card'
+      event_type:
+        | 'goal'
+        | 'penalty_goal'
+        | 'own_goal'
+        | 'penalty_miss'
+        | 'yellow_card'
+        | 'red_card'
+        | 'second_yellow'
+        | 'motm'
       match_kind: 'competition' | 'friendly' | 'pickup'
       match_status: 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled'
       membership_role: 'player' | 'coach' | 'staff'
@@ -1244,6 +1305,7 @@ export type Database = {
       post_kind: 'post' | 'activity'
       staff_role: 'organizer' | 'scorekeeper'
       team_kind: 'club' | 'college' | 'community' | 'pickup'
+      trust_level: 'pending' | 'confirmed' | 'verified' | 'disputed' | 'void'
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1356,7 +1418,16 @@ export const Constants = {
     Enums: {
       actor_kind: ['person', 'organization'],
       competition_format: ['league', 'groups', 'knockout'],
-      event_type: ['goal', 'penalty_goal', 'own_goal', 'penalty_miss', 'yellow_card', 'red_card'],
+      event_type: [
+        'goal',
+        'penalty_goal',
+        'own_goal',
+        'penalty_miss',
+        'yellow_card',
+        'red_card',
+        'second_yellow',
+        'motm',
+      ],
       match_kind: ['competition', 'friendly', 'pickup'],
       match_status: ['scheduled', 'live', 'finished', 'postponed', 'cancelled'],
       membership_role: ['player', 'coach', 'staff'],
@@ -1368,6 +1439,7 @@ export const Constants = {
       post_kind: ['post', 'activity'],
       staff_role: ['organizer', 'scorekeeper'],
       team_kind: ['club', 'college', 'community', 'pickup'],
+      trust_level: ['pending', 'confirmed', 'verified', 'disputed', 'void'],
     },
   },
 } as const

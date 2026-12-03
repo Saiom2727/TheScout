@@ -23,6 +23,7 @@ export const getMatchEvents = cache(async (matchId: string) => {
     .from('match_events')
     .select(EVENT_SELECT)
     .eq('match_id', matchId)
+    .is('voided_at', null)
     .order('minute', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: true })
   return (data ?? []) as unknown as EventRow[]

@@ -77,8 +77,21 @@ test('host a tournament: teams → players → fixtures → live scoring → tab
   await expect(fan.getByLabel('Score 1 to 0')).toBeVisible({ timeout: 10_000 }) // Realtime, no reload
   await fan.context().close()
 
+  // Tap-Pad: away goal (unknown scorer, no assist) then undo it.
+  await page.getByRole('link', { name: 'Open Tap-Pad' }).click()
+  await page.getByRole('button', { name: new RegExp(`^Goal for ${away}`) }).click()
+  await page.getByRole('button', { name: 'Unknown' }).click()
+  await page.getByRole('button', { name: 'No assist' }).click()
+  await expect(page.getByLabel('Score 1 to 1')).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByLabel('Score 1 to 0')).toBeVisible()
+  await expectAccessible(page)
+  await page.goto(matchUrl)
+
   await page.getByRole('button', { name: 'Full time' }).click()
   await expect(page.getByText('Full time', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Lock result (Verified)' }).click()
+  await expect(page.getByText('Verified', { exact: true }).first()).toBeVisible()
 
   await page.goto(`${base}/table`)
   const row = page.getByRole('row').filter({ hasText: home })

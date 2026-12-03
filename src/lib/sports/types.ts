@@ -2,6 +2,7 @@ import type { Database } from '@/lib/supabase/database.types'
 
 type Enums = Database['v2']['Enums']
 export type MatchStatus = Enums['match_status']
+export type TrustLevel = Enums['trust_level']
 export type EventType = Enums['event_type']
 export type CompetitionFormat = Enums['competition_format']
 export type Position = Enums['position']
@@ -29,6 +30,8 @@ export type MatchRow = {
   away_score: number
   home_pens: number | null
   away_pens: number | null
+  trust: TrustLevel
+  locked_at: string | null
   home: TeamLite
   away: TeamLite
   edition?: { slug: string; season_label: string; competition: { name: string } } | null
@@ -58,6 +61,8 @@ export const EVENT_LABELS: Record<EventType, string> = {
   penalty_miss: 'Missed penalty',
   yellow_card: 'Yellow card',
   red_card: 'Red card',
+  second_yellow: 'Second yellow',
+  motm: 'Player of the match',
 }
 
 export const POSITIONS: Position[] = ['GK', 'DEF', 'MID', 'FWD']

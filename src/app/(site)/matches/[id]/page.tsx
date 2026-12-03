@@ -7,7 +7,7 @@ import { matchWinner } from '@/lib/sports/standings'
 import { EVENT_LABELS, type EventRow, type MatchRow } from '@/lib/sports/types'
 import { deleteMatchEvent } from '@/features/matches/actions'
 import { LiveRefresher, ScorekeeperPanel } from '@/features/matches/components'
-import { StatusChip } from '@/features/matches/match-card'
+import { StatusChip, TrustBadge } from '@/features/matches/match-card'
 import { getActivePlayers, getMatch, getMatchEvents, getMatchPermission } from '@/features/matches/queries'
 import { ActionButton, LocalTime } from '@/ui/client'
 import { cx } from '@/ui/cx'
@@ -101,6 +101,11 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
                 ) : match.status === 'finished' ? (
                   <span className="rounded-full bg-volt px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink">
                     Full time
+                  </span>
+                ) : null}
+                {match.status === 'finished' ? (
+                  <span className="ml-2">
+                    <TrustBadge trust={match.trust} />
                   </span>
                 ) : (
                   <StatusChip status={match.status} />

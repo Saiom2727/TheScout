@@ -73,12 +73,13 @@ Sizes assume two people, part-time. **Track A** (match engine) and **Track B** (
 - **Done when:** a real tournament has been scored end to end on phones.
 
 ### Phase 1 · Track A: match engine v2 · ~2 weeks
-- [ ] `matches.trust` (pending / confirmed / verified / disputed / void) separate from status (F3). Tournament full-time → organiser **Lock** (auto-lock after 15 min grace) → verified.
-- [ ] Events: void instead of delete (I4); `client_event_id` unique (F9); `parent_event_id` for assists (F8); `second_yellow`, MOTM.
-- [ ] Score = f(events) only (I3): the manual ± becomes an "unattributed goal" event; `attribute_goal()` later (F4).
-- [ ] Tap-Pad screen `/matches/[id]/score`: full-screen, big buttons, undo, retry chip (W8), wake lock.
+- [x] `matches.trust` (pending / confirmed / verified / disputed / void) separate from status (F3). Tournament full-time → organiser **Lock** (auto-lock after 15 min grace) → verified.
+- [x] Events: void instead of delete (I4); `client_event_id` unique (F9); `parent_event_id` for assists (F8); `second_yellow`, MOTM.
+- [x] Score = f(events) only (I3): the manual ± becomes an "unattributed goal" event; `attribute_goal()` later (F4).
+- [x] Tap-Pad screen `/matches/[id]/score`: full-screen, big buttons, undo, retry chip (W8), wake lock.
 - [ ] Knockout: bracket builder + auto-advance + shoot-out required on a level score (F6).
-- [ ] Trust badge component on every score and stat.
+- [x] Trust badge component on every score and stat.
+- _Built 3 Dec, with deviations:_ auto-lock after 15 min is not built (manual Lock only); assists stay a column on the goal row instead of a `parent_event_id` child event (equivalent: voiding the goal voids the assist); the minute is typed by hand (no live clock); MOTM and second yellow added. **Knockout bracket still to do.**
 - **Done when:** the spec's E2E #4/#5 equivalents pass; double-tap creates one goal; a second browser sees updates within 2 s.
 
 ### Phase 1 · Track B: share cards + installable app · ~2 weeks

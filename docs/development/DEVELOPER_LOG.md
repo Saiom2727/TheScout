@@ -524,3 +524,45 @@ Chronological record of development work on The Scout. **Newest entries at the b
 - Paste `apply-0006-min-age.sql` in the SQL Editor.
 - Set Auth URLs; deploy to Vercel with `NEXT_PUBLIC_FEATURE_SOCIAL=false`.
 - Run one real tournament.
+
+---
+
+## 2026-12-03: Phase 1A (match engine v2 + Tap-Pad)
+
+**Phase:** FINAL_PLAN Phase 1, Track A · **Branch:** `v2` · **Author:** Claude (AI assistant)
+
+**Done**
+- **Migration 0007:**
+  - trust level and organiser lock/unlock (audited);
+  - score derived from events only;
+  - undo/remove = void, never delete;
+  - idempotent taps (`client_event_id`);
+  - strict event order (`seq`);
+  - MOTM and second yellow;
+  - knockout shoot-out rule;
+  - events RPC-only;
+  - backfill keeps old manual scores.
+- **App:**
+  - the scorekeeper panel uses the RPCs, with an Undo button, Lock/Unlock and an "Open Tap-Pad" link;
+  - trust badge on finished results;
+  - voided events excluded from all stats;
+  - **Tap-Pad** at `/matches/[id]/score`: full-screen, player sheet, assist step, retry chip, wake lock, undo.
+
+**Bugs found by tests**
+- "Undo last" picked by timestamp, and timestamps can tie: added the `seq` column.
+- An audit-count expectation in a test was wrong (fixed).
+
+**Tests**
+- pgTAP: 96/96.
+- Vitest: 61/61.
+- Playwright: 25 passed, 2 skipped. The tournament journey now covers the Tap-Pad goal + undo, lock → Verified, and axe on the Tap-Pad.
+- lint, typecheck and build clean.
+
+**Not done yet (Phase 1A):**
+- knockout bracket builder and auto-advance;
+- auto-lock after the grace period;
+- live match clock.
+
+**Not done yet (Track B):** share cards, PWA, OTP, OG.
+
+**User action:** paste `apply-0007-match-engine.sql` into the SQL Editor (once).
