@@ -484,3 +484,17 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Not done / next:** see KNOWN_ISSUES KI-111…KI-118.
 
 **Commit:** "feat(v2): prototype-parity build" (this entry).
+
+---
+
+## 2026-12-03: Plan review and final build plan
+
+**Phase:** planning · **Branch:** `v2` · **Author:** Claude (AI assistant) with the user
+
+- **Reviewed** the two blueprint PDFs. `The-Scout-Build-Blueprint.pdf` (v1.0) becomes the spec of record.
+- **Wrote** `docs/v2/FINAL_PLAN.md`:
+  - mapping of the spec to the existing code (keep equivalents);
+  - decisions FP-1…FP-5 (India launch 18+, `social` flag, pilot on the shared project, custom SMTP, scorekeeper speed);
+  - phases 0–3, then P1, then Stage 2.
+- **Marked** IMPLEMENTATION_ROADMAP as superseded for scheduling.
+- **No code or database changes. No tests run** (docs only).

@@ -1,3 +1,5 @@
+> **Superseded for scheduling (3 Dec 2026):** the build order now lives in [FINAL_PLAN.md](FINAL_PLAN.md), based on `The-Scout-Build-Blueprint.pdf` (v1.0). This file remains the architecture-era roadmap.
+
 # The Scout V2: Implementation Roadmap (clean rebuild)
 
 **Status:** Revision 2, **awaiting approval**. No V2 code has been written. **Date:** 27 Nov 2026
