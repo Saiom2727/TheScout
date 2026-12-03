@@ -149,6 +149,13 @@ export async function addEntry(_: State, formData: FormData): Promise<State> {
   if (!parsed.success) return invalid(parsed.error)
   const d = parsed.data
   const supabase = await createClient()
+  const { data: ed } = await supabase
+    .from('competition_editions')
+    .select('format')
+    .eq('id', d.edition_id)
+    .single()
+  if (ed?.format === 'groups' && !d.group_label)
+    return fail('Pick a group for this team.', { group_label: ['Enter a group, e.g. A.'] })
 
   let teamId = d.team_id
   if (!teamId) {
@@ -169,6 +176,23 @@ export async function addEntry(_: State, formData: FormData): Promise<State> {
   }
   revalidatePath('/', 'layout')
   return ok(undefined, 'Team entered.')
+}
+
+/** Move an entered team to another group (organisers; RLS checks). */
+export async function setEntryGroup(editionId: string, teamId: string, label: string): Promise<ActionResult> {
+  const parsed = groupLabel.safeParse(label)
+  if (!parsed.success || !parsed.data) return fail('Use a short label like A or B.')
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('entries')
+    .update({ group_label: parsed.data })
+    .eq('edition_id', editionId)
+    .eq('team_id', teamId)
+    .select('team_id')
+  if (error) return fail(dbErrorMessage(error))
+  if (!data?.length) return fail('Only organisers can change groups.')
+  revalidatePath('/', 'layout')
+  return ok(undefined)
 }
 
 export async function removeEntry(editionId: string, teamId: string): Promise<ActionResult> {

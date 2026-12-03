@@ -615,3 +615,11 @@ Chronological record of development work on The Scout. **Newest entries at the b
 - New flag `NEXT_PUBLIC_FEATURE_CODE_LOGIN` (default off): hides "Email me a code" and makes `/log-in/code` 404. It is on in Playwright (the local stack has the template).
 - Friends sign up and log in with email and password. "Confirm email" stays off on the shared project, so no email is sent.
 - **Tests:** checks clean; auth + phase1 e2e 13 passed. One run showed the knockout test failing once and passing on retry (flaky; see KI-122).
+
+## 2026-12-04 · Fix: team entered into a group competition without a group
+
+- **Report (user):** TEST FC showed in an unnamed table above Group A. The shared DB showed its `group_label` was null: the Group field was optional and had been left blank.
+- **Fix:**
+  - In group-stage competitions, Group is now required (in the form and checked on the server).
+  - New `setEntryGroup` action plus an inline Group editor on Manage → Teams. Blank groups are outlined red. No DB change: organisers already had update rights on `group_label`.
+- **Tests:** new e2e test `groups: a team needs a group…`. Full Playwright run and checks: see the commit.

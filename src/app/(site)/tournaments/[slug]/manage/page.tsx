@@ -10,6 +10,7 @@ import {
   FixtureForm,
   GenerateFixturesForm,
   StaffForm,
+  EntryGroupEditor,
 } from '@/features/competitions/components'
 import {
   getEditionBySlug,
@@ -81,8 +82,18 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{team.name}</p>
-                    {group_label && <p className="text-xs text-ink/65">Group {group_label}</p>}
+                    {e.format !== 'groups' && group_label && (
+                      <p className="text-xs text-ink/65">Group {group_label}</p>
+                    )}
                   </div>
+                  {e.format === 'groups' && (
+                    <EntryGroupEditor
+                      editionId={e.id}
+                      teamId={team.id}
+                      teamName={team.name}
+                      current={group_label}
+                    />
+                  )}
                   <Link
                     href={`/teams/${team.slug}/manage`}
                     className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"

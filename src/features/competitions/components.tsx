@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import type { TeamLite } from '@/lib/sports/types'
 import { ActionButton } from '@/ui/client'
 import { buttonClasses } from '@/ui/button'
@@ -21,6 +21,7 @@ import {
   createCompetition,
   deleteEdition,
   generateFixtures,
+  setEntryGroup,
   setStaff,
   updateEdition,
 } from './actions'
@@ -175,6 +176,7 @@ export function EntryForm({
         <Field
           label="Group"
           name="group_label"
+          required
           maxLength={4}
           placeholder="A"
           className="uppercase"
@@ -426,5 +428,66 @@ export function DeleteEditionButton({ editionId, name }: { editionId: string; na
     >
       Delete competition
     </ActionButton>
+  )
+}
+
+/** Inline group editor in the Manage team list (group-stage competitions). */
+export function EntryGroupEditor({
+  editionId,
+  teamId,
+  teamName,
+  current,
+}: {
+  editionId: string
+  teamId: string
+  teamName: string
+  current: string | null
+}) {
+  const [value, setValue] = useState(current ?? '')
+  const [error, setError] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+  const dirty = value.trim().toUpperCase() !== (current ?? '')
+  return (
+    <form
+      className="flex items-center gap-1.5"
+      onSubmit={(ev) => {
+        ev.preventDefault()
+        start(async () => {
+          const r = await setEntryGroup(editionId, teamId, value)
+          setError(r.ok ? null : r.error)
+        })
+      }}
+    >
+      <label className="text-xs font-semibold text-ink/65" htmlFor={`grp-${teamId}`}>
+        Group
+      </label>
+      <input
+        id={`grp-${teamId}`}
+        aria-label={`Group for ${teamName}`}
+        value={value}
+        onChange={(ev) => setValue(ev.target.value)}
+        maxLength={4}
+        placeholder="—"
+        className={cx(
+          'w-12 rounded-lg bg-paper px-2 py-1 text-center text-sm font-bold uppercase ring-1',
+          current ? 'ring-ink/10' : 'ring-live',
+        )}
+      />
+      {dirty && (
+        <button
+          type="submit"
+          disabled={pending}
+          aria-label={`Save group for ${teamName}`}
+          className="rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white"
+        >
+          {pending ? '…' : 'Save'}
+        </button>
+      )}
+      {error && (
+        <span role="alert" className="text-xs text-live">
+          {error}
+        </span>
+      )}
+    </form>
   )
 }
