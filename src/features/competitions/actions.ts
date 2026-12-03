@@ -327,3 +327,24 @@ export async function removeStaff(editionId: string, profileId: string): Promise
   revalidatePath('/', 'layout')
   return ok(undefined)
 }
+
+/** Knockout: draw the bracket (random order, or entry order) and create the first matches. */
+export async function drawBracket(editionId: string, random: boolean): Promise<ActionResult> {
+  const supabase = await createClient()
+  const { data: entries } = await supabase
+    .from('entries')
+    .select('team_id, created_at')
+    .eq('edition_id', editionId)
+    .order('created_at')
+  const ids = (entries ?? []).map((e) => e.team_id)
+  if (random) {
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[ids[i], ids[j]] = [ids[j]!, ids[i]!]
+    }
+  }
+  const { error } = await supabase.rpc('generate_bracket', { p_edition: editionId, p_teams: ids })
+  if (error) return fail(dbErrorMessage(error))
+  revalidatePath('/', 'layout')
+  return ok(undefined, 'Bracket drawn.')
+}

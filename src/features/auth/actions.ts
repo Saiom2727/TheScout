@@ -9,7 +9,14 @@ import { safeNextPath } from '@/lib/redirect'
 import { fail, ok, type ActionResult } from '@/lib/result'
 import { createClient } from '@/lib/supabase/server'
 import { authErrorMessage, GENERIC_AUTH_ERROR } from './errors'
-import { forgotPasswordSchema, formFields, logInSchema, resetPasswordSchema, signUpSchema } from './schemas'
+import {
+  emailSchema,
+  forgotPasswordSchema,
+  formFields,
+  logInSchema,
+  resetPasswordSchema,
+  signUpSchema,
+} from './schemas'
 
 type State = ActionResult | null
 
@@ -110,4 +117,59 @@ export async function updatePassword(_: State, formData: FormData): Promise<Stat
 
   revalidatePath('/', 'layout')
   redirect('/account?password=updated')
+}
+
+const codeEmailSchema = z.object({ email: emailSchema, next: z.string().optional() })
+
+/** Step 1 of code sign-in: email a 6-digit code (creates the account if new). */
+export async function sendLoginCode(
+  _: ActionResult<{ email: string }> | null,
+  formData: FormData,
+): Promise<ActionResult<{ email: string }> | null> {
+  const parsed = codeEmailSchema.safeParse(formFields(formData))
+  if (!parsed.success) return invalid(parsed.error)
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithOtp({
+    email: parsed.data.email,
+    options: { shouldCreateUser: true },
+  })
+  if (error) {
+    const known = authErrorMessage(error.code)
+    if (!known) reportError(error, { where: 'auth.sendLoginCode', code: error.code ?? 'none' })
+    return fail(known ?? GENERIC_AUTH_ERROR)
+  }
+  return ok({ email: parsed.data.email }, 'Code sent. Check your email.')
+}
+
+const verifyCodeSchema = z.object({
+  email: emailSchema,
+  token: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit code.'),
+  next: z.string().optional(),
+})
+
+/** Step 2: verify the code; the session is created in this browser (or installed app). */
+export async function verifyLoginCode(_: State, formData: FormData): Promise<State> {
+  const parsed = verifyCodeSchema.safeParse(formFields(formData))
+  if (!parsed.success) return invalid(parsed.error)
+  const supabase = await createClient()
+  const { error } = await supabase.auth.verifyOtp({
+    email: parsed.data.email,
+    token: parsed.data.token,
+    type: 'email',
+  })
+  if (error) {
+    return fail(
+      error.code === 'otp_expired'
+        ? 'That code has expired. Send a new one.'
+        : 'That code isn’t right. Check it and try again.',
+      {
+        token: ['Wrong or expired code.'],
+      },
+    )
+  }
+  revalidatePath('/', 'layout')
+  redirect(safeNextPath(parsed.data.next, '/'))
 }

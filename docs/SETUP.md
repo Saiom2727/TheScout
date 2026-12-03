@@ -4,24 +4,25 @@ For someone starting from a computer with nothing installed. It takes about 15 m
 
 There are two ways to run it:
 
-| | **A. Quick (shared database)** | **B. Full (your own local database)** |
-|---|---|---|
-| Good for | Trying the app, building UI | Changing the database, running all tests |
-| Needs | Git, Node.js | Git, Node.js, **Docker** (~5 GB disk) |
-| Data | Shared with everyone on the demo | Private to your machine |
+|          | **A. Quick (shared database)**   | **B. Full (your own local database)**    |
+| -------- | -------------------------------- | ---------------------------------------- |
+| Good for | Trying the app, building UI      | Changing the database, running all tests |
+| Needs    | Git, Node.js                     | Git, Node.js, **Docker** (~5 GB disk)    |
+| Data     | Shared with everyone on the demo | Private to your machine                  |
 
 ---
 
 ## 1. Install the tools (once)
 
-| Tool | Windows | macOS | Linux (Ubuntu) |
-|---|---|---|---|
-| **Git** | https://git-scm.com/download/win | `xcode-select --install` | `sudo apt install git` |
-| **Node.js 20 LTS or newer** | https://nodejs.org (LTS installer) | https://nodejs.org or `brew install node@20` | `curl -fsSL https://deb.nodesource.com/setup_20.x \| sudo -E bash - && sudo apt install -y nodejs` |
-| **Docker** (option B only) | Docker Desktop: https://docs.docker.com/desktop/ | Docker Desktop | `sudo apt install docker.io` and add yourself to the `docker` group |
-| **VS Code** (recommended) | https://code.visualstudio.com | same | same |
+| Tool                        | Windows                                          | macOS                                        | Linux (Ubuntu)                                                                                     |
+| --------------------------- | ------------------------------------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Git**                     | https://git-scm.com/download/win                 | `xcode-select --install`                     | `sudo apt install git`                                                                             |
+| **Node.js 20 LTS or newer** | https://nodejs.org (LTS installer)               | https://nodejs.org or `brew install node@20` | `curl -fsSL https://deb.nodesource.com/setup_20.x \| sudo -E bash - && sudo apt install -y nodejs` |
+| **Docker** (option B only)  | Docker Desktop: https://docs.docker.com/desktop/ | Docker Desktop                               | `sudo apt install docker.io` and add yourself to the `docker` group                                |
+| **VS Code** (recommended)   | https://code.visualstudio.com                    | same                                         | same                                                                                               |
 
 Check the installs (open a **new** terminal first):
+
 ```bash
 git --version
 node --version     # must be v20.9 or higher
@@ -86,14 +87,14 @@ No Chrome? Run `npx playwright install chromium` once, then run the e2e tests wi
 
 ## 5. Common problems
 
-| Problem | Fix |
-|---|---|
-| `Invalid environment configuration` on start | `.env.local` is missing or has a typo. Compare it with `.env.example`. |
-| `/api/health` says `db: error` | The database isn't set up. Option A: the shared project needs the `v2` schema (see `docs/development/DATABASE_CHANGELOG.md`). Option B: run `npm run db:start`. |
-| `npm run db:start` fails | Docker isn't running, or you're low on disk space (it needs ~5 GB). |
-| Port 3000 in use | `npm run dev -- -p 3001` |
-| `node: bad option` or syntax errors | Node is too old. Install Node 20 LTS. |
-| `git push` hangs or is denied | Set up an SSH key for GitHub (https://docs.github.com/authentication), or use the https URL. |
+| Problem                                      | Fix                                                                                                                                                             |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Invalid environment configuration` on start | `.env.local` is missing or has a typo. Compare it with `.env.example`.                                                                                          |
+| `/api/health` says `db: error`               | The database isn't set up. Option A: the shared project needs the `v2` schema (see `docs/development/DATABASE_CHANGELOG.md`). Option B: run `npm run db:start`. |
+| `npm run db:start` fails                     | Docker isn't running, or you're low on disk space (it needs ~5 GB).                                                                                             |
+| Port 3000 in use                             | `npm run dev -- -p 3001`                                                                                                                                        |
+| `node: bad option` or syntax errors          | Node is too old. Install Node 20 LTS.                                                                                                                           |
+| `git push` hangs or is denied                | Set up an SSH key for GitHub (https://docs.github.com/authentication), or use the https URL.                                                                    |
 
 ## 6. Before you change things
 

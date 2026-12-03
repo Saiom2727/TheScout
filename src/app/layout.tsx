@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Barlow_Condensed, Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
+import { PwaSupport } from '@/features/shell/pwa'
+import { env } from '@/lib/env'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] })
@@ -13,8 +15,11 @@ const barlow = Barlow_Condensed({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
   title: { default: 'The Scout', template: '%s · The Scout' },
   description: 'Football’s social network: teams, matches, verified stats and the people who play.',
+  appleWebApp: { capable: true, title: 'The Scout', statusBarStyle: 'black-translucent' },
+  icons: { apple: '/icons/180' },
 }
 
 export const viewport: Viewport = {
@@ -27,7 +32,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${barlow.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <PwaSupport />
+      </body>
     </html>
   )
 }

@@ -84,9 +84,14 @@ export default async function PersonPage({ params }: { params: Promise<{ handle:
           </div>
           <div className="flex flex-wrap gap-2">
             {isMe ? (
-              <ButtonLink href="/settings/profile" variant="outlineLight" size="sm">
-                <Pencil className="size-4" aria-hidden /> Edit profile
-              </ButtonLink>
+              <>
+                <ButtonLink href={`/share/player/${actor.handle}`} variant="volt" size="sm">
+                  Share card
+                </ButtonLink>
+                <ButtonLink href="/settings/profile" variant="outlineLight" size="sm">
+                  <Pencil className="size-4" aria-hidden /> Edit profile
+                </ButtonLink>
+              </>
             ) : (
               flags.social && (
                 <>

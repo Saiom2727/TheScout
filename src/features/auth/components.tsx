@@ -50,6 +50,9 @@ export function LogInForm({ next }: { next?: string }) {
         errors={errors?.password}
       />
       <div className="-mt-2 text-right">
+        <Link href="/log-in/code" className="mr-4 text-sm font-semibold text-ink/65 hover:text-ink">
+          Email me a code
+        </Link>
         <Link href="/forgot-password" className="text-sm font-semibold text-ink/65 hover:text-ink">
           Forgot password?
         </Link>

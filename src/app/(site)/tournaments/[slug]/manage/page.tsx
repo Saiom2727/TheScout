@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ArrowRight } from 'lucide-react'
 import { requireMe } from '@/lib/auth/viewer'
-import { removeEntry, removeStaff } from '@/features/competitions/actions'
+import { drawBracket, removeEntry, removeStaff } from '@/features/competitions/actions'
 import {
   DeleteEditionButton,
   EditionSettingsForm,
@@ -132,6 +132,29 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
           )}
         </div>
         <div className="flex flex-col gap-4">
+          {matches.length === 0 && entries.length >= 2 && e.format === 'knockout' && (
+            <div className="flex flex-col gap-3 rounded-3xl bg-ink p-5 text-white">
+              <h3 className="font-display text-xl font-extrabold uppercase text-volt">Draw the bracket</h3>
+              <p className="text-sm text-white/75">
+                Creates the first-round matches. Byes go to the first seeds; later rounds appear automatically
+                as results come in.
+              </p>
+              <ActionButton
+                action={drawBracket.bind(null, e.id, true)}
+                confirm="Draw the bracket now? Teams are placed in random order."
+                className="rounded-full bg-volt px-5 py-3 font-display font-bold uppercase text-ink"
+              >
+                Draw bracket (random)
+              </ActionButton>
+              <ActionButton
+                action={drawBracket.bind(null, e.id, false)}
+                confirm="Draw the bracket in the order teams were entered?"
+                className="rounded-full bg-white/10 px-5 py-2 text-sm font-semibold"
+              >
+                Use entry order as seeding
+              </ActionButton>
+            </div>
+          )}
           {matches.length === 0 && entries.length >= 2 && e.format !== 'knockout' && (
             <GenerateFixturesForm editionId={e.id} timezone={e.timezone} />
           )}

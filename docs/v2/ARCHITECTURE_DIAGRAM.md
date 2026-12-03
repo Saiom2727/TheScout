@@ -42,6 +42,7 @@ flowchart LR
 ```
 
 **Rules**
+
 - The browser never writes to tables. All writes go through server actions, then the database enforces permissions with RLS and RPCs.
 - The browser only reads directly for Realtime subscriptions.
 

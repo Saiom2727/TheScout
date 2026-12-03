@@ -62,7 +62,10 @@ export function TapPad({
 
   const send = (tap: Tap) =>
     start(async () => {
-      const r = await logTap({ ...tap, match_id: match.id }).catch(() => ({ ok: false as const, error: 'No connection' }))
+      const r = await logTap({ ...tap, match_id: match.id }).catch(() => ({
+        ok: false as const,
+        error: 'No connection',
+      }))
       if (r.ok) {
         setFailed((f) => f.filter((t) => t.client_event_id !== tap.client_event_id))
         setMessage(`${tap.label} ✓`)

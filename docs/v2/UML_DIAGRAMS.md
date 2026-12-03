@@ -1,6 +1,7 @@
 # The Scout V2: UML Diagrams
 
 These diagrams show what is built on branch `v2`.
+
 - **View them:** in VS Code press `Ctrl+Shift+V` (the "Markdown Preview Mermaid Support" extension may be needed), or open the file on GitHub.
 - **See also:** the system and data-flow diagrams in [ARCHITECTURE_DIAGRAM.md](ARCHITECTURE_DIAGRAM.md).
 
@@ -168,6 +169,7 @@ classDiagram
 ```
 
 **How to read it**
+
 - **`+name()` entries are database RPCs.** They run inside Postgres with permission checks. They are not methods in app code.
 - **Every class is a table in the `v2` schema.**
 - **Actor** is the shared "@handle": people and organisations both have one, so follows and posts work the same way for either.
@@ -214,6 +216,7 @@ flowchart TB
 ## 4. State machines
 
 ### Match status
+
 ```mermaid
 stateDiagram-v2
   [*] --> scheduled
@@ -231,6 +234,7 @@ stateDiagram-v2
 ```
 
 ### Roster spot (TeamMembership)
+
 ```mermaid
 stateDiagram-v2
   [*] --> active_unlinked : admin adds spot (no account)
@@ -253,6 +257,7 @@ stateDiagram-v2
 ## 5. Sequence diagrams
 
 ### Sign-up and onboarding
+
 ```mermaid
 sequenceDiagram
   actor U as User
@@ -274,6 +279,7 @@ sequenceDiagram
 ```
 
 ### Claiming a roster spot
+
 ```mermaid
 sequenceDiagram
   actor P as Player
@@ -291,6 +297,7 @@ sequenceDiagram
 ```
 
 ### Direct message (with the under-18 rule)
+
 ```mermaid
 sequenceDiagram
   actor A as Sender

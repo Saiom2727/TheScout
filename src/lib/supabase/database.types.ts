@@ -40,8 +40,43 @@ export type Database = {
         }
         Relationships: []
       }
+      bracket_seeds: {
+        Row: {
+          edition_id: string
+          seed: number
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          edition_id: string
+          seed: number
+          team_id: string
+        }
+        Update: {
+          edition_id?: string
+          seed?: number
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'bracket_seeds_edition_id_fkey'
+            columns: ['edition_id']
+            isOneToOne: false
+            referencedRelation: 'competition_editions'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'bracket_seeds_team_id_fkey'
+            columns: ['team_id']
+            isOneToOne: false
+            referencedRelation: 'teams'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       competition_editions: {
         Row: {
+          bracket_size: number | null
           competition_id: string
           created_at: string
           description: string | null
@@ -62,6 +97,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bracket_size?: number | null
           competition_id: string
           created_at?: string
           description?: string | null
@@ -81,6 +117,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bracket_size?: number | null
           competition_id?: string
           created_at?: string
           description?: string | null
@@ -426,6 +463,8 @@ export type Database = {
           away_pens: number | null
           away_score: number
           away_team_id: string
+          bracket_round: number | null
+          bracket_slot: number | null
           created_at: string
           created_by: string | null
           edition_id: string | null
@@ -450,6 +489,8 @@ export type Database = {
           away_pens?: number | null
           away_score?: number
           away_team_id: string
+          bracket_round?: number | null
+          bracket_slot?: number | null
           created_at?: string
           created_by?: string | null
           edition_id?: string | null
@@ -473,6 +514,8 @@ export type Database = {
           away_pens?: number | null
           away_score?: number
           away_team_id?: string
+          bracket_round?: number | null
+          bracket_slot?: number | null
           created_at?: string
           created_by?: string | null
           edition_id?: string | null
@@ -1063,6 +1106,8 @@ export type Database = {
           away_pens: number | null
           away_score: number
           away_team_id: string
+          bracket_round: number | null
+          bracket_slot: number | null
           created_at: string
           created_by: string | null
           edition_id: string | null
@@ -1130,6 +1175,7 @@ export type Database = {
           p_timezone?: string
         }
         Returns: {
+          bracket_size: number | null
           competition_id: string
           created_at: string
           description: string | null
@@ -1238,6 +1284,7 @@ export type Database = {
           posted_by: string
         }[]
       }
+      generate_bracket: { Args: { p_edition: string; p_teams: string[] }; Returns: number }
       health: { Args: Record<PropertyKey, never>; Returns: Json }
       leave_team: { Args: { p_membership: string }; Returns: undefined }
       lock_match: { Args: { p_lock: boolean; p_match: string }; Returns: undefined }

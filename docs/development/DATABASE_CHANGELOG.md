@@ -29,6 +29,19 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261203140000_knockout_bracket.sql`
+
+- **Date written:** 2026-12-03 · **Author:** Claude (AI assistant) · **Phase:** 1A
+- **Summary:** knockout bracket draw and automatic advancement.
+- **Objects:**
+  - **Columns:** `competition_editions.bracket_size`; `matches.bracket_round`, `matches.bracket_slot` (unique per edition).
+  - **Table:** `v2.bracket_seeds` (edition, seed, team), RLS: public read, writes only through the RPC.
+  - **Functions:** `private.bracket_round_label`, `private.bracket_winner` (score, then shoot-out), `private.advance_bracket` (creates a tie only when both teams are known; byes for top seeds); `v2.generate_bracket(p_edition, p_teams uuid[])` (organiser only, knockout only, refuses if fixtures exist).
+  - **Trigger:** `matches_bracket_advance` after update of status/pens.
+- **Destructive?** No. Additive only.
+- **Applied:** v2-local ✓ (pgTAP 107/107, incl. `03_bracket` 11 tests) · **v2-demo ☐** (paste `apply-0008-bracket.sql` once, after 0007) · final ☐
+- **Rollback:** drop the trigger, functions, `bracket_seeds` and the three columns.
+
 ### `20261203130000_match_engine_v2.sql`
 
 - **Date:** 2026-12-03 · **Author:** Claude (AI assistant)

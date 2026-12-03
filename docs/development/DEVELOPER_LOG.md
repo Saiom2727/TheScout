@@ -458,6 +458,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Decisions:** D-01, D-02, D-11, D-16 taken as recommended. Minimum age 13; under-18s only get new DMs from people they follow.
 
 **Implemented**
+
 - **Database** (4 migrations, local only):
   - actors/handles, profiles (+ private DOB), multi-role, organisations with role→permission admins, follows;
   - teams owned by orgs, roster spots with history and claims;
@@ -476,6 +477,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
   - prototype's round-robin bug (unbalanced home games, odd team counts).
 
 **Tests (run 27 Nov)**
+
 - pgTAP: 89/89.
 - Vitest: 61/61.
 - Playwright: 26/27. The live-DM test failed, then I wrote a fix (`setAuth` before subscribing). It's **untested**, and the test is marked `fixme`.
@@ -506,6 +508,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Phase:** FINAL_PLAN Phase 0 · **Branch:** `v2` · **Author:** Claude (AI assistant)
 
 **Done**
+
 - Confirmed migrations 0002–0005 are on the shared project: anon REST read of `v2.teams` returns a row.
 - **Migration 0006:** configurable minimum sign-up age, default 18 (FP-1). The onboarding form reads it.
 - **Feature flag** `NEXT_PUBLIC_FEATURE_SOCIAL` (default off, `src/lib/flags.ts`). Off hides:
@@ -514,6 +517,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
   - post pages, Follow/Message buttons, posts sections on profiles and orgs.
 
 **Tests**
+
 - pgTAP: all pass. Updated for 18+, with explicit overrides to 13 to keep the minor-DM rule tested.
 - Vitest: 61/61.
 - Playwright (flag on): 25 passed, 2 skipped (live DM `fixme`; under-18 UI test, now covered by pgTAP).
@@ -521,6 +525,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 - **Not verified in a browser with the flag off.**
 
 **Remaining for Phase 0 (user)**
+
 - Paste `apply-0006-min-age.sql` in the SQL Editor.
 - Set Auth URLs; deploy to Vercel with `NEXT_PUBLIC_FEATURE_SOCIAL=false`.
 - Run one real tournament.
@@ -532,6 +537,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Phase:** FINAL_PLAN Phase 1, Track A · **Branch:** `v2` · **Author:** Claude (AI assistant)
 
 **Done**
+
 - **Migration 0007:**
   - trust level and organiser lock/unlock (audited);
   - score derived from events only;
@@ -549,16 +555,19 @@ Chronological record of development work on The Scout. **Newest entries at the b
   - **Tap-Pad** at `/matches/[id]/score`: full-screen, player sheet, assist step, retry chip, wake lock, undo.
 
 **Bugs found by tests**
+
 - "Undo last" picked by timestamp, and timestamps can tie: added the `seq` column.
 - An audit-count expectation in a test was wrong (fixed).
 
 **Tests**
+
 - pgTAP: 96/96.
 - Vitest: 61/61.
 - Playwright: 25 passed, 2 skipped. The tournament journey now covers the Tap-Pad goal + undo, lock → Verified, and axe on the Tap-Pad.
 - lint, typecheck and build clean.
 
 **Not done yet (Phase 1A):**
+
 - knockout bracket builder and auto-advance;
 - auto-lock after the grace period;
 - live match clock.
@@ -566,3 +575,30 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Not done yet (Track B):** share cards, PWA, OTP, OG.
 
 **User action:** paste `apply-0007-match-engine.sql` into the SQL Editor (once).
+
+## 2026-12-03 · Phase 1A (bracket) + Phase 1B (share cards, PWA, OTP, OG)
+
+**Done**
+
+- **Knockout bracket (migration 0008):** organiser draws a bracket (random or entry order) from Manage; byes for top seeds; winners (incl. shoot-outs) advance automatically; the final appears when both semis are decided. New **Bracket** tab replaces Table for knockout competitions.
+- **Share Card Studio** (`/share/match/[id]`, `/share/player/[handle]`): canvas cards in 9:16 and 4:5, three templates, optional own photo (stays in the browser), QR + watermark + trust badge, Download PNG / Web Share. Links from finished matches and your own profile.
+- **PWA:** manifest, generated icons, static-only service worker, offline page, install prompt / iOS hint.
+- **OTP sign-in:** `/log-in/code` sends a 6-digit code and verifies it in the same browser/installed app.
+- **OG image** for match links; `metadataBase` set from `NEXT_PUBLIC_SITE_URL`.
+
+**Decisions:** bracket matches are created only when both teams are known (no placeholder rows); the service worker caches static assets only (W6), never pages or data.
+
+**Bugs found by tests**
+
+- The share page called a client-only `formatTime` from a server component (crash): replaced with `Intl.DateTimeFormat`.
+- Test bugs: the e2e test scored a match without setting it Live (score hidden while "Not started"); the region name `Final` also matched `Semi-finals` (now exact).
+
+**Tests (run 2026-12-03)**
+
+- pgTAP 107/107 (new `03_bracket`, 11 tests).
+- Playwright 28 passed, 2 skipped (existing DM skip/fixme). New `phase1.spec.ts`: OTP sign-in, knockout draw → semi → final + share card sizes and PNG download, PWA endpoints.
+- lint, typecheck, build clean.
+
+**Not done:** auto-lock, live clock, table/top-scorer card, OG for tournaments/profiles, bracket re-seat after an edited result.
+
+**User actions:** paste `apply-0006-min-age.sql`, `apply-0007-match-engine.sql`, `apply-0008-bracket.sql` (in that order, each once); edit the hosted Magic Link template to include `{{ .Token }}`; set up custom SMTP.

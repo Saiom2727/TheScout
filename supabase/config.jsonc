@@ -282,7 +282,16 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
+      // 6-digit sign-in code (OTP) instead of a link: keeps iPhone home-screen
+      // app users inside the app (blueprint W1). Mirror this on hosted projects:
+      // Authentication → Email Templates → Magic Link.
+      "template": {
+        "magic_link": {
+          "subject": "Your The Scout sign-in code",
+          "content_path": "./supabase/templates/magic_link.html"
+        }
+      },
+      // Uncomment to customize other email templates
       // "template": {
       //   "invite": {
       //     "subject": "You have been invited",
