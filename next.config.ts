@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   // Lets e2e tests build into their own folder without clobbering .next
   distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
+  // Dev only: let phones on the same Wi-Fi load the dev server (npm run dev:lan).
+  allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.16.*.*'],
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },
