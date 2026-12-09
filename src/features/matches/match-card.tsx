@@ -7,7 +7,7 @@ import { TeamBadge } from '@/ui/team-badge'
 
 export const MATCH_SELECT = `
   id, edition_id, round_label, kickoff_at, timezone, venue, status,
-  home_score, away_score, home_pens, away_pens, trust, locked_at,
+  home_score, away_score, home_pens, away_pens, trust, locked_at, bracket_round,
   home:teams!matches_home_team_id_fkey(id, slug, name, short_name, primary_color),
   away:teams!matches_away_team_id_fkey(id, slug, name, short_name, primary_color),
   edition:competition_editions(slug, season_label, competition:competitions(name))

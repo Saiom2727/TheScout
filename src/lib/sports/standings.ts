@@ -2,6 +2,7 @@ import type { EventRow, MatchStatus, TeamLite } from './types'
 
 type MatchForTable = {
   status: MatchStatus
+  bracket_round?: number | null
   kickoff_at: string | null
   home_score: number
   away_score: number
@@ -59,7 +60,8 @@ export function computeStandings(
   for (const m of finished) {
     const home = rows.get(m.home.id)
     const away = rows.get(m.away.id)
-    if (!home || !away || home.group !== away.group) continue
+    // Knockout-stage matches never count towards a table.
+    if (!home || !away || home.group !== away.group || m.bracket_round != null) continue
     const apply = (r: StandingRow, gf: number, ga: number) => {
       r.played++
       r.goalsFor += gf
@@ -113,9 +115,10 @@ export type PlayerStatRow = {
   assists: number
   yellow: number
   red: number
+  motm: number
 }
 
-/** Goals, assists and cards per roster spot. Own goals never count as goals. */
+/** Goals, assists, cards and player-of-the-match awards per roster spot. Own goals never count as goals. */
 export function computePlayerStats(events: EventRow[]): PlayerStatRow[] {
   const rows = new Map<string, PlayerStatRow>()
   const get = (p: NonNullable<EventRow['scorer']>, teamId: string) => {
@@ -131,6 +134,7 @@ export function computePlayerStats(events: EventRow[]): PlayerStatRow[] {
         assists: 0,
         yellow: 0,
         red: 0,
+        motm: 0,
       }
       rows.set(p.id, r)
     }
@@ -142,6 +146,7 @@ export function computePlayerStats(events: EventRow[]): PlayerStatRow[] {
       if (e.type === 'goal' || e.type === 'penalty_goal') r.goals++
       if (e.type === 'yellow_card') r.yellow++
       if (e.type === 'red_card') r.red++
+      if (e.type === 'motm') r.motm++
       if (e.type === 'second_yellow') {
         r.yellow++
         r.red++
@@ -231,4 +236,53 @@ function balanceHomeAway<T>(rounds: [T, T][][]): void {
       stack.push(w)
     }
   }
+}
+
+/**
+ * Seed order for a knockout stage drawn from group tables. `groups` holds
+ * each group's team ids in table order; the best `perGroup` of each
+ * qualify. Seeds 1..G are the group winners (in group order), then the
+ * runners-up, and so on. The order within each later rank is the rotation
+ * or reversal of the groups that keeps teams from the same group apart in
+ * round 1 (seed k meets seed size+1-k), so A1 v B2, B1 v A2 for two groups.
+ */
+export function knockoutSeeds(groups: string[][], perGroup: number): string[] {
+  const G = groups.length
+  const groupOf = new Map<string, number>()
+  groups.forEach((list, g) => list.forEach((id) => groupOf.set(id, g)))
+  const base = [...Array(G).keys()]
+  const orders: number[][] = []
+  for (let s = 0; s < G; s++) {
+    const rotated = base.map((_, i) => base[(i + s) % G]!)
+    orders.push(rotated, [...rotated].reverse())
+  }
+  const rank = (r: number, order: number[]) =>
+    order.map((g) => groups[g]?.[r]).filter((id): id is string => id != null)
+  const clashes = (seeds: string[]) => {
+    let size = 2
+    while (size < seeds.length) size *= 2
+    let n = 0
+    for (let k = 0; k < size / 2; k++) {
+      const a = seeds[k]
+      const b = seeds[size - 1 - k]
+      if (a != null && b != null && groupOf.get(a) === groupOf.get(b)) n++
+    }
+    return n
+  }
+  let best: string[] = []
+  let bestClashes = Infinity
+  const search = (r: number, acc: string[]) => {
+    if (bestClashes === 0) return
+    if (r === perGroup) {
+      const c = clashes(acc)
+      if (c < bestClashes) {
+        bestClashes = c
+        best = acc
+      }
+      return
+    }
+    for (const order of r === 0 ? [base] : orders) search(r + 1, [...acc, ...rank(r, order)])
+  }
+  search(0, [])
+  return best
 }

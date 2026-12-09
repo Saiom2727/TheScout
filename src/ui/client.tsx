@@ -48,7 +48,8 @@ export function ActionButton({
   ariaLabel?: string
 }) {
   const [pending, start] = useTransition()
-  return (
+  const [error, setError] = useState<string | null>(null)
+  const button = (
     <button
       type="button"
       disabled={pending}
@@ -57,7 +58,9 @@ export function ActionButton({
       onClick={() => {
         if (confirm && !window.confirm(confirm)) return
         start(async () => {
-          await action()
+          const r = (await action()) as { ok?: boolean; error?: string } | undefined
+          // Server actions return { ok: false, error } instead of throwing: show it.
+          setError(r && r.ok === false ? (r.error ?? 'Something went wrong.') : null)
         })
       }}
     >
@@ -70,6 +73,15 @@ export function ActionButton({
         children
       )}
     </button>
+  )
+  if (!error) return button
+  return (
+    <>
+      {button}
+      <span role="alert" className="text-xs font-semibold text-live">
+        {error}
+      </span>
+    </>
   )
 }
 

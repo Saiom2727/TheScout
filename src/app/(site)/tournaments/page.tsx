@@ -18,7 +18,7 @@ export default async function TournamentsPage() {
     supabase
       .from('competition_editions')
       .select(
-        'id, slug, season_label, format, starts_on, ends_on, location, primary_color, competition:competitions!inner(name), entries(count)',
+        'id, slug, season_label, format, starts_on, ends_on, concluded_at, location, primary_color, competition:competitions!inner(name), entries(count)',
       )
       .order('starts_on', { ascending: false, nullsFirst: true })
       .limit(60),

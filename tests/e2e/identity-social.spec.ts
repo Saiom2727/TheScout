@@ -37,8 +37,9 @@ test('onboarding validates handle and age, then creates a multi-role profile', a
   await page.getByRole('link', { name: 'Edit profile' }).click()
   await page.getByLabel('Bio').fill('Left-footed, right-minded.')
   await page.getByRole('button', { name: 'Save profile' }).click()
-  await expect(page.getByRole('status')).toContainText('Profile saved')
-  await page.goto(`/u/${handle}`)
+  // Saving goes back to the profile.
+  await expect(page).toHaveURL(new RegExp(`/u/${handle}\\?saved=1$`))
+  await expect(page.getByRole('status').filter({ hasText: 'Profile saved' })).toBeVisible()
   await expect(page.getByText('Left-footed, right-minded.')).toBeVisible()
 })
 

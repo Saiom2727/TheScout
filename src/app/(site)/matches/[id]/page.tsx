@@ -147,6 +147,12 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             homePlayers={homePlayers}
             awayPlayers={awayPlayers}
             canDelete={permission === 'organizer'}
+            canLock={permission === 'organizer'}
+            friendly={match.kind !== 'competition'}
+            unknownGoals={{
+              home: events.filter((e) => isUnknownGoal(e) && e.team_id === match.home.id).length,
+              away: events.filter((e) => isUnknownGoal(e) && e.team_id === match.away.id).length,
+            }}
             backHref={backHref}
           />
         )}
@@ -155,6 +161,8 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
     </div>
   )
 }
+
+const isUnknownGoal = (e: EventRow) => e.type === 'goal' && !e.scorer && !e.assist
 
 function Side({ team, faded }: { team: MatchRow['home']; faded: boolean }) {
   return (

@@ -22,7 +22,10 @@ test('team invite by @handle: live bell, accept from the inbox, joins the roster
   await expect(player.getByRole('link', { name: 'Notifications', exact: true })).toBeVisible()
 
   await admin.getByLabel('Player @handle').fill(`@${handle}`)
-  await admin.getByLabel('Shirt', { exact: true }).fill('7')
+  const invite = admin.locator('form').filter({ has: admin.getByRole('button', { name: 'Send invite' }) })
+  await invite.getByLabel('Shirt', { exact: true }).fill('7')
+  await invite.getByLabel('Position').selectOption('MID')
+  await invite.getByLabel('Captain').check()
   await admin.getByRole('button', { name: 'Send invite' }).click()
   await expect(admin.getByText(`Invite sent to @${handle}.`)).toBeVisible()
   await expect(admin.getByRole('list', { name: 'Pending invites' })).toContainText(`@${handle}`)
@@ -36,7 +39,9 @@ test('team invite by @handle: live bell, accept from the inbox, joins the roster
   await expect(player.getByText('invited you to join as player')).toHaveCount(0)
 
   await admin.reload()
-  await expect(admin.getByText('Pia Player', { exact: true })).toBeVisible()
+  // On the roster, with the position and captaincy chosen on the invite.
+  await expect(admin.getByText('Pia Player (C)', { exact: true })).toBeVisible()
+  await expect(admin.getByText(/^MID · linked to @/)).toBeVisible()
   await expect(admin.getByRole('list', { name: 'Pending invites' })).toHaveCount(0)
 })
 

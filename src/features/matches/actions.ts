@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { reportError } from '@/lib/errors'
-import { dbErrorMessage, formFields, invalid, optionalText } from '@/lib/forms'
+import { dbErrorMessage, formFields, invalid, optionalInt, optionalText } from '@/lib/forms'
 import { fail, ok, type ActionResult } from '@/lib/result'
 import { createClient } from '@/lib/supabase/server'
 import { zonedLocalToUtc } from '@/lib/time'
@@ -61,13 +61,7 @@ const eventSchema = z
     type: z.enum(EVENT_TYPES),
     membership_id: optionalUuid,
     assist_membership_id: optionalUuid,
-    minute: z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(150)
-      .optional()
-      .or(z.literal('').transform(() => undefined)),
+    minute: optionalInt(0, 150),
   })
   .refine((d) => !d.assist_membership_id || d.assist_membership_id !== d.membership_id, {
     message: 'A player can’t assist their own goal.',
@@ -157,20 +151,8 @@ const detailsSchema = z
     kickoff_local: z.string().optional(),
     round_label: optionalText(40),
     venue: optionalText(120),
-    home_pens: z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(50)
-      .optional()
-      .or(z.literal('').transform(() => undefined)),
-    away_pens: z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(50)
-      .optional()
-      .or(z.literal('').transform(() => undefined)),
+    home_pens: optionalInt(0, 50),
+    away_pens: optionalInt(0, 50),
   })
   .refine((d) => (d.home_pens == null) === (d.away_pens == null), {
     message: 'Enter both penalty scores, or neither.',

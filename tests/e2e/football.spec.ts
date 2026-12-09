@@ -11,10 +11,12 @@ async function enterNewTeam(page: Page, name: string) {
 }
 
 async function addPlayer(page: Page, name: string, number: number, position: string) {
-  await page.getByLabel('Full name').fill(name)
-  await page.getByLabel('Shirt number').fill(String(number))
-  await page.getByLabel('Position').selectOption(position)
-  await page.getByRole('button', { name: 'Add player' }).click()
+  // Scope to the add form: the invite form and each player's Edit form also have these labels.
+  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add player' }) })
+  await form.getByLabel('Full name').fill(name)
+  await form.getByLabel('Shirt number').fill(String(number))
+  await form.getByLabel('Position').selectOption(position)
+  await form.getByRole('button', { name: 'Add player' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: name })).toBeVisible()
 }
 

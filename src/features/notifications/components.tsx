@@ -143,6 +143,20 @@ export function InviteToTeamForm({ teamId }: { teamId: string }) {
           <Field label="Shirt" name="jersey_number" type="number" min={0} max={99} inputMode="numeric" />
         )}
       </div>
+      {role === 'player' && (
+        <div className="grid grid-cols-2 items-end gap-3">
+          <SelectField label="Position" name="position" defaultValue="">
+            <option value="">—</option>
+            <option value="GK">GK</option>
+            <option value="DEF">DEF</option>
+            <option value="MID">MID</option>
+            <option value="FWD">FWD</option>
+          </SelectField>
+          <label className="flex h-12 items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" name="is_captain" className="size-5 accent-ink" /> Captain
+          </label>
+        </div>
+      )}
       <FormAlert state={state} />
       <SubmitButton size="md" pendingText="Sending…">
         Send invite

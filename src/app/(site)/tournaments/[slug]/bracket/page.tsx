@@ -33,7 +33,7 @@ export default async function BracketPage({ params }: { params: Promise<{ slug: 
   const supabase = await createClient()
   const { data } = await supabase
     .from('matches')
-    .select(`${MATCH_SELECT}, bracket_round, bracket_slot`)
+    .select(`${MATCH_SELECT}, bracket_slot`)
     .eq('edition_id', e.id)
     .not('bracket_round', 'is', null)
   const matches = (data ?? []) as unknown as (MatchRow & { bracket_round: number; bracket_slot: number })[]

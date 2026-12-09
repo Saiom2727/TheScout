@@ -4,7 +4,11 @@ import { formatTime } from '@/lib/format-time'
 import { Avatar, Chip } from '@/ui/misc'
 import { editionPhase } from './queries'
 
-export function PhaseChip({ edition }: { edition: { starts_on: string | null; ends_on: string | null } }) {
+export function PhaseChip({
+  edition,
+}: {
+  edition: { starts_on: string | null; ends_on: string | null; concluded_at?: string | null }
+}) {
   const phase = editionPhase(edition)
   if (phase === 'live')
     return (
@@ -35,6 +39,7 @@ export function EditionCard({
     format: 'league' | 'groups' | 'knockout'
     starts_on: string | null
     ends_on: string | null
+    concluded_at?: string | null
     location: string | null
     primary_color: string
     competition: { name: string }

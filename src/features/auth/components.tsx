@@ -6,12 +6,13 @@ import { flags } from '@/lib/flags'
 import { ActionForm, Field, FormAlert, SubmitButton } from '@/ui/form'
 import { logIn, requestPasswordReset, signUp, updatePassword } from './actions'
 
-export function SignUpForm() {
+export function SignUpForm({ next }: { next?: string }) {
   const [state, action] = useActionState(signUp, null)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   if (state?.ok) return <FormAlert state={state} />
   return (
     <ActionForm action={action} className="flex flex-col gap-5" noValidate>
+      {next && <input type="hidden" name="next" value={next} />}
       <Field label="Email" name="email" type="email" autoComplete="email" required errors={errors?.email} />
       <Field
         label="Password"
@@ -27,7 +28,10 @@ export function SignUpForm() {
       <SubmitButton pendingText="Creating account…">Create account</SubmitButton>
       <p className="text-center text-sm text-ink/65">
         Already on The Scout?{' '}
-        <Link href="/log-in" className="font-semibold text-ink underline underline-offset-4">
+        <Link
+          href={next ? `/log-in?next=${encodeURIComponent(next)}` : '/log-in'}
+          className="font-semibold text-ink underline underline-offset-4"
+        >
           Log in
         </Link>
       </p>
@@ -64,7 +68,10 @@ export function LogInForm({ next }: { next?: string }) {
       <SubmitButton pendingText="Logging in…">Log in</SubmitButton>
       <p className="text-center text-sm text-ink/65">
         New here?{' '}
-        <Link href="/sign-up" className="font-semibold text-ink underline underline-offset-4">
+        <Link
+          href={next ? `/sign-up?next=${encodeURIComponent(next)}` : '/sign-up'}
+          className="font-semibold text-ink underline underline-offset-4"
+        >
           Create an account
         </Link>
       </p>

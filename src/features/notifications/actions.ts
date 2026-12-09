@@ -73,6 +73,14 @@ const inviteSchema = z.object({
   jersey_number: z
     .union([z.literal('').transform(() => undefined), z.coerce.number().int().min(0).max(99)])
     .optional(),
+  position: z
+    .enum(['GK', 'DEF', 'MID', 'FWD'])
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  is_captain: z
+    .literal('on')
+    .optional()
+    .transform((v) => v === 'on'),
 })
 
 export async function inviteToTeam(_: State, formData: FormData): Promise<State> {
@@ -85,6 +93,8 @@ export async function inviteToTeam(_: State, formData: FormData): Promise<State>
     p_handle: d.handle,
     p_role: d.role,
     p_jersey: d.jersey_number,
+    p_position: d.role === 'player' ? d.position : undefined,
+    p_captain: d.role === 'player' && d.is_captain,
   })
   if (error)
     return fail(dbErrorMessage(error), error.code === 'P0002' ? { handle: [error.message] } : undefined)

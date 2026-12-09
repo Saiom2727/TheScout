@@ -77,12 +77,18 @@ export function ScorekeeperPanel({
   homePlayers,
   awayPlayers,
   canDelete,
+  canLock,
+  friendly,
+  unknownGoals,
   backHref,
 }: {
   match: MatchRow
   homePlayers: Player[]
   awayPlayers: Player[]
   canDelete: boolean
+  canLock: boolean
+  friendly: boolean
+  unknownGoals: { home: number; away: number }
   backHref: string
 }) {
   const [pending, start] = useTransition()
@@ -99,7 +105,7 @@ export function ScorekeeperPanel({
         <Radio className="size-4" aria-hidden />
         <h2 className="font-display text-lg font-extrabold uppercase">Scorekeeper</h2>
         <span className="ml-auto text-xs font-semibold text-ink/75">
-          Only organisers and scorekeepers see this
+          {friendly ? 'Only your team’s admins see this' : 'Only organisers and scorekeepers see this'}
         </span>
       </div>
       <div className="flex flex-col gap-6 p-5">
@@ -123,14 +129,14 @@ export function ScorekeeperPanel({
           >
             Undo last event
           </button>
-          {canDelete && match.status === 'finished' && (
+          {canLock && match.status === 'finished' && !(friendly && match.trust === 'confirmed') && (
             <button
               type="button"
               disabled={pending}
               onClick={() => run(() => lockMatch(match.id, !match.locked_at))}
               className="rounded-full bg-volt px-4 py-2 text-sm font-bold text-ink"
             >
-              {match.locked_at ? 'Unlock result' : 'Lock result (Verified)'}
+              {match.locked_at ? 'Unlock result' : friendly ? 'Lock result' : 'Lock result (Verified)'}
             </button>
           )}
         </div>
@@ -202,7 +208,12 @@ export function ScorekeeperPanel({
           <p className="mt-2 text-xs text-ink/65">Logging a goal below updates the score for you.</p>
         </div>
 
-        <EventForm match={match} homePlayers={homePlayers} awayPlayers={awayPlayers} />
+        <EventForm
+          match={match}
+          homePlayers={homePlayers}
+          awayPlayers={awayPlayers}
+          unknownGoals={unknownGoals}
+        />
 
         <details className="rounded-2xl bg-paper p-4">
           <summary className="cursor-pointer font-display text-base font-bold uppercase">
@@ -230,10 +241,12 @@ function EventForm({
   match,
   homePlayers,
   awayPlayers,
+  unknownGoals,
 }: {
   match: MatchRow
   homePlayers: Player[]
   awayPlayers: Player[]
+  unknownGoals: { home: number; away: number }
 }) {
   const [state, action] = useActionState(addMatchEvent, null)
   const [side, setSide] = useState<'home' | 'away'>('home')
@@ -296,7 +309,8 @@ function EventForm({
           type="number"
           min={0}
           max={150}
-          placeholder="45"
+          placeholder="–"
+          hint="Optional"
           errors={errors?.minute}
         />
       </div>
@@ -323,6 +337,19 @@ function EventForm({
           </SelectField>
         )}
       </div>
+      {isGoal(type) && match.status === 'finished' && (
+        <p className="rounded-xl bg-paper px-3 py-2 text-xs text-ink/75">
+          {(() => {
+            // An own goal counts for the other side, so it fills in their unknown goal.
+            const forHome = type === 'own_goal' ? side === 'away' : side === 'home'
+            const left = forHome ? unknownGoals.home : unknownGoals.away
+            const name = forHome ? match.home.name : match.away.name
+            return left > 0
+              ? `Full time: this fills in one of ${name}’s ${left} unknown goal${left === 1 ? '' : 's'}, so the score stays the same.`
+              : `${name} has no unknown goals left, so this adds a goal to the score.`
+          })()}
+        </p>
+      )}
       {players.length === 0 && (
         <p className="text-xs text-ink/65">
           {team.name} has no players registered yet; add them on the team’s roster page to track scorers.
@@ -339,6 +366,8 @@ function EventForm({
     </ActionForm>
   )
 }
+
+const isGoal = (t: string) => t === 'goal' || t === 'penalty_goal' || t === 'own_goal'
 
 function DetailsForm({ match }: { match: MatchRow }) {
   const [state, action] = useActionState(updateMatchDetails, null)

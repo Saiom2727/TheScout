@@ -32,6 +32,7 @@ export type MatchRow = {
   away_pens: number | null
   trust: TrustLevel
   locked_at: string | null
+  bracket_round?: number | null
   home: TeamLite
   away: TeamLite
   edition?: { slug: string; season_label: string; competition: { name: string } } | null

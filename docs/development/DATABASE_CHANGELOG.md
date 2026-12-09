@@ -29,6 +29,28 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261209120000_feedback_round.sql`
+
+- **Date written:** 2026-12-09 · **Author:** Claude (AI assistant) · **Phase:** feedback round
+- **Summary:** fixes and features from the user's feedback list: goal details replace unknown goals, friendly locking, one captain, invite position/captain, team access hand-over, tournament invite links, knockouts after groups, concluding a tournament.
+- **Objects:**
+  - `match_events.replaces_event` (uuid, FK to `match_events`): the unknown goal that a detailed goal filled in.
+  - `v2.log_event` (replaced): after full time, a goal/penalty goal/own goal fills in the oldest unknown goal (no scorer, no assist) of the side it counts for, instead of adding one.
+  - `v2.void_event` (replaced): voiding such a goal brings its unknown goal back.
+  - `v2.lock_match` (replaced): competition results as before (organisers, ⇒ Verified). Friendlies: the creator or the logging team's admins can lock/unlock. Trust is unchanged. A disputed friendly can't be locked; a confirmed one can't be unlocked.
+  - Trigger `team_memberships_one_captain` + `private.one_captain()`: when someone becomes an active captain, the team's other captains are cleared.
+  - `v2.invite_to_team`: the old 4-argument version is **dropped** and replaced by one with `p_position`, `p_captain`.
+  - `notifications.kind` check: adds `team_access_granted` and `entry_joined`.
+  - `v2.grant_team_access(team, handle, role, step_down)`: owners/admins add an admin/manager; owners add an owner and can step down to admin.
+  - Table `v2.edition_invite_links` (edition_id PK, code 32-hex unique). RLS: organisers read only; no direct writes.
+  - `v2.set_edition_invite_link`, `v2.edition_for_invite` (anon + authenticated), `v2.join_edition_by_invite`.
+  - `competition_editions.concluded_at`, `champion_team_id`; `v2.set_edition_concluded`.
+  - `v2.generate_bracket` (replaced): also works for `groups` editions once every group match is finished or cancelled (one knockout stage); rejects duplicate teams.
+  - `private.validate_match` (replaced): any bracket match (`bracket_round` set) can't end level, not just knockout-format ones.
+- **Destructive?** No data changed. The old `invite_to_team(uuid, text, membership_role, int)` signature is dropped; the app is updated in the same change.
+- **Applied:** v2-local ✓ 2026-12-09 (pgTAP 189/189, new `06_feedback_round`: 47 tests) · **v2-demo ☐** (paste the migration file once, after 0010; KI-128) · final ☐
+- **Rollback:** forward-fix only. To undo by hand: restore the 0007/0008/0009 versions of the replaced functions, then drop the new functions, trigger, table and columns.
+
 ### `20261205120000_avatars.sql`
 
 - **Date written:** 2026-12-05 · **Author:** Claude (AI assistant) · **Phase:** polish

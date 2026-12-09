@@ -5,6 +5,7 @@
  * so the canvas is never tainted). Fonts are awaited before drawing (W5).
  */
 import QRCode from 'qrcode'
+import { scorerLines } from './scorers'
 
 export type CardFormat = 'story' | 'feed'
 export type CardTemplate = 'ink' | 'volt' | 'paper'
@@ -94,7 +95,16 @@ function fitText(
 export async function renderCard(
   canvas: HTMLCanvasElement,
   data: CardData,
-  opts: { format: CardFormat; template: CardTemplate; photo: ImageBitmap | null; photoY: number },
+  opts: {
+    format: CardFormat
+    template: CardTemplate
+    photo: ImageBitmap | null
+    /** Where the photo sits when it overflows the card: 0 = left/top edge, 1 = right/bottom edge. */
+    photoX: number
+    photoY: number
+    /** 1 = just covers the card; up to 3× closer. */
+    zoom: number
+  },
 ) {
   const { w, h } = SIZES[opts.format]
   canvas.width = w
@@ -111,11 +121,11 @@ export async function renderCard(
   ctx.fillRect(0, 0, w, h)
   if (opts.photo) {
     const p = opts.photo
-    const scale = Math.max(w / p.width, h / p.height)
+    const scale = Math.max(w / p.width, h / p.height) * Math.max(1, opts.zoom)
     const dw = p.width * scale
     const dh = p.height * scale
-    const dy = (h - dh) * opts.photoY
-    ctx.drawImage(p, (w - dw) / 2, dy, dw, dh)
+    // Both axes can overflow (zoom, or a photo wider/taller than the card), so both can move.
+    ctx.drawImage(p, (w - dw) * opts.photoX, (h - dh) * opts.photoY, dw, dh)
     const g = ctx.createLinearGradient(0, 0, 0, h)
     g.addColorStop(0, 'rgba(12,13,16,0.55)')
     g.addColorStop(0.45, 'rgba(12,13,16,0.25)')
@@ -166,13 +176,21 @@ export async function renderCard(
       fitText(ctx, team.name.toUpperCase(), w * 0.42, (px) => D(px, false), 56)
       ctx.fillText(team.name.toUpperCase(), x, mid - 110)
     }
-    // Scorers
-    ctx.font = S(34, 500)
+    // Scorers: as many lines as fit above the footer; the rest become "+N more".
     ctx.fillStyle = t.muted
-    const lines = Math.max(data.scorers.home.length, data.scorers.away.length)
-    for (let i = 0; i < Math.min(lines, 6); i++) {
-      if (data.scorers.home[i]) ctx.fillText(data.scorers.home[i]!, w * 0.25, mid + 230 + i * 48)
-      if (data.scorers.away[i]) ctx.fillText(data.scorers.away[i]!, w * 0.75, mid + 230 + i * 48)
+    const top = mid + 230
+    const bottom = h - pad - 170 - 40 // footer text + QR code
+    const lineH = 48
+    const fit = Math.max(1, Math.floor((bottom - top) / lineH) + 1)
+    for (const [x, list] of [
+      [w * 0.25, data.scorers.home],
+      [w * 0.75, data.scorers.away],
+    ] as const) {
+      const shown = scorerLines(list, fit)
+      shown.forEach((line, i) => {
+        fitText(ctx, line, w * 0.46, (px) => S(px, 500), 34)
+        ctx.fillText(line, x, top + i * lineH)
+      })
     }
     ctx.textAlign = 'left'
     drawFooter(ctx, w, h, pad, t, data.date ? `FULL TIME · ${data.date}` : 'FULL TIME', data.trust, S, D)

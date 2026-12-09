@@ -86,9 +86,10 @@ export const getMyStaffRole = cache(async (editionId: string) => {
 export type Phase = 'upcoming' | 'live' | 'completed'
 
 export function editionPhase(
-  e: { starts_on: string | null; ends_on: string | null },
+  e: { starts_on: string | null; ends_on: string | null; concluded_at?: string | null },
   today = new Date().toISOString().slice(0, 10),
 ): Phase {
+  if (e.concluded_at) return 'completed'
   if (e.ends_on && e.ends_on < today) return 'completed'
   if (e.starts_on && e.starts_on <= today) return 'live'
   return 'upcoming'
@@ -108,4 +109,22 @@ export const getOpenEntryInvites = cache(async (editionId: string) => {
     group_label: string | null
     team: { name: string; slug: string }
   }[]
+})
+
+/** The organisers' invite link code, or null when there is none. */
+export const getInviteCode = cache(async (editionId: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('edition_invite_links')
+    .select('code')
+    .eq('edition_id', editionId)
+    .maybeSingle()
+  return data?.code ?? null
+})
+
+/** Tournament details for an invite link (works signed out). */
+export const getEditionForInvite = cache(async (code: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase.rpc('edition_for_invite', { p_code: code })
+  return data?.[0] ?? null
 })

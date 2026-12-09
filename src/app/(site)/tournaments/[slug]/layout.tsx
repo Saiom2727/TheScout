@@ -31,9 +31,12 @@ export default async function EditionLayout({
   const base = `/tournaments/${e.slug}`
   const tabs = [
     { href: base, label: 'Matches' },
-    e.format === 'knockout'
-      ? { href: `${base}/bracket`, label: 'Bracket' }
-      : { href: `${base}/table`, label: 'Table' },
+    ...(e.format === 'knockout'
+      ? [{ href: `${base}/bracket`, label: 'Bracket' }]
+      : [
+          { href: `${base}/table`, label: 'Table' },
+          ...(e.bracket_size ? [{ href: `${base}/bracket`, label: 'Knockouts' }] : []),
+        ]),
     { href: `${base}/stats`, label: 'Stats' },
     { href: `${base}/teams`, label: 'Teams' },
     ...(role === 'organizer' ? [{ href: `${base}/manage`, label: 'Manage' }] : []),

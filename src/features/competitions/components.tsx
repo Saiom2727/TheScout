@@ -18,10 +18,15 @@ import {
 import {
   addEntry,
   addFixture,
+  concludeEdition,
   createCompetition,
   deleteEdition,
+  drawGroups,
   generateFixtures,
+  generateKnockoutStage,
+  joinByInvite,
   setEntryGroup,
+  setInviteLink,
   setStaff,
   updateEdition,
 } from './actions'
@@ -489,5 +494,283 @@ export function EntryGroupEditor({
         </span>
       )}
     </form>
+  )
+}
+
+/** Run a server action from a button and show its message. */
+function useRun() {
+  const [pending, start] = useTransition()
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const run = (fn: () => Promise<{ ok: boolean; error?: string; message?: string }>) =>
+    start(async () => {
+      const r = await fn()
+      setMsg(
+        r.ok
+          ? r.message
+            ? { ok: true, text: r.message }
+            : null
+          : { ok: false, text: r.error ?? 'Something went wrong.' },
+      )
+    })
+  const note = msg && (
+    <p
+      role={msg.ok ? 'status' : 'alert'}
+      className={cx('text-sm font-semibold', msg.ok ? 'text-success' : 'text-live')}
+    >
+      {msg.text}
+    </p>
+  )
+  return { pending, run, note }
+}
+
+/** Organisers: shareable link that lets any team (on The Scout or new) enter. */
+export function InviteLinkPanel({ editionId, url }: { editionId: string; url: string | null }) {
+  const { pending, run, note } = useRun()
+  const [copied, setCopied] = useState(false)
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-ink/70">
+        Anyone who runs a team can enter it with this link. Teams not on The Scout yet sign up and create
+        their team on the way.
+      </p>
+      {url ? (
+        <>
+          <div className="flex gap-2">
+            <input
+              readOnly
+              value={url}
+              aria-label="Invite link"
+              onFocus={(e) => e.currentTarget.select()}
+              className="h-11 min-w-0 flex-1 rounded-xl bg-paper px-3 text-sm"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(url)
+                  setCopied(true)
+                  setTimeout(() => setCopied(false), 2000)
+                } catch {
+                  /* clipboard blocked: the field can still be selected */
+                }
+              }}
+              className="h-11 rounded-full bg-ink px-4 text-sm font-bold text-white"
+            >
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                if (window.confirm('Make a new link? The old one stops working.'))
+                  run(() => setInviteLink(editionId, true))
+              }}
+              className="rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"
+            >
+              New link
+            </button>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => run(() => setInviteLink(editionId, false))}
+              className="rounded-full px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
+            >
+              Turn off
+            </button>
+          </div>
+        </>
+      ) : (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => run(() => setInviteLink(editionId, true))}
+          className="self-start rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white"
+        >
+          Create invite link
+        </button>
+      )}
+      {note}
+    </div>
+  )
+}
+
+/** Randomly split entered teams into groups (before fixtures exist). */
+export function DrawGroupsForm({ editionId, teamCount }: { editionId: string; teamCount: number }) {
+  const max = Math.min(8, Math.floor(teamCount / 2))
+  const [count, setCount] = useState(Math.min(2, max))
+  const { pending, run, note } = useRun()
+  if (max < 2) return null
+  return (
+    <div className="flex flex-col gap-3 rounded-3xl bg-white p-5 ring-1 ring-ink/5">
+      <h3 className="font-display text-xl font-extrabold uppercase">Draw groups</h3>
+      <p className="text-sm text-ink/70">
+        Splits the teams into groups at random. You can still move any team afterwards with its Group box.
+      </p>
+      <div className="flex items-end gap-2">
+        <div className="w-32">
+          <SelectField
+            label="Groups"
+            name="group_count"
+            value={String(count)}
+            onChange={(e) => setCount(Number(e.currentTarget.value))}
+          >
+            {Array.from({ length: max - 1 }, (_, i) => i + 2).map((n) => (
+              <option key={n} value={n}>
+                {n} groups
+              </option>
+            ))}
+          </SelectField>
+        </div>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            if (window.confirm(`Draw ${teamCount} teams into ${count} groups? Current groups are replaced.`))
+              run(() => drawGroups(editionId, count))
+          }}
+          className="h-12 rounded-full bg-ink px-5 text-sm font-bold text-white"
+        >
+          {pending ? 'Drawing…' : 'Draw groups'}
+        </button>
+      </div>
+      {note}
+    </div>
+  )
+}
+
+/** Group stage done → create the knockout bracket from the tables. */
+export function KnockoutStageForm({ editionId, groupCount }: { editionId: string; groupCount: number }) {
+  const [perGroup, setPerGroup] = useState(2)
+  const { pending, run, note } = useRun()
+  const teams = perGroup * groupCount
+  return (
+    <div className="flex flex-col gap-3 rounded-3xl bg-ink p-5 text-white">
+      <h3 className="font-display text-xl font-extrabold uppercase text-volt">Knockout stage</h3>
+      <p className="text-sm text-white/75">
+        Takes the top teams from each group table into a bracket. Group winners meet runners-up from another
+        group; later rounds appear as results come in.
+      </p>
+      <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-widest text-white/75">
+        Teams through per group
+        <select
+          value={perGroup}
+          onChange={(e) => setPerGroup(Number(e.currentTarget.value))}
+          className="h-12 rounded-xl bg-white px-4 text-base font-medium normal-case tracking-normal text-ink"
+        >
+          {[1, 2, 3, 4].map((n) => (
+            <option key={n} value={n}>
+              Top {n} ({n * groupCount} teams)
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => {
+          if (window.confirm(`Create the knockout stage with ${teams} teams?`))
+            run(() => generateKnockoutStage(editionId, perGroup))
+        }}
+        className="rounded-full bg-volt px-5 py-3 font-display font-bold uppercase text-ink"
+      >
+        {pending ? 'Creating…' : 'Create knockout stage'}
+      </button>
+      {note && <div className="rounded-xl bg-white px-3 py-2">{note}</div>}
+    </div>
+  )
+}
+
+/** Organisers: end the tournament and name the champion. */
+export function ConcludeForm({
+  editionId,
+  teams,
+  suggested,
+}: {
+  editionId: string
+  teams: TeamLite[]
+  suggested: string | null
+}) {
+  const [state, action] = useActionState(concludeEdition, null)
+  return (
+    <ActionForm action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="edition_id" value={editionId} />
+      <SelectField
+        label="Champion"
+        name="champion_team_id"
+        defaultValue={suggested ?? ''}
+        hint={suggested ? 'Filled in from the results. Change it if needed.' : undefined}
+      >
+        <option value="">No champion</option>
+        {teams.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+      </SelectField>
+      <FormAlert state={state} />
+      <SubmitButton size="md" pendingText="Concluding…">
+        Conclude tournament
+      </SubmitButton>
+    </ActionForm>
+  )
+}
+
+/** Join page: enter one of your teams, or create one. */
+export function JoinTournamentForm({ code, myTeams }: { code: string; myTeams: TeamLite[] }) {
+  const [state, action] = useActionState(joinByInvite, null)
+  const [mode, setMode] = useState<'mine' | 'new'>(myTeams.length ? 'mine' : 'new')
+  const errors = state && !state.ok ? state.fieldErrors : undefined
+  return (
+    <ActionForm action={action} className="flex flex-col gap-4" noValidate>
+      <input type="hidden" name="code" value={code} />
+      {myTeams.length > 0 && (
+        <div
+          role="radiogroup"
+          aria-label="Which team"
+          className="grid grid-cols-2 gap-1 rounded-full bg-ink/5 p-1 text-sm font-bold"
+        >
+          {(['mine', 'new'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              onClick={() => setMode(m)}
+              className={cx('rounded-full py-1.5', mode === m ? 'bg-ink text-white' : 'text-ink/70')}
+            >
+              {m === 'mine' ? 'My team' : 'New team'}
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === 'mine' ? (
+        <SelectField label="Team" name="team_id" required>
+          {myTeams.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </SelectField>
+      ) : (
+        <>
+          <div className="grid grid-cols-[1fr_90px] gap-3">
+            <Field
+              label="Team name"
+              name="new_name"
+              required
+              maxLength={60}
+              placeholder="Riverside FC"
+              errors={errors?.new_name}
+            />
+            <Field label="Short" name="new_short" maxLength={4} placeholder="RFC" className="uppercase" />
+          </div>
+          <ColorPicker name="new_color" label="Team colour" />
+        </>
+      )}
+      <FormAlert state={state} />
+      <SubmitButton pendingText="Joining…">Enter the tournament</SubmitButton>
+    </ActionForm>
   )
 }

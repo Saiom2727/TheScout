@@ -1,9 +1,16 @@
 'use client'
 
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { ActionForm, ColorPicker, Field, FormAlert, SelectField, SubmitButton } from '@/ui/form'
 import { cx } from '@/ui/cx'
-import { addRosterSpot, createTeam, updateTeam } from './actions'
+import {
+  addRosterSpot,
+  createTeam,
+  grantTeamAccess,
+  setCaptain,
+  updateRosterSpot,
+  updateTeam,
+} from './actions'
 
 export function TeamFields({
   defaults,
@@ -190,5 +197,169 @@ export function AddSpotForm({ teamId, takenNumbers }: { teamId: string; takenNum
         Add {role}
       </SubmitButton>
     </ActionForm>
+  )
+}
+
+/** Inline editor on Manage → Players: shirt, position, captain. */
+export function RosterSpotEditor({
+  spot,
+}: {
+  spot: {
+    id: string
+    display_name: string
+    jersey_number: number | null
+    position: string | null
+    is_captain: boolean
+  }
+}) {
+  const [state, action] = useActionState(updateRosterSpot, null)
+  const errors = state && !state.ok ? state.fieldErrors : undefined
+  return (
+    <details className="group">
+      <summary
+        className="cursor-pointer list-none rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"
+        aria-label={`Edit ${spot.display_name}`}
+      >
+        Edit
+      </summary>
+      <ActionForm
+        action={action}
+        className="mt-2 flex flex-col gap-3 rounded-2xl bg-paper p-3"
+        aria-label={`Edit ${spot.display_name}`}
+      >
+        <input type="hidden" name="membership_id" value={spot.id} />
+        <div className="grid grid-cols-2 gap-2">
+          <Field
+            label="Shirt"
+            name="jersey_number"
+            type="number"
+            min={0}
+            max={99}
+            defaultValue={spot.jersey_number ?? ''}
+            errors={errors?.jersey_number}
+          />
+          <SelectField label="Position" name="position" defaultValue={spot.position ?? ''}>
+            <option value="">—</option>
+            <option value="GK">GK</option>
+            <option value="DEF">DEF</option>
+            <option value="MID">MID</option>
+            <option value="FWD">FWD</option>
+          </SelectField>
+        </div>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            name="is_captain"
+            defaultChecked={spot.is_captain}
+            className="size-5 accent-ink"
+          />
+          Captain
+        </label>
+        <FormAlert state={state} />
+        <SubmitButton size="sm" pendingText="Saving…">
+          Save
+        </SubmitButton>
+      </ActionForm>
+    </details>
+  )
+}
+
+/** Give someone admin or owner rights over the team (and hand over ownership). */
+export function TeamAccessForm({ teamId, canGrantOwner }: { teamId: string; canGrantOwner: boolean }) {
+  const [state, action] = useActionState(grantTeamAccess, null)
+  const [role, setRole] = useState<'admin' | 'owner'>('admin')
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (state?.ok) formRef.current?.reset()
+  }, [state])
+  const errors = state && !state.ok ? state.fieldErrors : undefined
+  return (
+    <ActionForm ref={formRef} action={action} className="flex flex-col gap-4" noValidate>
+      <input type="hidden" name="team_id" value={teamId} />
+      <Field
+        label="Their @handle"
+        name="handle"
+        placeholder="@captain"
+        autoCapitalize="none"
+        hint="They need a Scout account."
+        errors={errors?.handle}
+      />
+      <SelectField
+        label="Access"
+        name="role"
+        value={role}
+        onChange={(e) => setRole(e.currentTarget.value as 'admin' | 'owner')}
+      >
+        <option value="admin">Admin: manage roster, results and invites</option>
+        {canGrantOwner && <option value="owner">Owner: full control, incl. admins</option>}
+      </SelectField>
+      {role === 'owner' && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="step_down" className="mt-0.5 size-5 accent-ink" />
+          <span>
+            <b>Hand over ownership</b>: I stay on as an admin. Leave unticked to share ownership.
+          </span>
+        </label>
+      )}
+      <FormAlert state={state} />
+      <SubmitButton size="md" pendingText="Saving…">
+        Give access
+      </SubmitButton>
+    </ActionForm>
+  )
+}
+
+/** Pick the captain from the current players (after the roster is in). */
+export function CaptainPicker({
+  players,
+}: {
+  players: { id: string; display_name: string; jersey_number: number | null; is_captain: boolean }[]
+}) {
+  const current = players.find((p) => p.is_captain)?.id ?? ''
+  const [value, setValue] = useState(current)
+  const [message, setMessage] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+  return (
+    <form
+      className="mb-3 flex flex-wrap items-end gap-2 rounded-2xl bg-white p-3 ring-1 ring-ink/5"
+      onSubmit={(ev) => {
+        ev.preventDefault()
+        start(async () => {
+          const r = await setCaptain(value)
+          setMessage(r.ok ? 'Captain saved.' : r.error)
+        })
+      }}
+    >
+      <div className="min-w-48 flex-1">
+        <SelectField
+          label="Captain"
+          name="captain"
+          value={value}
+          onChange={(e) => setValue(e.currentTarget.value)}
+        >
+          <option value="" disabled>
+            Pick a player…
+          </option>
+          {players.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.jersey_number != null ? `#${p.jersey_number} ` : ''}
+              {p.display_name}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <button
+        type="submit"
+        disabled={pending || !value || value === current}
+        className="h-12 rounded-full bg-ink px-5 text-sm font-bold text-white disabled:opacity-40"
+      >
+        {pending ? 'Saving…' : 'Set captain'}
+      </button>
+      {message && (
+        <p role="status" className="w-full text-sm text-ink/70">
+          {message}
+        </p>
+      )}
+    </form>
   )
 }

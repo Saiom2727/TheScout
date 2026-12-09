@@ -197,6 +197,18 @@ function describe(n: NotificationRow): React.ReactNode {
           {who} disputed your {match('friendly result')}.
         </>
       )
+    case 'team_access_granted':
+      return (
+        <>
+          {who} gave you admin access to {team}. You can manage it from the team page.
+        </>
+      )
+    case 'entry_joined':
+      return (
+        <>
+          {team} joined {comp} with your invite link.
+        </>
+      )
     default:
       return 'Update'
   }

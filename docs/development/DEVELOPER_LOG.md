@@ -674,3 +674,72 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Tests (run 2026-12-05):** pgTAP 142/142 (new `05_avatars`). Playwright 34 passed, 2 skipped, twice in a row; the new `profile-photo.spec.ts` uploads a non-square PNG, checks the 512px result on the profile, then removes it. lint, typecheck and build clean.
 
 **User action:** paste `apply-0010-avatars.sql` once, after 0009.
+
+## 2026-12-09 · Feedback round: friendlies, teams, tournaments, profiles, share card
+
+User feedback list (5 areas, 17 items). Everything below is in migration **0011** and the app.
+
+**1. Friendlies & scoring**
+
+- **Goal details replace unknown goals.** Logging a friendly creates one unknown goal per goal scored. After full time, logging a goal now fills in one of the unknown goals for the side it counts for (own goals count for the other side), so the score doesn't change.
+  - Removing that goal brings the unknown goal back (`match_events.replaces_event`).
+  - The event form says how many unknown goals are left. While a match is live, every goal is still a new goal.
+- **Blank minute shows "–", not 0′.** Root cause: `z.coerce.number()` turns `''` into `0`.
+  - The same bug saved empty penalty fields as a **0–0 shoot-out** (Match details → Save) and players added without a number as **shirt #0**.
+  - Fixed everywhere with a new `optionalInt()` in `src/lib/forms.ts` (minute, penalties, shirt number, founded year).
+  - Old rows are not changed (KI-126).
+- **Friendly lock.** `lock_match` only allowed competition organisers. Now the creator or the logging team's admins can lock a friendly; its trust level stays the same. A disputed friendly can't be locked, and one both teams confirmed can't be unlocked. The button reads "Lock result" for friendlies and "Lock result (Verified)" for competitions.
+
+**2. Teams**
+
+- **Captain after adding players:** a "Captain" picker above Players, and an **Edit** option on each player (shirt, position, captain). A DB trigger keeps one captain per team.
+- **@handle invites** now have Position and Captain. The captaincy applies when the invite is accepted.
+- **Teams page:** "Your teams" (the ones you run) come first, each with a Manage button. Other teams appear only after "Browse all teams" or a search; signed-out visitors see the full list as before.
+- **Who runs this team** (Manage team): lists the owners and admins. Owners and admins can add an admin; owners can add an owner and tick **Hand over ownership** to step down to admin. When the captain has a linked account, a one-tap "Make captain an owner" button appears. Access can be removed; the DB still keeps at least one owner. The new owner or admin gets a notification.
+
+**3. Tournaments**
+
+- **Invite link** (Manage → Teams): create, copy, replace or turn off.
+  - `/join/<code>` shows the tournament to anyone.
+  - Signed-out visitors sign up (or log in) and come straight back. `next` is now passed through sign-up → onboarding.
+  - Signed-in visitors enter one of their teams or create a new one there.
+  - In group competitions the team goes into the smallest group. Organisers get an `entry_joined` notification.
+  - The code is in its own table that only organisers can read.
+- **Groups:** "Draw groups" (random, 2–8 groups) when no group fixtures exist; each team's Group box still edits by hand.
+  - "Reset unplayed fixtures" deletes scheduled group/league fixtures, so groups can change and fixtures be generated again.
+  - **Bug found and fixed:** the Group boxes kept their old values after a draw until the page was reloaded (state set only on first render). They now remount when the saved group changes.
+- **Knockouts after groups:** "Create knockout stage" (top 1–4 per group) reuses the bracket engine.
+  - Seeding: group winners first; later ranks use the group order (rotated or reversed) that keeps same-group teams apart in round 1 (`knockoutSeeds`, unit-tested). Example: A1 v B2, B1 v A2.
+  - A "Knockouts" tab appears. Knockout matches never count in the group tables, and they can't end level.
+- **Conclude tournament** (Manage): the champion is pre-filled from the final's winner, or from the top of a league table. Organisers can change or reopen it.
+  - Once concluded, the Matches tab starts with a summary: champion (and runner-up when there was a final), Golden Boot, Most assists, Most player-of-the-match awards, Best attack, Best defence, and the tournament in numbers.
+  - The tournament shows as Completed and its invite link is turned off.
+
+**4. Profiles**
+
+- Saving the profile goes back to `/u/<handle>` with a "Profile saved." banner.
+- **Appearances removed** from the profile header, the match record and the player share card. The internal count is renamed `matches` and only chooses which trust tab opens first.
+
+**5. Share card**
+
+- **7–0 showed 6 goals:** the renderer cut off at 6 lines. Scorers are now grouped ("Ana 12′, 40′", "Unknown scorer ×6"), lines fit the space for each format, and any overflow ends with "+N more". Checked by screenshot (7–0 → "Unknown scorer ×6" + "Fay Forward").
+- **Photo positioning didn't work for wide photos:** only the vertical offset existed, and a landscape photo on a story card has none. Now:
+  - Drag on the preview, or use the Zoom (1–3×), Left – right and Up – down sliders.
+  - A **Remove photo** button.
+  - A **Back** link to the match or profile.
+
+**Other**
+
+- `ActionButton` now shows the error a server action returns (it used to drop it silently).
+- The friendly scorekeeper caption says "Only your team's admins see this".
+
+**Tests (run 2026-12-09)**
+
+- pgTAP **189/189** after `npm run test:db`, which resets the local DB (it only held e2e test accounts). New `06_feedback_round`: 47 tests.
+- Vitest **71/71**. New: `knockoutSeeds`, `awards`, share-card scorer grouping.
+- Playwright full run: **39 passed, 2 skipped**. New `feedback.spec.ts` (5 tests: friendly + share card, teams/captain/hand-over, invite link with a newcomer, groups → knockouts, conclude + awards) passed twice in a row. `phase2` invite test extended (position + captain); the `football` helper is now scoped to the add-player form.
+- `npm run check` (lint, typecheck, format, unit, build): clean.
+
+**Not done / limits:** KI-125 (existing contrast issue on match cards), KI-126 (old 0 values), KI-127 (limits of this round).
+
+**User action:** paste `supabase/migrations/20261209120000_feedback_round.sql` into the demo project's SQL editor once, after 0010 (KI-128).

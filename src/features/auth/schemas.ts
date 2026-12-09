@@ -15,6 +15,7 @@ export const newPasswordSchema = z
 export const signUpSchema = z.object({
   email: emailSchema,
   password: newPasswordSchema,
+  next: z.string().optional(),
 })
 
 export const logInSchema = z.object({

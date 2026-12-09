@@ -79,7 +79,8 @@ export const getPersonMemberships = cache(async (profileId: string) => {
 
 /** Match-event totals across every roster spot ever linked to this person. */
 export type StatBucket = 'verified' | 'confirmed' | 'pending'
-export type CareerTotals = { goals: number; assists: number; yellow: number; red: number; apps: number }
+/** `matches` = matches with a goal, assist or card by this person: only used to pick the default tab, never shown as appearances. */
+export type CareerTotals = { goals: number; assists: number; yellow: number; red: number; matches: number }
 const BUCKET_OF: Record<string, StatBucket | undefined> = {
   verified: 'verified',
   confirmed: 'confirmed',
@@ -89,7 +90,7 @@ const BUCKET_OF: Record<string, StatBucket | undefined> = {
 
 /** Career totals per trust bucket (Verified / Confirmed / Pending); never blended. */
 export const getPersonCareerTotals = cache(async (membershipIds: string[]) => {
-  const empty = (): CareerTotals => ({ goals: 0, assists: 0, yellow: 0, red: 0, apps: 0 })
+  const empty = (): CareerTotals => ({ goals: 0, assists: 0, yellow: 0, red: 0, matches: 0 })
   const out: Record<StatBucket, CareerTotals> = { verified: empty(), confirmed: empty(), pending: empty() }
   if (membershipIds.length === 0) return out
   const supabase = await createClient()
@@ -100,7 +101,7 @@ export const getPersonCareerTotals = cache(async (membershipIds: string[]) => {
     .is('voided_at', null)
     .or(`membership_id.in.(${ids}),assist_membership_id.in.(${ids})`)
   const mine = new Set(membershipIds)
-  const apps: Record<StatBucket, Set<string>> = {
+  const seen: Record<StatBucket, Set<string>> = {
     verified: new Set(),
     confirmed: new Set(),
     pending: new Set(),
@@ -116,23 +117,23 @@ export const getPersonCareerTotals = cache(async (membershipIds: string[]) => {
     if (!b) continue // void
     const t = out[b]
     if (e.membership_id && mine.has(e.membership_id)) {
-      apps[b].add(e.match_id)
+      seen[b].add(e.match_id)
       if (e.type === 'goal' || e.type === 'penalty_goal') t.goals++
       if (e.type === 'yellow_card') t.yellow++
       if (e.type === 'red_card' || e.type === 'second_yellow') t.red++
     }
     if (e.assist_membership_id && mine.has(e.assist_membership_id) && e.type === 'goal') {
       t.assists++
-      apps[b].add(e.match_id)
+      seen[b].add(e.match_id)
     }
   }
-  for (const b of ['verified', 'confirmed', 'pending'] as const) out[b].apps = apps[b].size // matches with an event
+  for (const b of ['verified', 'confirmed', 'pending'] as const) out[b].matches = seen[b].size
   return out
 })
 
 /** Highest-trust bucket that has anything in it. */
 export function defaultBucket(t: Record<StatBucket, CareerTotals>): StatBucket {
-  return (['verified', 'confirmed', 'pending'] as const).find((b) => t[b].apps > 0) ?? 'verified'
+  return (['verified', 'confirmed', 'pending'] as const).find((b) => t[b].matches > 0) ?? 'verified'
 }
 
 export async function getMyPrivate() {

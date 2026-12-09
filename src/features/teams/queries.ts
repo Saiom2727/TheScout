@@ -118,3 +118,22 @@ export const getOpenTeamInvites = cache(async (teamId: string) => {
     person: { actor: { handle: string } } | null
   }[]
 })
+
+/** People who run the team (its organisation's members), and the viewer's own role. */
+export const getTeamAdmins = cache(async (orgId: string) => {
+  const me = await getMe()
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('organization_members')
+    .select(
+      'profile_id, role, profile:profiles!organization_members_profile_id_fkey!inner(actor:actors!profiles_actor_id_fkey!inner(handle, display_name, avatar_color))',
+    )
+    .eq('org_id', orgId)
+    .order('created_at')
+  const rows = (data ?? []) as unknown as {
+    profile_id: string
+    role: 'owner' | 'admin' | 'manager' | 'editor' | 'scorekeeper'
+    profile: { actor: { handle: string; display_name: string; avatar_color: string } }
+  }[]
+  return { admins: rows, myRole: rows.find((r) => r.profile_id === me?.id)?.role ?? null }
+})

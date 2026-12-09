@@ -116,7 +116,7 @@ export async function updateProfile(_: State, formData: FormData): Promise<State
     await supabase.from('person_roles').delete().eq('profile_id', me.id).in('role', toRemove)
 
   revalidatePath('/', 'layout')
-  return ok(undefined, 'Profile saved.')
+  redirect(`/u/${me.handle}?saved=1`)
 }
 
 export async function setFollow(actorId: string, follow: boolean): Promise<ActionResult> {

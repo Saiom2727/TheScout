@@ -155,7 +155,7 @@ export function TapPad({
 
       {locked ? (
         <p className="rounded-xl bg-white/10 p-4 text-center">
-          This result is locked (Verified). The organiser can unlock it.
+          This result is locked. Unlock it from the match page to change it.
         </p>
       ) : (
         <div className="grid flex-1 grid-cols-2 gap-3">

@@ -45,10 +45,10 @@ export default async function PersonPage({
   searchParams,
 }: {
   params: Promise<{ handle: string }>
-  searchParams: Promise<{ stats?: string }>
+  searchParams: Promise<{ stats?: string; saved?: string }>
 }) {
   const { handle } = await params
-  const { stats } = await searchParams
+  const { stats, saved } = await searchParams
   const person = await getPerson(handle)
   if (!person) notFound()
   const { actor, profile, roles } = person
@@ -72,6 +72,11 @@ export default async function PersonPage({
 
   return (
     <div>
+      {isMe && saved === '1' && (
+        <p role="status" className="bg-volt px-4 py-2 text-center text-sm font-semibold text-ink">
+          Profile saved.
+        </p>
+      )}
       <header className="relative overflow-hidden bg-ink text-white">
         {/* Banner tinted with the person's colour, with faint pitch lines. */}
         <div
@@ -165,21 +170,18 @@ export default async function PersonPage({
                     : 'rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/80 hover:bg-white/20'
                 }
               >
-                {b.label} · {byTrust[b.key].apps}
+                {b.label}
               </Link>
             ))}
           </nav>
-          <dl className="grid max-w-xl grid-cols-4 gap-2">
+          <dl className={`grid max-w-xl gap-2 ${flags.social ? 'grid-cols-4' : 'grid-cols-3'}`}>
             {[
               ...(flags.social
                 ? [
                     ['Followers', counts.followers],
                     ['Following', counts.following],
                   ]
-                : [
-                    ['Apps*', totals.apps],
-                    ['Cards', totals.yellow + totals.red],
-                  ]),
+                : [['Cards', totals.yellow + totals.red]]),
               ['Goals', totals.goals],
               ['Assists', totals.assists],
             ].map(([k, v]) => (
@@ -245,10 +247,10 @@ export default async function PersonPage({
             <h2 className="font-display text-xl font-extrabold uppercase">Match record</h2>
             <dl className="mt-3 grid grid-cols-4 gap-2 text-center">
               {[
-                ['Apps*', totals.apps],
                 ['Goals', totals.goals],
                 ['Assists', totals.assists],
-                ['Cards', totals.yellow + totals.red],
+                ['Yellow', totals.yellow],
+                ['Red', totals.red],
               ].map(([k, v]) => (
                 <div key={k}>
                   <dd className="font-display text-2xl font-extrabold tabular-nums">{v}</dd>
@@ -257,8 +259,8 @@ export default async function PersonPage({
               ))}
             </dl>
             <p className="mt-3 text-xs text-ink/65">
-              From matches logged on The Scout (not yet verified by both sides). *Apps = matches with a goal,
-              assist or card; full appearances arrive with lineups.
+              From matches logged on The Scout, counted separately for Verified, Confirmed and Pending
+              results.
             </p>
           </section>
         </aside>
