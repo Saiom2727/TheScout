@@ -5,7 +5,7 @@ import { ChevronLeft, MapPin } from 'lucide-react'
 import { z } from 'zod'
 import { matchWinner } from '@/lib/sports/standings'
 import { EVENT_LABELS, type EventRow, type MatchRow } from '@/lib/sports/types'
-import { deleteMatchEvent } from '@/features/matches/actions'
+import { deleteMatch, deleteMatchEvent } from '@/features/matches/actions'
 import { LiveRefresher, ScorekeeperPanel } from '@/features/matches/components'
 import { StatusChip, TrustBadge } from '@/features/matches/match-card'
 import { getActivePlayers, getMatch, getMatchEvents, getMatchPermission } from '@/features/matches/queries'
@@ -13,6 +13,7 @@ import { confirmFriendly, resubmitFriendly } from '@/features/notifications/acti
 import { DisputeForm } from '@/features/notifications/components'
 import { getMyManagedTeams } from '@/features/teams/queries'
 import { getMe } from '@/lib/auth/viewer'
+import { createClient } from '@/lib/supabase/server'
 import { ActionButton, LocalTime } from '@/ui/client'
 import { cx } from '@/ui/cx'
 import { TeamBadge } from '@/ui/team-badge'
@@ -279,20 +280,55 @@ type FriendlyMatch = NonNullable<Awaited<ReturnType<typeof getMatch>>>
 async function friendlyRole(match: FriendlyMatch) {
   const me = await getMe()
   const opp = match.logged_by_team === match.home.id ? match.away : match.home
-  if (!me) return { opponent: opp.name, isLogger: false, canAnswer: false }
-  const isLogger = match.created_by === me.id
-  const canAnswer = !isLogger && (await getMyManagedTeams()).some((t) => t.id === opp.id)
-  return { opponent: opp.name, isLogger, canAnswer }
+  const supabase = await createClient()
+  // Teams nobody runs on The Scout can't confirm, so they aren't asked to.
+  const { data: onScout } = await supabase.rpc('team_on_scout', { p_team: opp.id })
+  const base = { opponent: opp.name, opponentOnScout: onScout !== false }
+  if (!me) return { ...base, isLogger: false, canAnswer: false }
+  const managed = await getMyManagedTeams()
+  const isLogger = match.created_by === me.id || managed.some((t) => t.id === match.logged_by_team)
+  const canAnswer = !isLogger && managed.some((t) => t.id === opp.id)
+  return { ...base, isLogger, canAnswer }
 }
 
-function FriendlyPanel({
+function FriendlyPanel(props: {
+  match: FriendlyMatch
+  opponent: string
+  opponentOnScout: boolean
+  isLogger: boolean
+  canAnswer: boolean
+}) {
+  const { match, isLogger } = props
+  const status = <FriendlyStatus {...props} />
+  const canDelete = isLogger && match.trust !== 'confirmed'
+  if (!canDelete) return status
+  return (
+    <div className="flex flex-col gap-3">
+      {status}
+      <div className="flex justify-end">
+        <ActionButton
+          action={deleteMatch.bind(null, match.id, '/teams')}
+          confirm="Delete this friendly result? Its goals and cards are removed from everyone's stats."
+          className="rounded-full px-4 py-2 text-sm font-semibold text-live ring-1 ring-live/30 hover:bg-live/10"
+          pendingLabel="Deleting…"
+        >
+          Delete result
+        </ActionButton>
+      </div>
+    </div>
+  )
+}
+
+function FriendlyStatus({
   match,
   opponent,
+  opponentOnScout,
   isLogger,
   canAnswer,
 }: {
   match: FriendlyMatch
   opponent: string
+  opponentOnScout: boolean
   isLogger: boolean
   canAnswer: boolean
 }) {
@@ -315,10 +351,17 @@ function FriendlyPanel({
         </div>
       </section>
     )
+  if (match.trust === 'pending' && isLogger && !opponentOnScout)
+    return (
+      <p className="rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/5">
+        <b>{opponent}</b> isn’t on The Scout, so there’s nobody to confirm this result.{' '}
+        {match.locked_at ? 'It’s locked.' : 'Lock it from the scorekeeper tools when it’s final.'}
+      </p>
+    )
   if (match.trust === 'pending' && isLogger)
     return (
       <p className="rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/5">
-        Waiting for <b>{opponent}</b> to confirm. If they aren’t on The Scout yet, it stays <b>Pending</b>.
+        Waiting for <b>{opponent}</b> to confirm.
       </p>
     )
   if (match.trust === 'disputed')

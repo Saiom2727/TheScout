@@ -185,6 +185,18 @@ export async function updateMatchDetails(_: State, formData: FormData): Promise<
 
 export async function deleteMatch(matchId: string, backTo: string): Promise<ActionResult> {
   const supabase = await createClient()
+  const { data: match } = await supabase
+    .from('matches')
+    .select('kind, logged_by:teams!matches_logged_by_team_fkey(slug)')
+    .eq('id', matchId)
+    .maybeSingle()
+  if (match?.kind === 'friendly') {
+    // Friendlies are deleted by the team that logged them (not organisers).
+    const { error } = await supabase.rpc('delete_friendly', { p_match: matchId })
+    if (error) return fail(dbErrorMessage(error))
+    revalidatePath('/', 'layout')
+    redirect(match.logged_by ? `/teams/${match.logged_by.slug}` : '/teams')
+  }
   const { data, error } = await supabase.from('matches').delete().eq('id', matchId).select('id')
   if (error) return fail(dbErrorMessage(error))
   if (!data?.length) return fail('Only organisers can delete a match.')

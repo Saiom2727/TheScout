@@ -34,7 +34,19 @@ export type PlayerCardData = {
   url: string
 }
 
-export type CardData = MatchCardData | PlayerCardData
+/** One award from a concluded tournament (champion, Golden Boot, best defence…). */
+export type AwardCardData = {
+  kind: 'award'
+  tournament: string
+  title: string
+  headline: string
+  sub: string | null
+  badge: { short: string; color: string } | null
+  stats: { label: string; value: number | string }[]
+  url: string
+}
+
+export type CardData = MatchCardData | PlayerCardData | AwardCardData
 
 export const SIZES: Record<CardFormat, { w: number; h: number }> = {
   story: { w: 1080, h: 1920 },
@@ -194,6 +206,60 @@ export async function renderCard(
     }
     ctx.textAlign = 'left'
     drawFooter(ctx, w, h, pad, t, data.date ? `FULL TIME · ${data.date}` : 'FULL TIME', data.trust, S, D)
+  } else if (data.kind === 'award') {
+    ctx.fillStyle = t.muted
+    ctx.font = S(36)
+    fitText(ctx, data.tournament.toUpperCase(), w - pad * 2, (px) => S(px), 36)
+    ctx.fillText(data.tournament.toUpperCase(), pad, pad + 110)
+    let y = opts.format === 'story' ? h * 0.3 : h * 0.22
+    if (data.badge) {
+      ctx.fillStyle = data.badge.color
+      ctx.beginPath()
+      ctx.roundRect(pad, y, 200, 200, 40)
+      ctx.fill()
+      ctx.fillStyle = luminance(data.badge.color) > 0.4 ? '#0c0d10' : '#ffffff'
+      ctx.textAlign = 'center'
+      fitText(ctx, data.badge.short.slice(0, 4), 170, (px) => D(px), 88)
+      ctx.fillText(data.badge.short.slice(0, 4), pad + 100, y + 132)
+      ctx.textAlign = 'left'
+      y += 290
+    } else {
+      y += 120
+    }
+    // Award title as a pill in the accent colour.
+    const label = data.title.toUpperCase()
+    ctx.font = D(44, false)
+    const lw = ctx.measureText(label).width + 56
+    ctx.fillStyle = t.accent
+    ctx.beginPath()
+    ctx.roundRect(pad, y - 54, lw, 76, 38)
+    ctx.fill()
+    ctx.fillStyle = t.bg === '#0c0d10' || opts.photo ? '#0c0d10' : t.bg
+    ctx.fillText(label, pad + 28, y + 2)
+    y += 170
+    ctx.fillStyle = t.fg
+    fitText(ctx, data.headline.toUpperCase(), w - pad * 2, (px) => D(px), 140)
+    ctx.fillText(data.headline.toUpperCase(), pad, y)
+    if (data.sub) {
+      ctx.font = S(40)
+      ctx.fillStyle = t.muted
+      fitText(ctx, data.sub, w - pad * 2, (px) => S(px), 40)
+      ctx.fillText(data.sub, pad, y + 70)
+    }
+    if (data.stats.length) {
+      const cw = (w - pad * 2) / data.stats.length
+      data.stats.forEach((s, i) => {
+        const x = pad + i * cw
+        ctx.fillStyle = t.accent === '#d4ff3a' ? '#d4ff3a' : t.fg
+        fitText(ctx, String(s.value), cw - 24, (px) => D(px), 170)
+        ctx.fillText(String(s.value), x, y + 330)
+        ctx.font = S(32, 700)
+        ctx.fillStyle = t.muted
+        fitText(ctx, s.label.toUpperCase(), cw - 24, (px) => S(px, 700), 32)
+        ctx.fillText(s.label.toUpperCase(), x, y + 380)
+      })
+    }
+    drawFooter(ctx, w, h, pad, t, 'TOURNAMENT AWARDS', 'Pending', S, D, true)
   } else {
     const top = opts.format === 'story' ? h * 0.42 : h * 0.3
     ctx.fillStyle = t.fg

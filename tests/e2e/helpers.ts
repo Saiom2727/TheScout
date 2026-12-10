@@ -80,8 +80,12 @@ export async function expectAccessible(page: Page) {
   ).toEqual([])
 }
 
+/** Auto-confirm both browser dialogs and the site's themed confirm dialog. */
 export function acceptDialogs(page: Page) {
   page.on('dialog', (d) => void d.accept())
+  void page.addLocatorHandler(page.locator('dialog[open] [data-confirm-ok]'), async (ok) => {
+    await ok.click()
+  })
 }
 
 export const rand = () => Math.random().toString(36).slice(2, 6).toUpperCase()

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { ChevronLeft, RotateCcw, X } from 'lucide-react'
 import type { MatchRow } from '@/lib/sports/types'
 import { cx } from '@/ui/cx'
+import { uuid } from '@/lib/uuid'
 import { logTap, setMatchStatus, undoLastEvent } from './actions'
 
 type Player = { id: string; display_name: string; jersey_number: number | null }
@@ -81,7 +82,7 @@ export function TapPad({
     if (!sheet) return
     const team = sheet.side === 'home' ? match.home : match.away
     send({
-      client_event_id: crypto.randomUUID(),
+      client_event_id: uuid(),
       team_id: team.id,
       type: sheet.type,
       membership_id: scorer?.id ?? null,

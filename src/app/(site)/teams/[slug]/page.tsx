@@ -9,6 +9,8 @@ import { POSITION_LABELS, POSITIONS, type Position } from '@/lib/sports/types'
 import { readableOn } from '@/ui/color'
 import { FollowButton } from '@/features/identity/components'
 import { isFollowing } from '@/features/identity/queries'
+import { getTitles } from '@/features/competitions/queries'
+import { TitlesList } from '@/features/competitions/titles'
 import { MatchCard } from '@/features/matches/match-card'
 import { requestClaim } from '@/features/teams/actions'
 import {
@@ -35,12 +37,13 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
   const team = await getTeamBySlug(slug)
   if (!team) notFound()
   const me = await getMe()
-  const [roster, matches, events, manager, following] = await Promise.all([
+  const [roster, matches, events, manager, following, titles] = await Promise.all([
     getRoster(team.id),
     getTeamMatches(team.id),
     getTeamEvents(team.id),
     canManageTeam(team.org_id),
     isFollowing(team.org.actor.id),
+    getTitles([team.id]),
   ])
   const stats = new Map(computePlayerStats(events).map((s) => [s.membershipId, s]))
   const active = roster.filter((r) => r.status === 'active')
@@ -110,9 +113,12 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
               )}
             </div>
           </div>
-          <dl className="mt-8 grid max-w-lg grid-cols-4 gap-2">
+          <dl
+            className={`mt-8 grid gap-2 ${titles.length ? 'max-w-xl grid-cols-5' : 'max-w-lg grid-cols-4'}`}
+          >
             {[
               ['Players', players.length],
+              ...(titles.length ? [['Titles', titles.length] as const] : []),
               ['Won', record.W],
               ['Drawn', record.D],
               ['Lost', record.L],
@@ -212,6 +218,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
         </div>
 
         <aside className="flex flex-col gap-8">
+          <TitlesList titles={titles} />
           {upcoming.length > 0 && (
             <section>
               <SectionTitle>Next up</SectionTitle>

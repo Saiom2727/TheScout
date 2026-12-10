@@ -29,6 +29,25 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261210120000_feedback_round_2.sql`
+
+- **Date written:** 2026-12-10 · **Author:** Claude (AI assistant) · **Phase:** feedback round 2
+- **Summary:** unique team names, "is this team on The Scout?", delete a friendly, delete a team, requests to join a tournament.
+- **Objects:**
+  - **Data:** teams whose names clash (ignoring case/spaces) are renamed: the oldest keeps its name, later ones get " 2", " 3"…
+  - Unique index `teams_name_unique` on `lower(btrim(name))`; trigger `teams_name_free` (`private.team_name_free()`) trims the name and raises a readable 23505 message.
+  - `v2.log_friendly` (replaced): a typed opponent name that matches an existing team uses that team.
+  - `v2.team_on_scout(team)` (anon + authenticated): true when the team's organisation has any member.
+  - `private.drop_orphan_unclaimed_team(team)`: removes an unclaimed team (no members, matches, entries or roster) and its own organisation/actor.
+  - `v2.delete_friendly(match)`: the logger or the logging team's admins; refused once both teams confirmed.
+  - `v2.delete_team(team)`: org owners only; refused if the team has entries, competition matches, or friendlies logged by another team or confirmed. Deletes its friendlies, roster, team, and its community organisation when nothing else uses it.
+  - Table `v2.entry_requests` (team or new team name, contact name, phone, note, status). RLS: requester and the edition's organisers read; no direct writes. One pending request per person per tournament.
+  - `v2.request_entry(edition, contact, phone, team?, team_name?, note?)`, `v2.resolve_entry_request(request, accept, group?)`.
+  - `notifications.kind` check: adds `entry_request`, `entry_request_accepted`, `entry_request_declined`.
+- **Destructive?** Data: duplicate team names are renamed (no rows deleted). No backup is taken by the migration. On v2-local there were no duplicates.
+- **Applied:** v2-local ✓ 2026-12-10 (pgTAP 222/222, new `07_feedback_round_2`: 33 tests) · **v2-demo ☐** (paste the migration file once, after 0011; KI-129) · final ☐
+- **Rollback:** forward-fix only. By hand: drop the new functions, trigger, index and table; restore the 0009 `log_friendly` and the 0011 notifications check. Renamed teams are not renamed back.
+
 ### `20261209120000_feedback_round.sql`
 
 - **Date written:** 2026-12-09 · **Author:** Claude (AI assistant) · **Phase:** feedback round

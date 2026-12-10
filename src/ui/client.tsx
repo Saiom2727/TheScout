@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cx } from './cx'
+import { confirmDialog } from './confirm'
 
 /** Timestamp in the viewer's timezone (the server renders UTC until hydrated). */
 export function LocalTime({
@@ -55,8 +56,8 @@ export function ActionButton({
       disabled={pending}
       aria-label={ariaLabel}
       className={cx('inline-flex items-center justify-center gap-1.5 disabled:opacity-50', className)}
-      onClick={() => {
-        if (confirm && !window.confirm(confirm)) return
+      onClick={async () => {
+        if (confirm && !(await confirmDialog(confirm))) return
         start(async () => {
           const r = (await action()) as { ok?: boolean; error?: string } | undefined
           // Server actions return { ok: false, error } instead of throwing: show it.

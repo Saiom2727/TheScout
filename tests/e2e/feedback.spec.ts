@@ -137,6 +137,8 @@ test('teams: mine first, captain picker, hand ownership to the captain', async (
   await pete.getByLabel('Position').selectOption('GK')
   await pete.getByRole('button', { name: 'Save' }).click()
   await expect(pete.getByText('GK · no account linked')).toBeVisible()
+  // Saving folds the editor away: the roster shows the new values, not a "Saved" form.
+  await expect(pete.getByLabel('Position')).toBeHidden()
 
   await owner.goto('/teams')
   const mine = owner.getByRole('region', { name: 'Your teams' })
@@ -242,9 +244,7 @@ test('conclude a league: champion, golden boot and summary cards', async ({ page
   await expect(conclude.getByLabel('Champion')).toHaveValue(/.+/) // suggested from the table
   await expect(conclude.getByLabel('Champion').locator('option:checked')).toHaveText(home)
   await conclude.getByRole('button', { name: 'Conclude tournament' }).click()
-  await expect(conclude.getByText(`Concluded: ${home} are the champions.`)).toBeVisible()
-
-  await page.goto(base)
+  await expect(page).toHaveURL(base) // straight to the tournament home with the summary
   const summary = page.getByRole('region', { name: 'Tournament summary' })
   await expect(summary.getByText('Champions')).toBeVisible()
   await expect(summary.getByRole('link', { name: home })).toBeVisible()
@@ -258,6 +258,19 @@ test('conclude a league: champion, golden boot and summary cards', async ({ page
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
+
+  // Every award has its own share card.
+  for (const award of ['Champions', 'Golden Boot', 'In numbers'])
+    await expect(summary.getByRole('link', { name: `Share card: ${award}` })).toBeVisible()
+  await expect(summary.getByRole('link', { name: 'Share card: Most assists' })).toHaveCount(0) // none logged
+  await summary.getByRole('link', { name: 'Share card: Golden Boot' }).click()
+  await expect(page.getByRole('heading', { name: 'Golden Boot' })).toBeVisible()
+  await expect(page.getByRole('img', { name: /preview/i })).toBeVisible()
+
+  // The win shows on the team's profile.
+  await page.goto(base)
+  await summary.getByRole('link', { name: home }).click()
+  await expect(page.getByRole('region', { name: '1 tournament win' })).toBeVisible()
 })
 
 test('groups: draw groups, play the group stage, then create the knockout stage', async ({ page }) => {

@@ -7,6 +7,7 @@ import { getMe } from '@/lib/auth/viewer'
 import { reportError } from '@/lib/errors'
 import { dbErrorMessage, formFields, handleSchema, hexColor, invalid, optionalText } from '@/lib/forms'
 import { fail, ok, type ActionResult } from '@/lib/result'
+import { scheduleRounds } from '@/lib/sports/schedule'
 import { computeStandings, knockoutSeeds, roundRobin } from '@/lib/sports/standings'
 import { createClient } from '@/lib/supabase/server'
 import { isValidTimeZone, zonedLocalToUtc } from '@/lib/time'
@@ -206,7 +207,10 @@ export async function removeEntry(editionId: string, teamId: string): Promise<Ac
 const generateSchema = z.object({
   edition_id: z.uuid(),
   first_kickoff: z.string().optional(),
+  interval_unit: z.enum(['days', 'minutes']).default('days'),
   days_between: z.coerce.number().int().min(0).max(60).default(7),
+  minutes_between: z.coerce.number().int().min(5).max(480).default(30),
+  pitches: z.coerce.number().int().min(1).max(8).default(1),
   double_round: z
     .literal('on')
     .optional()
@@ -254,22 +258,23 @@ export async function generateFixtures(_: State, formData: FormData): Promise<St
     kickoff_at: string | null
     timezone: string
   }[] = []
-  for (const [group, teamIds] of groups) {
-    roundRobin(teamIds, d.double_round).forEach((pairs, r) => {
-      const kickoff = first
-        ? new Date(new Date(first).getTime() + r * d.days_between * 86_400_000).toISOString()
-        : null
-      for (const [home, away] of pairs) {
-        rows.push({
-          kind: 'competition',
-          edition_id: d.edition_id,
-          home_team_id: home,
-          away_team_id: away,
-          round_label: group ? `Group ${group} · MD ${r + 1}` : `Matchday ${r + 1}`,
-          kickoff_at: kickoff,
-          timezone: edition.timezone,
-        })
-      }
+  const perGroup = [...groups].map(([group, teamIds]) =>
+    roundRobin(teamIds, d.double_round).map((pairs) => pairs.map(([home, away]) => ({ group, home, away }))),
+  )
+  const firstAt = first ? new Date(first) : null
+  const mode =
+    d.interval_unit === 'minutes'
+      ? ({ mode: 'minutes', minutes: d.minutes_between, pitches: d.pitches } as const)
+      : ({ mode: 'days', days: d.days_between } as const)
+  for (const f of scheduleRounds(perGroup, firstAt, mode)) {
+    rows.push({
+      kind: 'competition',
+      edition_id: d.edition_id,
+      home_team_id: f.home,
+      away_team_id: f.away,
+      round_label: f.group ? `Group ${f.group} · MD ${f.round + 1}` : `Matchday ${f.round + 1}`,
+      kickoff_at: f.kickoff?.toISOString() ?? null,
+      timezone: edition.timezone,
     })
   }
   if (!rows.length) return fail('Each group needs at least 2 teams.')
@@ -547,8 +552,14 @@ export async function concludeEdition(_: State, formData: FormData): Promise<Sta
     p_champion: parsed.data.champion_team_id,
   })
   if (error) return fail(dbErrorMessage(error))
+  const { data: e } = await supabase
+    .from('competition_editions')
+    .select('slug')
+    .eq('id', parsed.data.edition_id)
+    .single()
   revalidatePath('/', 'layout')
-  return ok(undefined, 'Tournament concluded.')
+  // The tournament home now shows the champion, awards and share cards.
+  redirect(e ? `/tournaments/${e.slug}` : '/tournaments')
 }
 
 export async function reopenEdition(editionId: string): Promise<ActionResult> {
@@ -557,4 +568,62 @@ export async function reopenEdition(editionId: string): Promise<ActionResult> {
   if (error) return fail(dbErrorMessage(error))
   revalidatePath('/', 'layout')
   return ok(undefined)
+}
+
+// ---------------------------------------------------------------- join requests
+
+const requestSchema = z
+  .object({
+    edition_id: z.uuid(),
+    slug: z.string().min(1),
+    team_id: optionalUuid,
+    team_name: optionalText(60),
+    contact_name: z.string().trim().min(2, 'Add your name.').max(60),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^\+?[0-9][0-9 ()-]{5,19}$/, 'Enter a phone number (digits, spaces, + ( ) -).'),
+    note: optionalText(280),
+  })
+  .refine((d) => d.team_id || (d.team_name && d.team_name.length >= 2), {
+    message: 'Name your team.',
+    path: ['team_name'],
+  })
+
+/** A visitor asks the organisers to let their team in (with a phone number to reach them). */
+export async function requestEntry(_: State, formData: FormData): Promise<State> {
+  if (!(await getMe())) redirect('/onboarding')
+  const parsed = requestSchema.safeParse(formFields(formData))
+  if (!parsed.success) return invalid(parsed.error)
+  const d = parsed.data
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('request_entry', {
+    p_edition: d.edition_id,
+    p_team: d.team_id ?? undefined,
+    p_team_name: d.team_id ? undefined : d.team_name,
+    p_contact: d.contact_name,
+    p_phone: d.phone,
+    p_note: d.note,
+  })
+  if (error?.code === '23505' && /team called/i.test(error.message))
+    return fail(error.message, { team_name: [error.message] })
+  if (error) return fail(dbErrorMessage(error))
+  revalidatePath('/', 'layout')
+  return ok(undefined, 'Request sent. The organiser will review it and may call you.')
+}
+
+export async function resolveEntryRequest(
+  requestId: string,
+  accept: boolean,
+  group?: string,
+): Promise<ActionResult> {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('resolve_entry_request', {
+    p_request: requestId,
+    p_accept: accept,
+    p_group: group || undefined,
+  })
+  if (error) return fail(dbErrorMessage(error))
+  revalidatePath('/', 'layout')
+  return ok(undefined, accept ? 'Team added.' : 'Request declined.')
 }

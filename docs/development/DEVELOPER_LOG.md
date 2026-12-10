@@ -743,3 +743,68 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Not done / limits:** KI-125 (existing contrast issue on match cards), KI-126 (old 0 values), KI-127 (limits of this round).
 
 **User action:** paste `supabase/migrations/20261209120000_feedback_round.sql` into the demo project's SQL editor once, after 0010 (KI-128).
+
+---
+
+## 2026-12-10: Feedback round 2 (bugs, friendlies, teams, tournaments, themed dialogs)
+
+**Phase:** feedback round · **Branch:** `v2` · **Author(s):** Claude (AI assistant)
+
+**1. Bugs**
+
+- **Tap-Pad error:** reproduced over the LAN address (`http://<lan-ip>:3100`, `isSecureContext` false): `pageerror: crypto.randomUUID is not a function` on the first tap. Browsers only offer `crypto.randomUUID` on https/localhost, and testing on phones over Wi-Fi is plain http.
+  - New `src/lib/uuid.ts` falls back to `crypto.getRandomValues` (v4 format; unit-tested with `randomUUID` removed).
+  - Re-checked over the LAN address after the fix: the yellow card saved ("Yellow · … ✓"), `randomUUID` still `undefined` in that page.
+  - Same cause would have broken "Copy" for invite links over the LAN: new `src/lib/clipboard.ts` falls back to `execCommand('copy')`. Not separately tested on a phone.
+- **Player edit stayed on "Saved.":** the roster spot editor now folds away after a successful save, so the row shows the new values. e2e asserts the form is hidden after saving.
+
+**2. Friendlies**
+
+- **No confirmation for teams not on The Scout** (`v2.team_on_scout`: does anyone run the team?). The logger sees "<team> isn't on The Scout, so there's nobody to confirm this result" instead of "Waiting for…". Such teams never had admins to notify, so no request was being sent; only the wording was wrong.
+  - Typing an existing team's name as the opponent now reuses that team (needed once names are unique).
+- **Delete result:** "Delete result" on the match page for the logger / logging team's admins (`v2.delete_friendly`). Refused once both teams confirmed it. An unclaimed opponent team left with no matches is removed too. The old "Delete match" in Match details also routes friendlies through this.
+
+**3. Teams and profiles**
+
+- **Unique team names**, ignoring case and surrounding spaces: unique index + trigger with a readable message shown on the Team name field.
+- **Delete team** (owners, Manage → bottom). Deletes the team, its roster, the friendlies it logged, and its own small organisation. Refused if the team played in a tournament or is in a result another team logged (or confirmed).
+- **Tournament wins:** a trophy box on the team page (and a "Titles" count in the header) and on player profiles. A player gets a title when they were in the champion team's squad (by roster dates) when the tournament ended.
+
+**4. Tournaments**
+
+- **Fixture spacing in minutes** for one-day events: "Days apart" or "Same day (minutes)" with minutes between kick-offs and number of pitches. Rounds stay in order and groups alternate inside a round (`src/lib/sports/schedule.ts`, unit-tested).
+- **Ask to join:** an "Ask to join" button for visitors on every open tournament → `/tournaments/<slug>/request`.
+  - Signed-in users pick one of their teams or name a new one, and add a contact name, phone and an optional message.
+  - Organisers get a notification and a "Join requests" box on Manage with a `tel:` link. They accept (choosing a group in group competitions) or decline.
+  - A new team is created on accept, owned by the requester, who is notified either way.
+  - Phone numbers are readable by the requester and organisers only (RLS).
+- **After concluding** the organiser lands on the tournament home with the summary.
+- **Share card for every award:** each award card (Champions, Golden Boot, Most assists, Most player of the match, Best attack, Best defence, In numbers) has a "Share card" link to `/share/tournament/<slug>/<award>`, using the existing studio with a new `award` card layout.
+
+**5. Themed confirmation dialogs**
+
+- `src/ui/confirm.tsx`: `confirmDialog(message)` + `<ConfirmHost />` (native `<dialog>`, `role="alertdialog"`, Esc/backdrop cancel). Delete/remove wording gets a red button.
+- Every `window.confirm` in `src/` is replaced, including `ActionButton`, which covers removing goals and every other existing confirm. The e2e `acceptDialogs` helper also clicks the themed dialog's confirm button.
+
+**Decisions**
+
+- Deleting results/teams is refused where it would erase another team's confirmed record, rather than silently changing their history.
+- Join requests need an account (so organisers know who asked, and the requester gets the answer as a notification).
+- Unique names: existing duplicates are renamed by the migration (" 2", " 3"…, oldest keeps the name) so the index can be built.
+
+**Database changes**
+
+- Migration `20261210120000_feedback_round_2.sql` (applied to: v2-local). See DATABASE_CHANGELOG.
+
+**Tests run and outcomes (2026-12-10)**
+
+- `npm run test:db` (resets the local DB; it only held e2e test accounts, checked first): **222/222**. New `07_feedback_round_2`: 33 tests.
+- `npm run check` (lint, typecheck, format, Vitest, build): clean. Vitest **77/77** (new: `uuid`, `schedule`).
+- Playwright full run: **43 passed, 2 skipped**.
+  - New `feedback-2.spec.ts` (4 tests: themed dialog + friendly vs team not on The Scout + delete result; unique names + delete team; 30-minute schedule; ask to join → accept) passed 3× in a row with `--repeat-each=3`.
+  - `feedback.spec.ts` was updated for the roster editor folding away, the redirect after concluding, award share cards and the team's title box.
+- Tap-Pad over the LAN address: checked with a temporary Playwright spec against `http://<lan-ip>:3100`, deleted afterwards.
+
+**Not done / limits:** KI-129 (migration not on demo), KI-130 (limits of this round), KI-131 (one unexplained console 404 over the LAN).
+
+**User action:** paste `supabase/migrations/20261210120000_feedback_round_2.sql` into the demo project's SQL editor once, after 0011 (KI-129).

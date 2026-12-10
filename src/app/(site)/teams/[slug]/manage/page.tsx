@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import { requireMe } from '@/lib/auth/viewer'
 import {
+  deleteTeam,
   grantCaptainOwnership,
   removeRosterSpot,
   removeTeamAccess,
@@ -195,6 +196,25 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
             <SectionTitle>Team details</SectionTitle>
             <EditTeamForm team={team} />
           </section>
+          {myRole === 'owner' && (
+            <section aria-labelledby="danger-title" className="rounded-3xl bg-live/5 p-5 ring-1 ring-live/20">
+              <h2 id="danger-title" className="font-display text-lg font-extrabold uppercase text-live">
+                Delete team
+              </h2>
+              <p className="mt-1 text-sm text-ink/75">
+                Removes {team.name}, its roster and the friendlies it logged. Teams that played in a
+                tournament, or appear in another team’s results, can’t be deleted.
+              </p>
+              <ActionButton
+                action={deleteTeam.bind(null, team.id)}
+                confirm={`Delete ${team.name}? This can’t be undone.`}
+                pendingLabel="Deleting…"
+                className="mt-4 rounded-full bg-live px-5 py-2.5 text-sm font-bold text-white hover:bg-live/90"
+              >
+                Delete team
+              </ActionButton>
+            </section>
+          )}
         </div>
       </div>
     </div>

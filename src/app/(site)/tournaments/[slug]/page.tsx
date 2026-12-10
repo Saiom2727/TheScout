@@ -3,14 +3,12 @@ import { notFound } from 'next/navigation'
 import { CalendarPlus } from 'lucide-react'
 import type { MatchRow } from '@/lib/sports/types'
 import {
+  getConcludedSummary,
   getEditionBySlug,
-  getEditionEvents,
   getEditionMatches,
-  getEntries,
   getMyStaffRole,
 } from '@/features/competitions/queries'
 import { AwardsSummary } from '@/features/competitions/awards'
-import { tournamentAwards } from '@/lib/sports/awards'
 import { MatchCard } from '@/features/matches/match-card'
 import { EmptyState, SectionTitle } from '@/ui/misc'
 
@@ -45,13 +43,11 @@ export default async function EditionMatchesPage({ params }: { params: Promise<{
   const upcoming = matches.filter((m) => m.status === 'scheduled' || m.status === 'postponed')
   const results = matches.filter((m) => m.status === 'finished').reverse()
   const goals = results.reduce((s, m) => s + m.home_score + m.away_score, 0)
-  const summary = e.concluded_at
-    ? await concludedSummary(e.id, e.champion_team_id, e.bracket_size, matches)
-    : null
+  const summary = e.concluded_at ? await getConcludedSummary(e) : null
 
   return (
     <div className="flex flex-col gap-10">
-      {summary && <AwardsSummary {...summary} />}
+      {summary && <AwardsSummary {...summary} shareBase={`/share/tournament/${e.slug}`} />}
       <div className="grid gap-10 lg:grid-cols-[1fr_300px]">
         <div className="flex flex-col gap-10">
           <RoundBlock
@@ -88,21 +84,6 @@ export default async function EditionMatchesPage({ params }: { params: Promise<{
       </div>
     </div>
   )
-}
-
-async function concludedSummary(
-  editionId: string,
-  championId: string | null,
-  bracketSize: number | null,
-  matches: MatchRow[],
-) {
-  const [entries, events] = await Promise.all([getEntries(editionId), getEditionEvents(editionId)])
-  const teams = entries.map((x) => x.team)
-  return {
-    champion: teams.find((t) => t.id === championId) ?? null,
-    awards: tournamentAwards(teams, matches, events, championId, bracketSize),
-    teams: new Map(teams.map((t) => [t.id, t])),
-  }
 }
 
 function RoundBlock({ title, list }: { title: React.ReactNode; list: MatchRow[] }) {

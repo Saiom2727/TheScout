@@ -52,6 +52,7 @@ export async function createTeam(_: State, formData: FormData): Promise<State> {
     p_city: d.city,
     p_age_group: d.age_group,
   })
+  if (error?.code === '23505') return fail(dbErrorMessage(error), { name: [dbErrorMessage(error)] })
   if (error) {
     reportError(error, { where: 'teams.create', code: error.code ?? 'none' })
     return fail(dbErrorMessage(error))
@@ -78,6 +79,7 @@ export async function updateTeam(_: State, formData: FormData): Promise<State> {
     })
     .eq('id', team_id)
     .select('id')
+  if (error?.code === '23505') return fail(dbErrorMessage(error), { name: [dbErrorMessage(error)] })
   if (error) return fail(dbErrorMessage(error))
   if (!data?.length) return fail('You don’t have permission to edit this team.')
   revalidatePath('/', 'layout')
@@ -282,4 +284,13 @@ export async function removeTeamAccess(orgId: string, profileId: string): Promis
   if (!data?.length) return fail('You can’t remove that person.')
   revalidatePath('/', 'layout')
   return ok(undefined)
+}
+
+/** Owners delete a team (and the friendlies it logged). The DB refuses teams other people's records depend on. */
+export async function deleteTeam(teamId: string): Promise<ActionResult> {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('delete_team', { p_team: teamId })
+  if (error) return fail(dbErrorMessage(error))
+  revalidatePath('/', 'layout')
+  redirect('/teams')
 }

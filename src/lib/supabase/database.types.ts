@@ -448,6 +448,81 @@ export type Database = {
           },
         ]
       }
+      entry_requests: {
+        Row: {
+          contact_name: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          edition_id: string
+          id: string
+          note: string | null
+          phone: string
+          requested_by: string
+          status: string
+          team_id: string | null
+          team_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          contact_name: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          edition_id: string
+          id?: string
+          note?: string | null
+          phone: string
+          requested_by: string
+          status?: string
+          team_id?: string | null
+          team_name?: string | null
+        }
+        Update: {
+          contact_name?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          edition_id?: string
+          id?: string
+          note?: string | null
+          phone?: string
+          requested_by?: string
+          status?: string
+          team_id?: string | null
+          team_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'entry_requests_decided_by_fkey'
+            columns: ['decided_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'entry_requests_edition_id_fkey'
+            columns: ['edition_id']
+            isOneToOne: false
+            referencedRelation: 'competition_editions'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'entry_requests_requested_by_fkey'
+            columns: ['requested_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'entry_requests_team_id_fkey'
+            columns: ['team_id']
+            isOneToOne: false
+            referencedRelation: 'teams'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -1487,6 +1562,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_friendly: { Args: { p_match: string }; Returns: undefined }
+      delete_team: { Args: { p_team: string }; Returns: undefined }
       edition_for_invite: {
         Args: { p_code: string }
         Returns: {
@@ -1593,7 +1670,22 @@ export type Database = {
           unread: number
         }[]
       }
+      request_entry: {
+        Args: {
+          p_contact: string
+          p_edition: string
+          p_note?: string
+          p_phone: string
+          p_team?: string
+          p_team_name?: string
+        }
+        Returns: string
+      }
       request_roster_claim: { Args: { p_membership: string }; Returns: undefined }
+      resolve_entry_request: {
+        Args: { p_accept: boolean; p_group?: string; p_request: string }
+        Returns: undefined
+      }
       resolve_roster_claim: { Args: { p_approve: boolean; p_membership: string }; Returns: undefined }
       respond_entry_invite: { Args: { p_accept: boolean; p_invite: string }; Returns: undefined }
       respond_friendly: {
@@ -1616,6 +1708,7 @@ export type Database = {
         Returns: undefined
       }
       start_direct_conversation: { Args: { p_other: string }; Returns: string }
+      team_on_scout: { Args: { p_team: string }; Returns: boolean }
       undo_last_event: { Args: { p_match: string }; Returns: string }
       void_event: { Args: { p_event: string }; Returns: undefined }
     }

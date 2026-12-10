@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Barlow_Condensed, Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { PwaSupport } from '@/features/shell/pwa'
+import { ConfirmHost } from '@/ui/confirm'
 import { env } from '@/lib/env'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-full flex-col">
         {children}
         <PwaSupport />
+        <ConfirmHost />
       </body>
     </html>
   )

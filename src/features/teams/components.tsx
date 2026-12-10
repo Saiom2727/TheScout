@@ -214,8 +214,13 @@ export function RosterSpotEditor({
 }) {
   const [state, action] = useActionState(updateRosterSpot, null)
   const errors = state && !state.ok ? state.fieldErrors : undefined
+  const ref = useRef<HTMLDetailsElement>(null)
+  // Saved → fold the editor away; the roster row above already shows the new values.
+  useEffect(() => {
+    if (state?.ok && ref.current) ref.current.open = false
+  }, [state])
   return (
-    <details className="group">
+    <details ref={ref} className="group">
       <summary
         className="cursor-pointer list-none rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"
         aria-label={`Edit ${spot.display_name}`}
@@ -255,7 +260,7 @@ export function RosterSpotEditor({
           />
           Captain
         </label>
-        <FormAlert state={state} />
+        {state && !state.ok && <FormAlert state={state} />}
         <SubmitButton size="sm" pendingText="Saving…">
           Save
         </SubmitButton>

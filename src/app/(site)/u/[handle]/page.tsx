@@ -17,6 +17,8 @@ import {
   getPersonMemberships,
   isFollowing,
 } from '@/features/identity/queries'
+import { getTitles } from '@/features/competitions/queries'
+import { TitlesList } from '@/features/competitions/titles'
 import { MessageButton } from '@/features/messaging/components'
 import { FeedList } from '@/features/social/post-card'
 import { getFeed } from '@/features/social/queries'
@@ -61,7 +63,22 @@ export default async function PersonPage({
     getPersonMemberships(profile.id),
     getFeed({ scope: 'actor', actorId: actor.id }),
   ])
-  const byTrust = await getPersonCareerTotals(memberships.filter((m) => m.role === 'player').map((m) => m.id))
+  const playerSpots = memberships.filter((m) => m.role === 'player')
+  const [byTrust, teamTitles] = await Promise.all([
+    getPersonCareerTotals(playerSpots.map((m) => m.id)),
+    getTitles([...new Set(playerSpots.map((m) => m.team.id))]),
+  ])
+  // A title counts when they were in the squad as the tournament finished.
+  const titles = teamTitles.filter((t) => {
+    const day = t.concluded_at!.slice(0, 10)
+    return playerSpots.some(
+      (m) =>
+        m.team.id === t.champion_team_id &&
+        (!m.started_on || m.started_on <= day) &&
+        (!m.ended_on || m.ended_on >= (t.starts_on ?? day)),
+    )
+  })
+  const teamNames = new Map(playerSpots.map((m) => [m.team.id, m.team.name]))
   const bucket = BUCKETS.find((b) => b.key === stats)?.key ?? defaultBucket(byTrust)
   const totals = byTrust[bucket]
   // Near-black default colour → use the brand volt so the banner still has life.
@@ -203,6 +220,7 @@ export default async function PersonPage({
         )}
 
         <aside className="flex flex-col gap-8">
+          <TitlesList titles={titles} teamNames={teamNames} />
           <section>
             <SectionTitle>Teams</SectionTitle>
             {current.length === 0 && former.length === 0 ? (

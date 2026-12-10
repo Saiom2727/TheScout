@@ -1,5 +1,6 @@
 'use client'
 
+import { confirmDialog } from '@/ui/confirm'
 import Link from 'next/link'
 import { useActionState, useEffect, useOptimistic, useRef, useState, useTransition } from 'react'
 import { Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
@@ -191,8 +192,8 @@ export function PostMenu({ postId, body, canEdit }: { postId: string; body: stri
           type="button"
           disabled={pending}
           className="block w-full px-4 py-2 text-left text-sm text-live hover:bg-live/10"
-          onClick={() => {
-            if (!window.confirm('Delete this post?')) return
+          onClick={async () => {
+            if (!(await confirmDialog('Delete this post?'))) return
             start(async () => {
               await deletePost(postId)
             })
@@ -241,8 +242,8 @@ export function DeleteCommentButton({ commentId, postId }: { commentId: string; 
       type="button"
       disabled={pending}
       className="text-xs font-semibold text-ink/65 hover:text-live"
-      onClick={() => {
-        if (window.confirm('Delete this comment?'))
+      onClick={async () => {
+        if (await confirmDialog('Delete this comment?'))
           start(async () => void (await deleteComment(commentId, postId)))
       }}
     >

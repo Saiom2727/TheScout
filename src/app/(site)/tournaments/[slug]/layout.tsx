@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { CalendarDays, MapPin, Settings } from 'lucide-react'
+import { CalendarDays, MapPin, Settings, UserPlus } from 'lucide-react'
 import { dateRange, PhaseChip } from '@/features/competitions/edition-card'
 import { getEditionBySlug, getMyStaffRole } from '@/features/competitions/queries'
 import { ButtonLink } from '@/ui/button'
@@ -82,7 +82,7 @@ export default async function EditionLayout({
                 )}
               </div>
             </div>
-            {role === 'organizer' && (
+            {role === 'organizer' ? (
               <ButtonLink
                 href={`${base}/manage`}
                 variant="volt"
@@ -91,6 +91,18 @@ export default async function EditionLayout({
               >
                 <Settings className="size-4" aria-hidden /> Manage
               </ButtonLink>
+            ) : (
+              !role &&
+              !e.concluded_at && (
+                <ButtonLink
+                  href={`${base}/request`}
+                  variant="volt"
+                  size="sm"
+                  className="self-start sm:self-auto"
+                >
+                  <UserPlus className="size-4" aria-hidden /> Ask to join
+                </ButtonLink>
+              )
             )}
           </div>
           <div className="mt-8">

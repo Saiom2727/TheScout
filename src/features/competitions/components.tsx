@@ -1,6 +1,8 @@
 'use client'
 
+import { confirmDialog } from '@/ui/confirm'
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
+import { copyText } from '@/lib/clipboard'
 import type { TeamLite } from '@/lib/sports/types'
 import { ActionButton } from '@/ui/client'
 import { buttonClasses } from '@/ui/button'
@@ -25,6 +27,8 @@ import {
   generateFixtures,
   generateKnockoutStage,
   joinByInvite,
+  requestEntry,
+  resolveEntryRequest,
   setEntryGroup,
   setInviteLink,
   setStaff,
@@ -198,6 +202,7 @@ export function EntryForm({
 
 export function GenerateFixturesForm({ editionId, timezone }: { editionId: string; timezone: string }) {
   const [state, action] = useActionState(generateFixtures, null)
+  const [unit, setUnit] = useState<'days' | 'minutes'>('days')
   return (
     <ActionForm action={action} className="flex flex-col gap-4 rounded-3xl bg-ink p-5 text-white">
       <div>
@@ -215,22 +220,77 @@ export function GenerateFixturesForm({ editionId, timezone }: { editionId: strin
           className="h-12 rounded-xl border-2 border-white/20 bg-white px-4 text-base font-medium normal-case tracking-normal text-ink"
         />
       </label>
-      <div className="grid grid-cols-2 items-end gap-3">
-        <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-widest text-white/75">
-          Days between rounds
-          <input
-            name="days_between"
-            type="number"
-            min={0}
-            max={60}
-            defaultValue={7}
-            className="h-12 rounded-xl bg-white px-4 text-base text-ink"
-          />
-        </label>
-        <label className="flex h-12 items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" name="double_round" className="size-5 accent-volt" /> Home & away
-        </label>
-      </div>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-1.5 text-xs font-bold uppercase tracking-widest text-white/75">Spacing</legend>
+        <div className="grid grid-cols-2 gap-2 rounded-full bg-white/10 p-1 text-sm font-bold">
+          {(
+            [
+              ['days', 'Days apart'],
+              ['minutes', 'Same day (minutes)'],
+            ] as const
+          ).map(([v, label]) => (
+            <label
+              key={v}
+              className={cx(
+                'cursor-pointer rounded-full px-3 py-2 text-center has-focus-visible:outline-2 has-focus-visible:outline-volt',
+                unit === v ? 'bg-volt text-ink' : 'text-white/80',
+              )}
+            >
+              <input
+                type="radio"
+                name="interval_unit"
+                value={v}
+                checked={unit === v}
+                onChange={() => setUnit(v)}
+                className="sr-only"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+        {unit === 'days' ? (
+          <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-widest text-white/75">
+            Days between rounds
+            <input
+              name="days_between"
+              type="number"
+              min={0}
+              max={60}
+              defaultValue={7}
+              className="h-12 rounded-xl bg-white px-4 text-base text-ink"
+            />
+          </label>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-widest text-white/75">
+              Minutes between kick-offs
+              <input
+                name="minutes_between"
+                type="number"
+                min={5}
+                max={480}
+                step={5}
+                defaultValue={30}
+                className="h-12 rounded-xl bg-white px-4 text-base text-ink"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-widest text-white/75">
+              Pitches (games at once)
+              <input
+                name="pitches"
+                type="number"
+                min={1}
+                max={8}
+                defaultValue={1}
+                className="h-12 rounded-xl bg-white px-4 text-base text-ink"
+              />
+            </label>
+          </div>
+        )}
+      </fieldset>
+      <label className="flex items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" name="double_round" className="size-5 accent-volt" /> Home & away
+      </label>
       {state && !state.ok ? (
         <p role="alert" className="rounded-xl bg-white px-4 py-3 text-sm font-semibold text-live">
           {state.error}
@@ -546,12 +606,10 @@ export function InviteLinkPanel({ editionId, url }: { editionId: string; url: st
             <button
               type="button"
               onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(url)
+                // If copying is blocked the field can still be selected by hand.
+                if (await copyText(url)) {
                   setCopied(true)
                   setTimeout(() => setCopied(false), 2000)
-                } catch {
-                  /* clipboard blocked: the field can still be selected */
                 }
               }}
               className="h-11 rounded-full bg-ink px-4 text-sm font-bold text-white"
@@ -563,8 +621,8 @@ export function InviteLinkPanel({ editionId, url }: { editionId: string; url: st
             <button
               type="button"
               disabled={pending}
-              onClick={() => {
-                if (window.confirm('Make a new link? The old one stops working.'))
+              onClick={async () => {
+                if (await confirmDialog('Make a new link? The old one stops working.'))
                   run(() => setInviteLink(editionId, true))
               }}
               className="rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"
@@ -626,8 +684,12 @@ export function DrawGroupsForm({ editionId, teamCount }: { editionId: string; te
         <button
           type="button"
           disabled={pending}
-          onClick={() => {
-            if (window.confirm(`Draw ${teamCount} teams into ${count} groups? Current groups are replaced.`))
+          onClick={async () => {
+            if (
+              await confirmDialog(
+                `Draw ${teamCount} teams into ${count} groups? Current groups are replaced.`,
+              )
+            )
               run(() => drawGroups(editionId, count))
           }}
           className="h-12 rounded-full bg-ink px-5 text-sm font-bold text-white"
@@ -669,8 +731,8 @@ export function KnockoutStageForm({ editionId, groupCount }: { editionId: string
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
-          if (window.confirm(`Create the knockout stage with ${teams} teams?`))
+        onClick={async () => {
+          if (await confirmDialog(`Create the knockout stage with ${teams} teams?`))
             run(() => generateKnockoutStage(editionId, perGroup))
         }}
         className="rounded-full bg-volt px-5 py-3 font-display font-bold uppercase text-ink"
@@ -772,5 +834,216 @@ export function JoinTournamentForm({ code, myTeams }: { code: string; myTeams: T
       <FormAlert state={state} />
       <SubmitButton pendingText="Joining…">Enter the tournament</SubmitButton>
     </ActionForm>
+  )
+}
+
+/** Visitor → organiser: "let my team in", with a phone number to reach them. */
+export function RequestToJoinForm({
+  editionId,
+  slug,
+  myTeams,
+  defaultName,
+}: {
+  editionId: string
+  slug: string
+  myTeams: TeamLite[]
+  defaultName: string
+}) {
+  const [state, action] = useActionState(requestEntry, null)
+  const [mode, setMode] = useState<'mine' | 'new'>(myTeams.length ? 'mine' : 'new')
+  const errors = state && !state.ok ? state.fieldErrors : undefined
+  if (state?.ok)
+    return (
+      <p role="status" className="rounded-2xl bg-volt p-4 font-semibold">
+        {state.message}
+      </p>
+    )
+  return (
+    <ActionForm action={action} className="flex flex-col gap-4" noValidate>
+      <input type="hidden" name="edition_id" value={editionId} />
+      <input type="hidden" name="slug" value={slug} />
+      {myTeams.length > 0 && (
+        <div
+          role="radiogroup"
+          aria-label="Which team"
+          className="grid grid-cols-2 gap-1 rounded-full bg-ink/5 p-1 text-sm font-bold"
+        >
+          {(['mine', 'new'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              onClick={() => setMode(m)}
+              className={cx('rounded-full py-1.5', mode === m ? 'bg-ink text-white' : 'text-ink/70')}
+            >
+              {m === 'mine' ? 'My team' : 'New team'}
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === 'mine' ? (
+        <SelectField label="Team" name="team_id" required>
+          {myTeams.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </SelectField>
+      ) : (
+        <Field
+          label="Team name"
+          name="team_name"
+          required
+          maxLength={60}
+          placeholder="Riverside FC"
+          hint="Created for you if the organiser accepts."
+          errors={errors?.team_name}
+        />
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field
+          label="Contact name"
+          name="contact_name"
+          required
+          maxLength={60}
+          defaultValue={defaultName}
+          autoComplete="name"
+          errors={errors?.contact_name}
+        />
+        <Field
+          label="Phone number"
+          name="phone"
+          type="tel"
+          required
+          maxLength={20}
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="+44 7700 900123"
+          errors={errors?.phone}
+        />
+      </div>
+      <TextAreaField
+        label="Message (optional)"
+        name="note"
+        maxLength={280}
+        placeholder="Squad size, kit colour, anything the organiser should know"
+        errors={errors?.note}
+      />
+      <FormAlert state={state} />
+      <SubmitButton pendingText="Sending…">Send request</SubmitButton>
+      <p className="text-xs text-ink/65">Only the tournament’s organisers see your phone number.</p>
+    </ActionForm>
+  )
+}
+
+type RequestRow = {
+  id: string
+  team_name: string | null
+  contact_name: string
+  phone: string
+  note: string | null
+  created_at: string
+  team: TeamLite | null
+  requester: { actor: { handle: string; display_name: string } } | null
+}
+
+/** Organisers: pending join requests with contact details; accept (pick a group) or decline. */
+export function EntryRequestsPanel({
+  requests,
+  groups,
+}: {
+  requests: RequestRow[]
+  groups: string[] | null
+}) {
+  if (requests.length === 0) return null
+  return (
+    <section aria-labelledby="requests-title" className="flex flex-col gap-3 rounded-3xl bg-volt p-5">
+      <h3 id="requests-title" className="font-display text-xl font-extrabold uppercase">
+        Join requests ({requests.length})
+      </h3>
+      <ul className="flex flex-col gap-3">
+        {requests.map((r) => (
+          <EntryRequestItem key={r.id} r={r} groups={groups} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function EntryRequestItem({ r, groups }: { r: RequestRow; groups: string[] | null }) {
+  const [group, setGroup] = useState('')
+  const { pending, run, note } = useRun()
+  const teamName = r.team?.name ?? r.team_name ?? 'New team'
+  return (
+    <li className="flex flex-col gap-3 rounded-2xl bg-white p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-display text-lg font-extrabold uppercase">
+          {teamName}
+          {!r.team && <span className="ml-2 text-xs font-bold normal-case text-ink/65">(new team)</span>}
+        </p>
+        {r.requester && (
+          <a href={`/u/${r.requester.actor.handle}`} className="text-sm font-semibold underline">
+            @{r.requester.actor.handle}
+          </a>
+        )}
+      </div>
+      <dl className="grid gap-1 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="inline font-semibold">Contact: </dt>
+          <dd className="inline">{r.contact_name}</dd>
+        </div>
+        <div>
+          <dt className="inline font-semibold">Phone: </dt>
+          <dd className="inline">
+            <a href={`tel:${r.phone.replace(/[^+0-9]/g, '')}`} className="underline">
+              {r.phone}
+            </a>
+          </dd>
+        </div>
+        {r.note && <dd className="text-ink/75 sm:col-span-2">“{r.note}”</dd>}
+      </dl>
+      <div className="flex flex-wrap items-end gap-2">
+        {groups && (
+          <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-widest text-ink/70">
+            Group
+            <select
+              value={group}
+              onChange={(e) => setGroup(e.currentTarget.value)}
+              className="h-10 rounded-xl border-2 border-ink/10 bg-white px-3 text-sm font-medium normal-case tracking-normal"
+            >
+              <option value="">Smallest group</option>
+              {groups.map((g) => (
+                <option key={g} value={g}>
+                  Group {g}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => run(() => resolveEntryRequest(r.id, true, group))}
+          className="h-10 rounded-full bg-ink px-5 text-sm font-bold text-white disabled:opacity-50"
+        >
+          Accept
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={async () => {
+            if (
+              await confirmDialog(`Decline ${teamName}’s request?`, { confirmLabel: 'Decline', danger: true })
+            )
+              run(() => resolveEntryRequest(r.id, false))
+          }}
+          className="h-10 rounded-full px-4 text-sm font-semibold text-live hover:bg-live/10 disabled:opacity-50"
+        >
+          Decline
+        </button>
+      </div>
+      {note}
+    </li>
   )
 }

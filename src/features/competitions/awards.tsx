@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Crown, Footprints, Goal, Shield, Star, Swords, Trophy } from 'lucide-react'
+import { Crown, Footprints, Goal, Share2, Shield, Star, Swords, Trophy } from 'lucide-react'
 import type { TournamentAwards } from '@/lib/sports/awards'
 import type { PlayerStatRow } from '@/lib/sports/standings'
 import type { TeamLite } from '@/lib/sports/types'
@@ -10,11 +10,16 @@ export function AwardsSummary({
   champion,
   awards,
   teams,
+  shareBase,
 }: {
   champion: TeamLite | null
   awards: TournamentAwards
   teams: Map<string, TeamLite>
+  /** e.g. /share/tournament/<slug>: adds a Share card link to every award. */
+  shareBase?: string
 }) {
+  const share = (key: string, label: string) =>
+    shareBase ? { href: `${shareBase}/${key}`, label } : undefined
   const perGame = awards.played ? (awards.goals / awards.played).toFixed(1) : '0'
   return (
     <section aria-label="Tournament summary" className="flex flex-col gap-4">
@@ -48,6 +53,15 @@ export function AwardsSummary({
             {awards.runnerUp && (
               <p className="mt-2 text-sm text-white/75">Runners-up: {awards.runnerUp.name}</p>
             )}
+            {shareBase && (
+              <Link
+                href={`${shareBase}/champion`}
+                aria-label="Share card: Champions"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-volt px-4 py-2 font-display text-sm font-bold uppercase text-ink"
+              >
+                <Share2 className="size-4" aria-hidden /> Share card
+              </Link>
+            )}
           </div>
         </div>
       )}
@@ -60,6 +74,7 @@ export function AwardsSummary({
           unit="goals"
           teams={teams}
           highlight
+          share={share('golden-boot', 'Golden Boot')}
         />
         <PlayerAward
           icon={<Footprints className="size-4" aria-hidden />}
@@ -68,6 +83,7 @@ export function AwardsSummary({
           value={(r) => r.assists}
           unit="assists"
           teams={teams}
+          share={share('assists', 'Most assists')}
         />
         {awards.mostMotm.length > 0 && (
           <PlayerAward
@@ -77,6 +93,7 @@ export function AwardsSummary({
             value={(r) => r.motm}
             unit="awards"
             teams={teams}
+            share={share('motm', 'Most player-of-the-match awards')}
           />
         )}
         {awards.bestAttack && (
@@ -85,6 +102,7 @@ export function AwardsSummary({
             title="Best attack"
             team={awards.bestAttack.team}
             text={`${awards.bestAttack.value} goals in ${awards.bestAttack.played} games`}
+            share={share('attack', 'Best attack')}
           />
         )}
         {awards.bestDefence && (
@@ -93,9 +111,14 @@ export function AwardsSummary({
             title="Best defence"
             team={awards.bestDefence.team}
             text={`${awards.bestDefence.value} conceded in ${awards.bestDefence.played} games`}
+            share={share('defence', 'Best defence')}
           />
         )}
-        <Card icon={<Goal className="size-4" aria-hidden />} title="In numbers">
+        <Card
+          icon={<Goal className="size-4" aria-hidden />}
+          title="In numbers"
+          share={share('numbers', 'In numbers')}
+        >
           <dl className="grid grid-cols-3 text-center">
             {(
               [
@@ -116,23 +139,45 @@ export function AwardsSummary({
   )
 }
 
+type Share = { href: string; label: string } | undefined
+
 function Card({
   icon,
   title,
   children,
   dark,
+  share,
 }: {
   icon: React.ReactNode
   title: string
   children: React.ReactNode
   dark?: boolean
+  share?: Share
 }) {
   return (
-    <div className={dark ? 'rounded-3xl bg-volt p-5' : 'rounded-3xl bg-white p-5 ring-1 ring-ink/5'}>
+    <div
+      className={
+        dark
+          ? 'flex flex-col rounded-3xl bg-volt p-5'
+          : 'flex flex-col rounded-3xl bg-white p-5 ring-1 ring-ink/5'
+      }
+    >
       <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-ink/70">
         {icon} {title}
       </h3>
-      {children}
+      <div className="flex-1">{children}</div>
+      {share && (
+        <Link
+          href={share.href}
+          aria-label={`Share card: ${share.label}`}
+          className={
+            'mt-4 inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wider ' +
+            (dark ? 'bg-ink text-white hover:bg-ink-2' : 'bg-ink/5 text-ink hover:bg-ink/10')
+          }
+        >
+          <Share2 className="size-3.5" aria-hidden /> Share card
+        </Link>
+      )}
     </div>
   )
 }
@@ -145,6 +190,7 @@ function PlayerAward({
   unit,
   teams,
   highlight,
+  share,
 }: {
   icon: React.ReactNode
   title: string
@@ -153,9 +199,10 @@ function PlayerAward({
   unit: string
   teams: Map<string, TeamLite>
   highlight?: boolean
+  share?: Share
 }) {
   return (
-    <Card icon={icon} title={title} dark={highlight}>
+    <Card icon={icon} title={title} dark={highlight} share={rows.length ? share : undefined}>
       {rows.length === 0 ? (
         <p className="text-sm text-ink/65">Not enough logged to award this.</p>
       ) : (
@@ -195,14 +242,16 @@ function TeamAwardCard({
   title,
   team,
   text,
+  share,
 }: {
   icon: React.ReactNode
   title: string
   team: TeamLite
   text: string
+  share?: Share
 }) {
   return (
-    <Card icon={icon} title={title}>
+    <Card icon={icon} title={title} share={share}>
       <div className="flex items-center gap-3">
         <TeamBadge name={team.name} shortName={team.short_name} color={team.primary_color} size="md" />
         <div className="min-w-0">

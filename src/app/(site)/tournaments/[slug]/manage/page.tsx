@@ -15,6 +15,7 @@ import {
   DrawGroupsForm,
   EditionSettingsForm,
   EntryForm,
+  EntryRequestsPanel,
   FixtureForm,
   GenerateFixturesForm,
   InviteLinkPanel,
@@ -26,6 +27,7 @@ import {
   getEditionBySlug,
   getEditionMatches,
   getEntries,
+  getEntryRequests,
   getInviteCode,
   getMyStaffRole,
   getOpenEntryInvites,
@@ -50,13 +52,15 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
   if (!e) notFound()
   if ((await getMyStaffRole(e.id)) !== 'organizer') redirect(`/tournaments/${slug}`)
 
-  const [entries, matches, staff, myTeams, inviteCode] = await Promise.all([
+  const [entries, matches, staff, myTeams, inviteCode, requests] = await Promise.all([
     getEntries(e.id),
     getEditionMatches(e.id),
     getStaff(e.id),
     getMyManagedTeams(),
     getInviteCode(e.id),
+    getEntryRequests(e.id),
   ])
+  const groupLabels = [...new Set(entries.map((x) => x.group_label).filter((g): g is string => !!g))].sort()
   const entered = new Set(entries.map((x) => x.team.id))
   const groupMatches = matches.filter((m) => m.bracket_round == null)
   const groupCount = new Set(entries.map((x) => x.group_label).filter(Boolean)).size
@@ -93,6 +97,8 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
           </li>
         ))}
       </ol>
+
+      <EntryRequestsPanel requests={requests} groups={e.format === 'groups' ? groupLabels : null} />
 
       <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div>
