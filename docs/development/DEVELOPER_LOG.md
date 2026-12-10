@@ -808,3 +808,41 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Not done / limits:** KI-129 (migration not on demo), KI-130 (limits of this round), KI-131 (one unexplained console 404 over the LAN).
 
 **User action:** paste `supabase/migrations/20261210120000_feedback_round_2.sql` into the demo project's SQL editor once, after 0011 (KI-129).
+
+---
+
+## 2026-12-11: Dark mode and a Settings page
+
+**Phase:** polish · **Branch:** `v2` · **Author(s):** Claude (AI assistant)
+
+**Implemented / changed**
+
+- **Dark mode** with three choices: Light, Dark, System (default; follows the device and updates live when it switches). The choice is saved per device in `localStorage` (`scout-theme`).
+  - A small inline script in `<head>` sets `class="dark"` before first paint, so there is no light flash.
+  - `globals.css` swaps the palette through the existing CSS variables, so every existing class follows without edits:
+    - `ink` becomes light text, `white` becomes the dark card surface, `paper` the dark page, and `live` a lighter red.
+  - Surfaces that are dark or lime by design keep their light-mode look inside: scoreboards and heroes (non-interactive `bg-ink`), `bg-volt`, and headers painted in a team's/org's colour (`.theme-fixed`).
+  - Primary buttons and selected pills (interactive `bg-ink`) become light-on-dark.
+  - `@custom-variant dark` is available for one-off `dark:` tweaks.
+- **Settings page** `/settings`, opened from a gear in the header (desktop and mobile):
+  - Appearance: Light / Dark / System.
+  - Profile: edit profile and photo, view my profile, my player share card, notifications.
+  - Account: signed-in email, change password, Log out.
+- **Header:** "Log out" moved into Settings. Signed-out visitors get a small theme menu in the header instead.
+- `/account` now redirects to `/settings`; the password-changed banner moved with it.
+
+**Key files:** `src/app/globals.css`, `src/features/theme/*`, `src/app/layout.tsx`, `src/app/(site)/settings/page.tsx`, `src/features/shell/header.tsx`.
+
+**Tests run and outcomes (2026-12-11)**
+
+- New `tests/e2e/dark-mode.spec.ts` (8 tests):
+  - axe (WCAG 2.2 AA, which includes contrast) with the device in dark mode on `/`, `/log-in`, `/sign-up` and the 404 page.
+  - In dark mode: feed, new team, team manage, team page, friendly match page, tournament manage, profile, notifications, and the confirm dialog.
+  - Theme menu: choice is kept after a reload, and System follows the device.
+  - Settings: gear → theme → reload → log out.
+  - All pass.
+- Screenshots in dark mode reviewed by eye: landing, team manage, team page, match page, Tap-Pad, profile + theme menu, Settings on desktop/mobile (and Settings in light).
+- `auth.spec`/`a11y.spec` moved from `/account` to `/settings`.
+- Playwright full run: **51 passed, 2 skipped**. `npm run check`: clean (Vitest 77/77, build OK).
+
+**Known limitations:** KI-132.

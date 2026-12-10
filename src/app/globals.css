@@ -25,6 +25,49 @@
   --color-success: #15803d;
 }
 
+/* ------------------------------------------------------------------
+   Dark mode (class "dark" on <html>, set before paint by the script in
+   the root layout from the saved choice or the system setting).
+   The palette is swapped through the same CSS variables, so every
+   existing utility follows:
+     ink   → light text            white → dark card surface
+     paper → dark page             live  → lighter red (text on dark)
+   Surfaces that are dark or lime *by design* keep the light palette
+   inside them (scope reset below): non-interactive bg-ink panels
+   (scoreboards, heroes), bg-volt, and anything marked .theme-fixed
+   (e.g. headers painted in a team's colour). Interactive bg-ink
+   (primary buttons, selected pills) invert to light-on-dark instead.
+   ------------------------------------------------------------------ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root.dark {
+  color-scheme: dark;
+  --color-ink: #eceef2;
+  --color-ink-2: #cfd3da;
+  --color-paper: #0b0c0f;
+  --color-white: #17191f;
+  --color-live: #ff8f80; /* ≥6:1 on the dark page, cards and its 10% tint */
+  --color-success: #4ade80;
+}
+
+:where(.dark) :where(.theme-fixed, .bg-volt, .bg-ink:not(a, button, label, summary)) {
+  color-scheme: light;
+  --color-ink: #0c0d10;
+  --color-ink-2: #1a1c22;
+  --color-paper: #f4f4ef;
+  --color-white: #ffffff;
+  --color-live: #b42318;
+  --color-success: #15803d;
+}
+/* Lime surfaces have no text class of their own in places: keep them ink. */
+:where(.dark) :where(.bg-volt) {
+  color: var(--color-ink);
+}
+/* Dark panels would vanish into the dark page: give them an edge. */
+:where(.dark) :where(.bg-ink:not(a, button, label, summary, span)) {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+
 body {
   background-color: var(--color-paper);
   color: var(--color-ink);

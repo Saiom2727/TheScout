@@ -44,7 +44,7 @@ export function Landing() {
           </p>
           <div className="flex flex-wrap gap-3">
             {viewer ? (
-              <ButtonLink href="/account" variant="volt" size="lg">
+              <ButtonLink href="/settings" variant="volt" size="lg">
                 Your account
               </ButtonLink>
             ) : (

@@ -75,7 +75,10 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
 
   return (
     <div>
-      <header className="relative overflow-hidden" style={{ background: team.primary_color, color: fg }}>
+      <header
+        className="theme-fixed relative overflow-hidden"
+        style={{ background: team.primary_color, color: fg }}
+      >
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
         <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-10 sm:px-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end">

@@ -1,13 +1,14 @@
 import Link from 'next/link'
+import { Settings } from 'lucide-react'
 import { getMe, getViewer } from '@/lib/auth/viewer'
 import { flags } from '@/lib/flags'
 import { Logo } from '@/ui/brand'
 import { ButtonLink } from '@/ui/button'
 import { Avatar } from '@/ui/misc'
-import { logOut } from '@/features/auth/actions'
 import { getUnreadTotal } from '@/features/messaging/queries'
 import { NotificationBell } from '@/features/notifications/components'
 import { getUnreadNotificationCount } from '@/features/notifications/queries'
+import { ThemeMenu } from '@/features/theme/theme-menu'
 import { DesktopNav, MobileTabBar } from './nav'
 
 export async function SiteHeader() {
@@ -23,6 +24,7 @@ export async function SiteHeader() {
           <Logo />
           <DesktopNav signedIn={signedIn} unread={unread} />
           <div className="flex items-center gap-2">
+            {!signedIn && <ThemeMenu />}
             {signedIn ? (
               <>
                 {me && <NotificationBell key={notes} initial={notes} meId={me.id} />}
@@ -39,11 +41,13 @@ export async function SiteHeader() {
                     Finish setup
                   </ButtonLink>
                 )}
-                <form action={logOut}>
-                  <button className="rounded-full px-3 py-1.5 text-sm font-semibold text-ink/65 hover:bg-ink/5 hover:text-ink">
-                    Log out
-                  </button>
-                </form>
+                <Link
+                  href="/settings"
+                  aria-label="Settings"
+                  className="grid size-9 place-items-center rounded-full text-ink/70 hover:bg-ink/5 hover:text-ink"
+                >
+                  <Settings className="size-5" aria-hidden />
+                </Link>
               </>
             ) : (
               <>

@@ -119,7 +119,7 @@ export async function updatePassword(_: State, formData: FormData): Promise<Stat
   }
 
   revalidatePath('/', 'layout')
-  redirect('/account?password=updated')
+  redirect('/settings?password=updated')
 }
 
 const codeEmailSchema = z.object({ email: emailSchema, next: z.string().optional() })

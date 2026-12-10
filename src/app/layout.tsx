@@ -3,6 +3,7 @@ import { Barlow_Condensed, Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { PwaSupport } from '@/features/shell/pwa'
 import { ConfirmHost } from '@/ui/confirm'
+import { THEME_INIT_SCRIPT } from '@/features/theme/theme'
 import { env } from '@/lib/env'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: '#0c0d10',
+  colorScheme: 'light dark',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -32,7 +34,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${barlow.variable} h-full antialiased`}
+      // The theme script adds "dark" before React hydrates.
+      suppressHydrationWarning
     >
+      <head>
+        {/* Fixed string, no user input. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         {children}
         <PwaSupport />
