@@ -967,3 +967,23 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 - Typecheck, lint, Prettier: clean. Vitest 83/83. Full Playwright suite not re-run.
 
 **Known limitations:** KI-144 (0014 not on the shared project, so uploads fail there until it is applied); KI-148 (4) still applies to replaced logos.
+
+## 2026-12-15: Match history on profiles
+
+**What changed**
+
+- Profiles have a **Matches** section (main column, above Posts) with two tabs, chosen with `?matches=involved|squad` so they work without JavaScript:
+  - **Involved:** live and finished matches where the person scored, assisted, got a card, scored an own goal, missed a penalty or was player of the match. Each card shows their part ("1 goal", "Player of the match", …).
+  - **Team while in squad:** the results of every team they were a player on, from the day they joined to the day they left. The page says they may not have played in every one.
+- Void matches are left out of both. The first 10 are shown, the rest behind "Show N more" (at most 100 per tab).
+- It opens on Involved unless that's empty and the squad tab isn't. The Verified / Confirmed / Pending links keep the chosen tab.
+- Code: `getPersonInvolvedMatches` and `getPersonSquadMatches` in `features/identity/queries.ts`, `features/identity/person-matches.tsx`. No database change.
+- These are not appearances: there are still no line-ups (KI-114).
+
+**Tests run and outcomes (2026-12-15)**
+
+- New `tests/e2e/profile-matches.spec.ts`: a player claims a roster spot, the team logs two friendlies and she scores in one. Involved shows only that match with "1 goal"; Team while in squad shows both; the trust tabs keep `matches=squad`. Passed; screenshots of both tabs reviewed.
+- Typecheck, lint, Prettier: clean. Vitest 83/83.
+- Full Playwright, run twice: 52 passed, 2 skipped, 1 failed each time, a different test each time (`team-logo`, then `conclude a league`), both timeouts on a busy server. Each passes when run alone (KI-149).
+
+**Known limitations:** KI-114, KI-149.
