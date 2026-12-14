@@ -1,6 +1,7 @@
 import { flags } from '@/lib/flags'
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { avatarUrl } from '@/lib/avatar'
+import { IntentLink as Link } from '@/ui/link'
 import { notFound } from 'next/navigation'
 import { MapPin, Settings } from 'lucide-react'
 import { getMe } from '@/lib/auth/viewer'
@@ -23,7 +24,7 @@ import {
 } from '@/features/teams/queries'
 import { ButtonLink } from '@/ui/button'
 import { ActionButton } from '@/ui/client'
-import { Chip, SectionTitle } from '@/ui/misc'
+import { Avatar, Chip, SectionTitle } from '@/ui/misc'
 import { TeamBadge } from '@/ui/team-badge'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -86,6 +87,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
               name={team.name}
               shortName={team.short_name}
               color={team.primary_color}
+              logoPath={team.logo_path}
               size="xl"
               className="ring-4 ring-white/25"
             />
@@ -162,13 +164,20 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
                           {p.is_captain && (
                             <span
                               title="Captain"
-                              className="absolute right-3 top-3 grid size-6 place-items-center rounded-full bg-volt font-display text-xs font-extrabold text-ink"
+                              className="absolute left-3 top-3 grid size-6 place-items-center rounded-full bg-volt font-display text-xs font-extrabold text-ink"
                             >
                               C
                             </span>
                           )}
+                          <Avatar
+                            name={p.display_name}
+                            color={p.person?.actor.avatar_color ?? '#6b7280'}
+                            src={avatarUrl(p.person?.actor.avatar_path)}
+                            size="lg"
+                            className="absolute -bottom-6 right-3 ring-4 ring-white"
+                          />
                         </div>
-                        <div className="flex flex-1 flex-col gap-1 p-3">
+                        <div className="flex flex-1 flex-col gap-1 p-3 pr-20">
                           <PersonName row={p} />
                           <p className="text-xs text-ink/65">
                             {stats.get(p.id)?.goals ?? 0}G · {stats.get(p.id)?.assists ?? 0}A
@@ -191,6 +200,11 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
               <ul className="divide-y divide-ink/5 rounded-3xl bg-white ring-1 ring-ink/5">
                 {staff.map((s) => (
                   <li key={s.id} className="flex items-center gap-3 p-4">
+                    <Avatar
+                      name={s.display_name}
+                      color={s.person?.actor.avatar_color ?? '#6b7280'}
+                      src={avatarUrl(s.person?.actor.avatar_path)}
+                    />
                     <div className="min-w-0 flex-1">
                       <PersonName row={s} />
                       <p className="text-xs font-bold uppercase tracking-wider text-ink/65">

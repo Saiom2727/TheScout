@@ -286,3 +286,18 @@ export function knockoutSeeds(groups: string[][], perGroup: number): string[] {
   search(0, [])
   return best
 }
+
+/**
+ * Choices for "teams through per group" in a knockout stage: top 1 to top 8,
+ * never more than the biggest group has, and only choices that send at least
+ * 2 (and at most 64) teams through. Smaller groups send all their teams.
+ */
+export function knockoutOptions(groupSizes: number[]): { perGroup: number; teams: number }[] {
+  const biggest = Math.max(0, ...groupSizes)
+  const out: { perGroup: number; teams: number }[] = []
+  for (let n = 1; n <= Math.min(8, biggest); n++) {
+    const teams = groupSizes.reduce((sum, size) => sum + Math.min(n, size), 0)
+    if (teams >= 2 && teams <= 64) out.push({ perGroup: n, teams })
+  }
+  return out
+}

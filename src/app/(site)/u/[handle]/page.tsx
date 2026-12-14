@@ -1,6 +1,6 @@
 import { flags } from '@/lib/flags'
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { IntentLink as Link } from '@/ui/link'
 import { avatarUrl } from '@/lib/avatar'
 import { luminance } from '@/ui/color'
 import { notFound } from 'next/navigation'
@@ -51,11 +51,10 @@ export default async function PersonPage({
 }) {
   const { handle } = await params
   const { stats, saved } = await searchParams
-  const person = await getPerson(handle)
+  const [person, me] = await Promise.all([getPerson(handle), getMe()])
   if (!person) notFound()
   const { actor, profile, roles } = person
 
-  const me = await getMe()
   const isMe = me?.id === profile.id
   const [counts, following, memberships, posts] = await Promise.all([
     getFollowCounts(actor.id, profile.id),
@@ -237,6 +236,7 @@ export default async function PersonPage({
                         name={m.team.name}
                         shortName={m.team.short_name}
                         color={m.team.primary_color}
+                        logoPath={m.team.logo_path}
                         size="md"
                       />
                       <div className="min-w-0 flex-1">

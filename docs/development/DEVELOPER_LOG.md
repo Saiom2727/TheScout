@@ -846,3 +846,107 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 - Playwright full run: **51 passed, 2 skipped**. `npm run check`: clean (Vitest 77/77, build OK).
 
 **Known limitations:** KI-132.
+
+## 2026-12-11: Shared demo database confirmed up to date (before Vercel hosting)
+
+**Phase:** pilot hosting · **Branch:** v2 · **Author(s):** omgunjal2727, Claude (AI assistant)
+
+**Implemented / changed**
+
+- Before hosting on Vercel, checked which V2 migrations are on the shared demo Supabase project (v2-demo). The check was a read-only query in the SQL Editor that looks for one column or function unique to each of the 7 migrations from `20261203120000_min_signup_age` through `20261210120000_feedback_round_2`.
+- Result (run by the user): all 7 are `applied`. No SQL Editor changes are needed for hosting.
+- DATABASE_CHANGELOG: those migrations are now marked v2-demo ✓. KNOWN_ISSUES: KI-111, KI-128 and KI-129 are resolved.
+
+**Database changes**
+
+- None (status update only).
+
+**Tests run and outcomes**
+
+- The presence-check query: 7/7 applied. The app was not yet deployed to Vercel, so `/api/health` on the hosted URL is not checked yet.
+
+**Next steps**
+
+- Create the Vercel project and set the env vars. Set Supabase auth Site URL and Redirect URLs. Check `/api/health` and sign-up on the deployed URL.
+
+## 2026-12-11: Logic scenario test run (match engine, real-time scoring)
+
+**Phase:** QA · **Branch:** v2 · **Author(s):** omgunjal2727, Claude (AI assistant)
+
+**What was done**
+
+- Wrote 59 scenario cases that test the match engine against real football and tournament rules. Each case states the correct behaviour, so a failure means a bug. Areas: discipline, match lifecycle, penalties, bracket, roster, events, locks, tournament structure and friendlies.
+- Ran them against the local V2 database as real `authenticated` users through the same RPCs and RLS the app uses. Everything ran in one transaction that was rolled back. Afterwards the dev data was unchanged: 31 matches, 98 users, no test users left.
+- Also ran 4 concurrency scenarios: two overlapping psql sessions in a throwaway database (`lt_scratch`), cloned from the local schema and dropped afterwards.
+- The scripts are not committed yet (local scratch only).
+
+**Tests run and outcomes**
+
+- Scenario suite: **15 pass, 44 fail.** All 15 passes are control cases for rules the engine already enforces: locks, knockout needs a shoot-out, the roster's team, assist rules, one MOTM in sequence, idempotent taps.
+- Concurrency: **4/4 reproduce a bug.** Two MOTMs saved. Both semis finished at once → no final created. Two "-1" taps remove one goal. A double-submitted friendly is stored twice.
+- Findings are recorded as KI-133 … KI-143.
+
+**Database changes**
+
+- None.
+
+**Next steps**
+
+- Fix the High items first: KI-133, 134, 135, 136, 137, 139. Turn the scenario scripts into pgTAP tests as part of each fix.
+
+## 2026-12-14: Match-integrity fixes, performance/PWA fixes, tournament card details, team pictures, Teams/Discover redesign
+
+**Phase:** QA fixes + feedback round 3 · **Branch:** v2 · **Author(s):** omgunjal2727, Claude (AI assistant)
+
+**Implemented / changed**
+
+- **Match engine (migration 0013, KI-133 … KI-143):** every rule in the DATABASE_CHANGELOG entry. Kept as you decided: organisers can name any entered team champion; friendlies can be logged up to a day ahead; MOTM with no player is allowed. Made to fail as you decided: finishing a match whose kick-off is more than a day away; a minute past the match length; concluding while live, and changes after concluding (re-open the tournament to correct).
+- **Fixture generator:** on 2+ pitches a team never gets two matches in one time slot (needed by the new one-match-per-kick-off rule). "Days between rounds" minimum is now 1.
+- **Knockout stage from groups:** "Teams through per group" offers top 1 to top 8, never more than the biggest group has and only choices sending ≥2 teams (one group of 3 → top 2 or top 3).
+- **Stats:** tournament stats, team events and career totals only count live/finished matches.
+- **Tournament cards (#9, migration 0014):** registration open/closed, venue, team size (5-a-side…), start date + start time, next fixture's date/time. Organisers set these in Settings (and size/start time when creating). Closed registration hides "Ask to join" and refuses join requests and the invite link. The tournament header shows the same details.
+- **Team pictures (#10):** upload on the team's Manage page (resized in the browser, stored in the uploader's folder); shown on every team badge. Player photos on the squad cards and staff list.
+- **Teams and Discover (#11):** dark header with search; team cards painted in the team's colour with a kit-style sash, player count and city; people cards with photo, colour edge, role tags (position for players) and city; tournament cards with a colour band and the new details.
+- **Performance/PWA:**
+  - Service worker: copies the response before returning it (fixes "Response body is already used"); cache renamed `scout-static-v2`.
+  - `/favicon.ico` added.
+  - List links (cards, rows) prefetch only on hover/touch/focus (`IntentLink`) instead of all at once.
+  - Loading screens for Discover, Teams, Tournaments, Notifications, team/profile/match pages and tournament tabs. Team, profile and match pages check the record exists in a layout first, so a missing one still answers 404.
+  - Header counts and the match/profile page queries run in parallel.
+  - Sessions checked with `getClaims()` (proxy and `getViewer`).
+  - Fonts: Barlow only 700/800 and Geist Mono dropped (8 → 5 files).
+  - `Permissions-Policy`: `browsing-topics` removed.
+  - Install prompt: no `preventDefault()` (the "Banner not shown" warning).
+  - Manifest: `id`, `scope`, `display_override`, `orientation`, categories, wide + narrow screenshots (`public/screenshots/`, from the signed-out landing page).
+
+**Files**
+
+- `supabase/migrations/20261214120000_match_integrity.sql`, `20261214130000_tournament_details_team_logos.sql`, `supabase/tests/database/08_match_integrity.test.sql` (+ setup fixes in 02, 03, 04: matches set live before events; a confirmed friendly is checked as the logger).
+- New: `src/ui/link.tsx`, `src/ui/skeleton.tsx`, `src/features/teams/team-card.tsx`, `src/app/favicon.ico`, loading/layout files, `public/screenshots/*`. Teams and Tournaments list pages moved into `(list)` route groups (same URLs) so their loading screen doesn't cover the detail pages.
+
+**Decisions and reasons**
+
+- Cancel/postpone **voids** a match's events instead of refusing, so organisers don't undo goals one by one. Back to `scheduled` is refused while events exist (likely a mistake).
+- Knockout corrections are allowed until the next round exists, as long as the winner stays the same.
+- The one-match-per-kick-off check covers tournament matches only: logged friendlies only have a date (saved as midday).
+- The Supabase advisor warnings are in the prototype's `public` schema (KI-145), so they were left alone (D-21).
+
+**Database changes**
+
+- Migrations 0013 and 0014 (DATABASE_CHANGELOG). Applied to v2-local only. **Apply both to the shared demo before deploying this code** (KI-144).
+
+**Tests run and outcomes (2026-12-14)**
+
+- pgTAP, run against an empty copy of the local schema (so the dev data wasn't reset): **284/284** (new `08_match_integrity`: 62).
+- The 2026-12-11 scenario script against the local DB (rolled back): 55 pass, 4 "fail" that are expected: F3, H10 and I5 are your "keep" rules; I2 is refused by RLS without an error, so the status doesn't change (checked in pgTAP).
+- Concurrency, two overlapping sessions in a throwaway database (dropped afterwards): one MOTM; final created when both semis finish at once; two "-1" and two "+1" taps both correct (0-2); a double-submitted friendly stored once.
+- Vitest 83/83 (new: scheduler slot clash, knockout options). Typecheck, lint, production build: clean.
+- Playwright full run: **51 passed, 2 skipped** (labels renamed to "Start time" and the registration hint reworded so existing tests don't match two fields).
+- Production build against the local DB, headless Chrome: Discover, Teams, Tournaments, a tournament and a team page load with no console errors; 10–20 `_rsc` prefetches per page (header, nav and tabs), not one per card. Screenshots reviewed (desktop and 390px).
+
+**Known limitations:** KI-144 … KI-148.
+
+**Next steps**
+
+- Paste 0013, then 0014, into the shared project's SQL Editor; then deploy.
+- Re-run Lighthouse on the deployed site (KI-146).

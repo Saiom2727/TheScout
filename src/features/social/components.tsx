@@ -1,7 +1,7 @@
 'use client'
 
 import { confirmDialog } from '@/ui/confirm'
-import Link from 'next/link'
+import { IntentLink as Link } from '@/ui/link'
 import { useActionState, useEffect, useOptimistic, useRef, useState, useTransition } from 'react'
 import { Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { ActionForm, FormAlert, SubmitButton } from '@/ui/form'

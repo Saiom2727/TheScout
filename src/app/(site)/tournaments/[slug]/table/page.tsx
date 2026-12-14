@@ -94,6 +94,7 @@ export default async function TablePage({ params }: { params: Promise<{ slug: st
                           name={r.team.name}
                           shortName={r.team.short_name}
                           color={r.team.primary_color}
+                          logoPath={r.team.logo_path}
                           size="sm"
                         />
                         <span className="truncate">{r.team.name}</span>

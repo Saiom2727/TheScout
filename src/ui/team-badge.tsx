@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- user-uploaded logos from Supabase Storage */
+import { avatarUrl } from '@/lib/avatar'
 import { initials, readableOn } from './color'
 import { cx } from './cx'
 
@@ -15,6 +16,7 @@ export function TeamBadge({
   name,
   shortName,
   logoUrl,
+  logoPath,
   color = '#0c0d10',
   size = 'md',
   className,
@@ -22,11 +24,14 @@ export function TeamBadge({
   name: string
   shortName?: string | null
   logoUrl?: string | null
+  /** Stored team picture (teams.logo_path); used when logoUrl isn't given. */
+  logoPath?: string | null
   color?: string
   size?: keyof typeof SIZES
   className?: string
 }) {
-  if (logoUrl) {
+  const src = logoUrl ?? avatarUrl(logoPath)
+  if (src) {
     return (
       <span
         className={cx(
@@ -35,7 +40,7 @@ export function TeamBadge({
           className,
         )}
       >
-        <img src={logoUrl} alt={`${name} logo`} className="size-full object-contain p-[12%]" loading="lazy" />
+        <img src={src} alt={`${name} picture`} className="size-full object-cover" loading="lazy" />
       </span>
     )
   }

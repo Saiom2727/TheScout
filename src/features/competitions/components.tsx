@@ -3,6 +3,7 @@
 import { confirmDialog } from '@/ui/confirm'
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { copyText } from '@/lib/clipboard'
+import { knockoutOptions } from '@/lib/sports/standings'
 import type { TeamLite } from '@/lib/sports/types'
 import { ActionButton } from '@/ui/client'
 import { buttonClasses } from '@/ui/button'
@@ -49,6 +50,22 @@ function useResetOnOk(state: { ok: boolean } | null) {
   return ref
 }
 
+/** 5-a-side, 6-a-side… (blank = not set). */
+function TeamSizeSelect({ defaultValue }: { defaultValue: number | null }) {
+  return (
+    <SelectField label="Team size" name="team_size" defaultValue={defaultValue ? String(defaultValue) : ''}>
+      <option value="">Not set</option>
+      {[5, 6, 7, 8, 9, 11, 3, 4, 10]
+        .sort((a, b) => a - b)
+        .map((n) => (
+          <option key={n} value={n}>
+            {n}-a-side
+          </option>
+        ))}
+    </SelectField>
+  )
+}
+
 export function CreateCompetitionForm({ orgs }: { orgs: { id: string; name: string }[] }) {
   const [state, action] = useActionState(createCompetition, null)
   const errors = state && !state.ok ? state.fieldErrors : undefined
@@ -93,11 +110,15 @@ export function CreateCompetitionForm({ orgs }: { orgs: { id: string; name: stri
           ))}
         </div>
       </fieldset>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-3">
         <Field label="Starts" name="starts_on" type="date" errors={errors?.starts_on} />
+        <Field label="Start time" name="start_time" type="time" errors={errors?.start_time} />
         <Field label="Ends" name="ends_on" type="date" errors={errors?.ends_on} />
       </div>
-      <Field label="Location" name="location" placeholder="City or venue" errors={errors?.location} />
+      <div className="grid gap-5 sm:grid-cols-[1fr_180px]">
+        <Field label="Venue" name="location" placeholder="Ground, turf or city" errors={errors?.location} />
+        <TeamSizeSelect defaultValue={null} />
+      </div>
       <TextAreaField
         label="About"
         name="description"
@@ -254,7 +275,7 @@ export function GenerateFixturesForm({ editionId, timezone }: { editionId: strin
             <input
               name="days_between"
               type="number"
-              min={0}
+              min={1}
               max={60}
               defaultValue={7}
               className="h-12 rounded-xl bg-white px-4 text-base text-ink"
@@ -403,6 +424,9 @@ export function EditionSettingsForm({
     location: string | null
     description: string | null
     primary_color: string
+    team_size: number | null
+    start_time: string | null
+    registration_open: boolean
     points_win: number
     points_draw: number
     points_loss: number
@@ -414,6 +438,20 @@ export function EditionSettingsForm({
   return (
     <ActionForm action={action} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="edition_id" value={edition.id} />
+      <label className="flex items-start gap-3 rounded-2xl bg-ink/5 p-4">
+        <input
+          type="checkbox"
+          name="registration_open"
+          defaultChecked={edition.registration_open}
+          className="mt-1 size-5 accent-[#0c0d10]"
+        />
+        <span>
+          <span className="block font-semibold">Registration open</span>
+          <span className="text-sm text-ink/65">
+            Teams can ask to join or join by link. Untick to close entries (you can still add teams yourself).
+          </span>
+        </span>
+      </label>
       <div className="grid gap-5 sm:grid-cols-3">
         <Field label="Season" name="season_label" defaultValue={edition.season_label} />
         <Field label="Starts" name="starts_on" type="date" defaultValue={edition.starts_on ?? ''} />
@@ -426,7 +464,17 @@ export function EditionSettingsForm({
         />
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Location" name="location" defaultValue={edition.location ?? ''} />
+        <Field
+          label="Start time"
+          name="start_time"
+          type="time"
+          defaultValue={edition.start_time?.slice(0, 5) ?? ''}
+          errors={errors?.start_time}
+        />
+        <TeamSizeSelect defaultValue={edition.team_size} />
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Venue" name="location" defaultValue={edition.location ?? ''} />
         <Field
           label="Timezone"
           name="timezone"
@@ -703,10 +751,19 @@ export function DrawGroupsForm({ editionId, teamCount }: { editionId: string; te
 }
 
 /** Group stage done → create the knockout bracket from the tables. */
-export function KnockoutStageForm({ editionId, groupCount }: { editionId: string; groupCount: number }) {
-  const [perGroup, setPerGroup] = useState(2)
+export function KnockoutStageForm({ editionId, groupSizes }: { editionId: string; groupSizes: number[] }) {
+  const options = knockoutOptions(groupSizes)
+  const [perGroup, setPerGroup] = useState(
+    options.find((o) => o.perGroup === 2)?.perGroup ?? options[0]?.perGroup ?? 1,
+  )
   const { pending, run, note } = useRun()
-  const teams = perGroup * groupCount
+  const teams = options.find((o) => o.perGroup === perGroup)?.teams ?? 0
+  if (!options.length)
+    return (
+      <p className="rounded-3xl bg-ink/5 p-5 text-sm text-ink/75">
+        There aren’t enough teams in the groups for a knockout stage yet.
+      </p>
+    )
   return (
     <div className="flex flex-col gap-3 rounded-3xl bg-ink p-5 text-white">
       <h3 className="font-display text-xl font-extrabold uppercase text-volt">Knockout stage</h3>
@@ -721,9 +778,9 @@ export function KnockoutStageForm({ editionId, groupCount }: { editionId: string
           onChange={(e) => setPerGroup(Number(e.currentTarget.value))}
           className="h-12 rounded-xl bg-white px-4 text-base font-medium normal-case tracking-normal text-ink"
         >
-          {[1, 2, 3, 4].map((n) => (
-            <option key={n} value={n}>
-              Top {n} ({n * groupCount} teams)
+          {options.map((o) => (
+            <option key={o.perGroup} value={o.perGroup}>
+              Top {o.perGroup} ({o.teams} teams)
             </option>
           ))}
         </select>

@@ -114,8 +114,9 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
 select v2.respond_friendly((select v from ids where k = 'f1'), true);
 select is((select home_score || '-' || away_score || ' ' || trust || ' ' || (locked_at is not null) from v2.matches where id = (select v from ids where k = 'f1')),
   '2-1 confirmed true', 'fixed, resubmitted and confirmed: locked');
+select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
 select throws_ok($$ select v2.adjust_score((select v from ids where k = 'f1'), true, 1) $$,
-  'P0001', null, 'a confirmed friendly is frozen');
+  'P0001', null, 'a confirmed friendly is frozen, even for the team that logged it');
 
 -- Name-only opponent: nobody can confirm it, and the logger doesn't manage it.
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1');

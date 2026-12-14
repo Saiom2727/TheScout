@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useActionState, useEffect, useId, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { uuid } from '@/lib/uuid'
 import { ActionForm, Field, FormAlert, SelectField, SubmitButton } from '@/ui/form'
 import { cx } from '@/ui/cx'
 import {
@@ -214,12 +215,16 @@ export function LogFriendlyForm({
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const [onScout, setOnScout] = useState(true)
   const tzRef = useRef<HTMLInputElement>(null)
+  // One id per form: a double tap or a retry saves the friendly once.
+  const requestRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (tzRef.current) tzRef.current.value = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    if (requestRef.current) requestRef.current.value = uuid()
   }, [])
   return (
     <ActionForm action={action} className="flex flex-col gap-6">
       <input ref={tzRef} type="hidden" name="timezone" defaultValue="UTC" />
+      <input ref={requestRef} type="hidden" name="request_id" defaultValue="" />
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 font-display text-lg font-extrabold uppercase">1 · Your team</legend>
         <SelectField label="Your team" name="my_team" errors={errors?.my_team}>

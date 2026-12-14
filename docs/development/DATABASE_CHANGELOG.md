@@ -5,12 +5,12 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 **Environments**
 
-| Name        | Supabase project                                               | Status                                                                       |
-| ----------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `prototype` | Existing project, `public` schema                              | No further changes to the prototype's tables (D-21)                          |
-| `v2-local`  | Supabase CLI 3.4 + Docker (Postgres 17)                        | **Running** since 2026-11-27 (`npm run db:start`)                            |
-| `v2-demo`   | **Same existing project**, `v2` schema + `v2-*` buckets (D-21) | **Live** since 2026-11-27: foundations applied; `v2` exposed in the Data API |
-| `final`     | New project for the final version                              | Later                                                                        |
+| Name        | Supabase project                                               | Status                                                                                                                        |
+| ----------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `prototype` | Existing project, `public` schema                              | No further changes to the prototype's tables (D-21)                                                                           |
+| `v2-local`  | Supabase CLI 3.4 + Docker (Postgres 17)                        | **Running** since 2026-11-27 (`npm run db:start`)                                                                             |
+| `v2-demo`   | **Same existing project**, `v2` schema + `v2-*` buckets (D-21) | **Live** since 2026-11-27; all migrations through `20261210120000` applied (checked 2026-12-11); `v2` exposed in the Data API |
+| `final`     | New project for the final version                              | Later                                                                                                                         |
 
 **Entry format**
 
@@ -29,6 +29,39 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261214130000_tournament_details_team_logos.sql`
+
+- **Date written:** 2026-12-14 · **Author:** Claude (AI assistant) · **Phase:** feedback round 3
+- **Summary:** details for tournament cards (team size, registration open/closed, start time) and team pictures.
+- **Objects:**
+  - `competition_editions`: new columns `team_size` (3–11, null = not set), `registration_open` (default true), `start_time` (time); organisers can update them.
+  - `teams.logo_path` (path in `v2-avatars`, `<uid>/team-<timestamp>.webp|jpg|png`); team managers can update it. Trigger `teams_check_logo_path` (`private.check_team_logo_path()`): the path must be in the caller's own folder.
+  - Trigger `entry_requests_registration_open` (`private.registration_must_be_open()`): no join requests while registration is closed.
+  - `v2.join_edition_by_invite` (replaced): refused while registration is closed.
+- **Destructive?** No. Additive only.
+- **Applied:** v2-local ✓ 2026-12-14 · **v2-demo ☐** (paste after 0013; KI-144) · final ☐
+- **Rollback:** drop the triggers, functions and columns; restore the 0011 `join_edition_by_invite`.
+
+### `20261214120000_match_integrity.sql`
+
+- **Date written:** 2026-12-14 · **Author:** Claude (AI assistant) · **Phase:** QA fixes (KI-133 … KI-143)
+- **Summary:** the database refuses match results that can't happen (discipline, lifecycle, knockouts, shoot-outs, rosters, tournament set-up) and handles two scorekeepers acting at once.
+- **Objects:**
+  - `private.match_winner(matches)` (new helper).
+  - `private.validate_match` (replaced): concluded tournaments frozen; no live/finished more than a day before kick-off; no back to `scheduled` with events; shoot-outs only for level knockout matches (a score change that breaks the tie clears them); next round exists → no re-open, no change of winner; group results frozen once the knockout stage exists; group matches inside one group; one tournament match per team per kick-off.
+  - Trigger `matches_void_when_called_off` (`private.void_events_when_called_off()`): cancelled/postponed voids the match's events.
+  - `private.validate_match_event` (replaced): locks the match row; events only on live/finished matches and not in concluded tournaments; only active players; one person per side; minute cap (match length + 15, + a third for knockouts); sent-off players can't take part afterwards; a sending-off can't come before that player's later events; second yellow needs a yellow; no two plain yellows; one MOTM.
+  - `v2.log_event`, `v2.void_event` (replaced): a placeholder goal and its detailed replacement change in one statement. `v2.adjust_score` (replaced): waits for other scorers (row lock), `skip locked` target.
+  - Unique index `match_events_one_motm` (one non-voided MOTM per match).
+  - `private.can_score_match` (replaced): a logged friendly can only be changed by the team that logged it.
+  - `private.advance_bracket` (replaced): locks the edition row first.
+  - `matches.client_request_id` + unique index on `(created_by, client_request_id)`. `v2.log_friendly` gets a 10th parameter `p_client_request_id` (old 9-parameter signature dropped; the app is updated in the same change).
+  - `v2.set_edition_concluded` (replaced): refused while a match is live.
+  - Trigger `entries_guard` (`private.guard_entry_change()`): a team that has played can't be removed (its unplayed fixtures are deleted with it); no group change after playing in the group. Trigger `competition_editions_guard` (`private.guard_edition_change()`): no format change once fixtures exist. Check `competition_editions_points_order` (win ≥ draw ≥ loss), `NOT VALID` (new writes only).
+- **Destructive?** Data: duplicate non-voided MOTM events are voided (earliest kept). On v2-local there were none. Behaviour: cancelling/postponing a match now voids its events.
+- **Applied:** v2-local ✓ 2026-12-14 (pgTAP 284/284, new `08_match_integrity`: 62 tests) · **v2-demo ☐** (paste once, after 0012; KI-144) · final ☐
+- **Rollback:** forward-fix only. By hand: restore the 0007–0012 versions of the replaced functions, restore the 9-parameter `log_friendly`, drop the new triggers, helpers, index, constraint and column.
+
 ### `20261210120000_feedback_round_2.sql`
 
 - **Date written:** 2026-12-10 · **Author:** Claude (AI assistant) · **Phase:** feedback round 2
@@ -45,7 +78,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - `v2.request_entry(edition, contact, phone, team?, team_name?, note?)`, `v2.resolve_entry_request(request, accept, group?)`.
   - `notifications.kind` check: adds `entry_request`, `entry_request_accepted`, `entry_request_declined`.
 - **Destructive?** Data: duplicate team names are renamed (no rows deleted). No backup is taken by the migration. On v2-local there were no duplicates.
-- **Applied:** v2-local ✓ 2026-12-10 (pgTAP 222/222, new `07_feedback_round_2`: 33 tests) · **v2-demo ☐** (paste the migration file once, after 0011; KI-129) · final ☐
+- **Applied:** v2-local ✓ 2026-12-10 (pgTAP 222/222, new `07_feedback_round_2`: 33 tests) · v2-demo ✓ (confirmed 2026-12-11 by a read-only presence check in the SQL Editor) · final ☐
 - **Rollback:** forward-fix only. By hand: drop the new functions, trigger, index and table; restore the 0009 `log_friendly` and the 0011 notifications check. Renamed teams are not renamed back.
 
 ### `20261209120000_feedback_round.sql`
@@ -67,7 +100,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - `v2.generate_bracket` (replaced): also works for `groups` editions once every group match is finished or cancelled (one knockout stage); rejects duplicate teams.
   - `private.validate_match` (replaced): any bracket match (`bracket_round` set) can't end level, not just knockout-format ones.
 - **Destructive?** No data changed. The old `invite_to_team(uuid, text, membership_role, int)` signature is dropped; the app is updated in the same change.
-- **Applied:** v2-local ✓ 2026-12-09 (pgTAP 189/189, new `06_feedback_round`: 47 tests) · **v2-demo ☐** (paste the migration file once, after 0010; KI-128) · final ☐
+- **Applied:** v2-local ✓ 2026-12-09 (pgTAP 189/189, new `06_feedback_round`: 47 tests) · v2-demo ✓ (confirmed 2026-12-11 by a read-only presence check in the SQL Editor) · final ☐
 - **Rollback:** forward-fix only. To undo by hand: restore the 0007/0008/0009 versions of the replaced functions, then drop the new functions, trigger, table and columns.
 
 ### `20261205120000_avatars.sql`
@@ -80,7 +113,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - Storage bucket `v2-avatars`: public read, 1 MB, WebP/JPEG/PNG.
   - 4 `storage.objects` policies (select/insert/update/delete only inside the user's own folder), named `v2 avatars: …` so they don't clash with the prototype's `logos` policies.
 - **Destructive?** No.
-- **Applied:** v2-local ✓ (pgTAP 142/142, new `05_avatars` 4 tests) · **v2-demo ☐** (paste `apply-0010-avatars.sql`) · final ☐
+- **Applied:** v2-local ✓ (pgTAP 142/142, new `05_avatars` 4 tests) · v2-demo ✓ (confirmed 2026-12-11 by a read-only presence check in the SQL Editor) · final ☐
 - **Rollback:** drop the trigger, function, policies and column; empty and delete the bucket.
 
 ### `20261204120000_phase2_invites_friendlies_notifications.sql`
@@ -104,7 +137,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - Dispute needs a reason.
   - Only the logger can resubmit.
 - **Destructive?** No. Additive only. The two replaced functions keep their signatures.
-- **Applied:** v2-local ✓ (pgTAP 138/138, new `04_phase2` 31 tests) · **v2-demo ☐** (paste `apply-0009-phase2.sql` once, after 0008) · final ☐
+- **Applied:** v2-local ✓ (pgTAP 138/138, new `04_phase2` 31 tests) · v2-demo ✓ (confirmed 2026-12-11 by a read-only presence check in the SQL Editor) · final ☐
 - **Rollback:** drop the new functions, both tables and the 2 columns, and restore the previous claim functions from 0003.
 
 ### `20261203140000_knockout_bracket.sql`
@@ -117,7 +150,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - **Functions:** `private.bracket_round_label`, `private.bracket_winner` (score, then shoot-out), `private.advance_bracket` (creates a tie only when both teams are known; byes for top seeds); `v2.generate_bracket(p_edition, p_teams uuid[])` (organiser only, knockout only, refuses if fixtures exist).
   - **Trigger:** `matches_bracket_advance` after update of status/pens.
 - **Destructive?** No. Additive only.
-- **Applied:** v2-local ✓ (pgTAP 107/107, incl. `03_bracket` 11 tests) · **v2-demo ☐** (paste `apply-0008-bracket.sql` once, after 0007) · final ☐
+- **Applied:** v2-local ✓ (pgTAP 107/107, incl. `03_bracket` 11 tests) · v2-demo ✓ (confirmed 2026-12-11 by a read-only presence check in the SQL Editor) · final ☐
 - **Rollback:** drop the trigger, functions, `bracket_seeds` and the three columns.
 
 ### `20261203130000_match_engine_v2.sql`
@@ -134,14 +167,14 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - **direct writes to `match_events` revoked (RPC-only).**
 - **Backfill:** goals added with the old manual ± are turned into unattributed goal events, so no score changes.
 - **Destructive?** No data removed. **Not re-runnable** (creates a type): run once.
-- **Applied:** v2-local ✓ (pgTAP 96/96) · **v2-demo ☐** (paste `apply-0007-match-engine.sql` once) · final ☐
+- **Applied:** v2-local ✓ (pgTAP 96/96) · v2-demo ✓ (confirmed 2026-12-11 by a read-only presence check in the SQL Editor) · final ☐
 
 ### `20261203120000_min_signup_age.sql`
 
 - **Date:** 2026-12-03 · **Author:** Claude (AI assistant)
 - **Summary:** `private.app_settings` (`min_signup_age` = 18); `v2.min_signup_age()` (public, read-only); `complete_onboarding` now uses the setting (FP-1, India 18+).
 - **Destructive?** No (`create or replace`, `if not exists`). Re-runnable.
-- **Applied:** v2-local ✓ (pgTAP pass) · **v2-demo ☐** (paste `apply-0006-min-age.sql`) · final ☐
+- **Applied:** v2-local ✓ (pgTAP pass) · v2-demo ✓ (confirmed 2026-12-11 by a read-only presence check in the SQL Editor) · final ☐
 - **Rollback:** `update private.app_settings set value='13' where key='min_signup_age'`.
 
 ### `20261127130000_identity_orgs` · `130100_teams` · `130200_competitions_matches` · `130300_social_messaging`

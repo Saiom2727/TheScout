@@ -94,9 +94,12 @@ export type Database = {
           points_loss: number
           points_win: number
           primary_color: string
+          registration_open: boolean
           season_label: string
           slug: string
+          start_time: string | null
           starts_on: string | null
+          team_size: number | null
           timezone: string
           updated_at: string
         }
@@ -117,9 +120,12 @@ export type Database = {
           points_loss?: number
           points_win?: number
           primary_color?: string
+          registration_open?: boolean
           season_label: string
           slug: string
+          start_time?: string | null
           starts_on?: string | null
+          team_size?: number | null
           timezone?: string
           updated_at?: string
         }
@@ -139,9 +145,12 @@ export type Database = {
           points_loss?: number
           points_win?: number
           primary_color?: string
+          registration_open?: boolean
           season_label?: string
           slug?: string
+          start_time?: string | null
           starts_on?: string | null
+          team_size?: number | null
           timezone?: string
           updated_at?: string
         }
@@ -669,6 +678,7 @@ export type Database = {
           away_team_id: string
           bracket_round: number | null
           bracket_slot: number | null
+          client_request_id: string | null
           created_at: string
           created_by: string | null
           dispute_reason: string | null
@@ -697,6 +707,7 @@ export type Database = {
           away_team_id: string
           bracket_round?: number | null
           bracket_slot?: number | null
+          client_request_id?: string | null
           created_at?: string
           created_by?: string | null
           dispute_reason?: string | null
@@ -724,6 +735,7 @@ export type Database = {
           away_team_id?: string
           bracket_round?: number | null
           bracket_slot?: number | null
+          client_request_id?: string | null
           created_at?: string
           created_by?: string | null
           dispute_reason?: string | null
@@ -1332,6 +1344,7 @@ export type Database = {
           created_by: string | null
           id: string
           kind: Database['v2']['Enums']['team_kind']
+          logo_path: string | null
           name: string
           org_id: string
           primary_color: string
@@ -1348,6 +1361,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           kind?: Database['v2']['Enums']['team_kind']
+          logo_path?: string | null
           name: string
           org_id: string
           primary_color?: string
@@ -1363,6 +1377,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           kind?: Database['v2']['Enums']['team_kind']
+          logo_path?: string | null
           name?: string
           org_id?: string
           primary_color?: string
@@ -1401,6 +1416,7 @@ export type Database = {
           away_team_id: string
           bracket_round: number | null
           bracket_slot: number | null
+          client_request_id: string | null
           created_at: string
           created_by: string | null
           dispute_reason: string | null
@@ -1487,9 +1503,12 @@ export type Database = {
           points_loss: number
           points_win: number
           primary_color: string
+          registration_open: boolean
           season_label: string
           slug: string
+          start_time: string | null
           starts_on: string | null
+          team_size: number | null
           timezone: string
           updated_at: string
         }
@@ -1547,6 +1566,7 @@ export type Database = {
           created_by: string | null
           id: string
           kind: Database['v2']['Enums']['team_kind']
+          logo_path: string | null
           name: string
           org_id: string
           primary_color: string
@@ -1642,6 +1662,7 @@ export type Database = {
       }
       log_friendly: {
         Args: {
+          p_client_request_id?: string
           p_kickoff: string
           p_my_home: boolean
           p_my_score: number

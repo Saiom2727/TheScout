@@ -38,6 +38,19 @@ describe('scheduleRounds', () => {
     expect(out.map((o) => hhmm(o.kickoff))).toEqual(['09:00', '09:00', '09:20'])
   })
 
+  it('minutes mode: a team never plays two matches in one slot', () => {
+    // 3 teams: one match per round, so round 2 would share round 1's slot.
+    const g = [[{ id: 'x', t: ['a', 'b'] }], [{ id: 'y', t: ['a', 'c'] }], [{ id: 'z', t: ['b', 'c'] }]]
+    const out = scheduleRounds([g], first, { mode: 'minutes', minutes: 20, pitches: 2 }, (p) => p.t)
+    expect(out.map((o) => `${o.id}@${hhmm(o.kickoff)}`)).toEqual(['x@09:00', 'y@09:20', 'z@09:40'])
+  })
+
+  it('minutes mode: different teams still share a slot', () => {
+    const g = [[{ id: 'x', t: ['a', 'b'] }], [{ id: 'y', t: ['c', 'd'] }]]
+    const out = scheduleRounds([g], first, { mode: 'minutes', minutes: 20, pitches: 2 }, (p) => p.t)
+    expect(out.map((o) => hhmm(o.kickoff))).toEqual(['09:00', '09:00'])
+  })
+
   it('no first kick-off → no times', () => {
     const out = scheduleRounds([[[m('a')]]], null, { mode: 'minutes', minutes: 30, pitches: 1 })
     expect(out[0]!.kickoff).toBeNull()

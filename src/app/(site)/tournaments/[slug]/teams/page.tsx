@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink as Link } from '@/ui/link'
 import { notFound } from 'next/navigation'
 import { Shield } from 'lucide-react'
 import { getEditionBySlug, getEntries } from '@/features/competitions/queries'
@@ -30,6 +30,7 @@ export default async function EditionTeamsPage({ params }: { params: Promise<{ s
                     name={team.name}
                     shortName={team.short_name}
                     color={team.primary_color}
+                    logoPath={team.logo_path}
                     size="lg"
                   />
                   <span className="font-display text-lg font-extrabold uppercase leading-tight">

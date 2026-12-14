@@ -69,7 +69,7 @@ export const getPersonMemberships = cache(async (profileId: string) => {
   const { data } = await supabase
     .from('team_memberships')
     .select(
-      'id, role, staff_title, jersey_number, position, is_captain, status, started_on, ended_on, team:teams!inner(id, slug, name, short_name, primary_color)',
+      'id, role, staff_title, jersey_number, position, is_captain, status, started_on, ended_on, team:teams!inner(id, slug, name, short_name, primary_color, logo_path)',
     )
     .eq('profile_id', profileId)
     .in('status', ['active', 'left', 'removed'])
@@ -98,6 +98,7 @@ export const getPersonCareerTotals = cache(async (membershipIds: string[]) => {
   const { data } = await supabase
     .from('match_events')
     .select('type, membership_id, assist_membership_id, match_id, match:matches!inner(trust)')
+    .in('match.status', ['live', 'finished'])
     .is('voided_at', null)
     .or(`membership_id.in.(${ids}),assist_membership_id.in.(${ids})`)
   const mine = new Set(membershipIds)

@@ -64,6 +64,14 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
   const entered = new Set(entries.map((x) => x.team.id))
   const groupMatches = matches.filter((m) => m.bracket_round == null)
   const groupCount = new Set(entries.map((x) => x.group_label).filter(Boolean)).size
+  const groupSizes = [
+    ...entries
+      .reduce(
+        (m, x) => (x.group_label ? m.set(x.group_label, (m.get(x.group_label) ?? 0) + 1) : m),
+        new Map<string, number>(),
+      )
+      .values(),
+  ]
   const unplayed = groupMatches.filter((m) => m.status === 'scheduled').length
   const tables = computeStandings(entries, matches, e)
   const leagueTop =
@@ -113,6 +121,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
                     name={team.name}
                     shortName={team.short_name}
                     color={team.primary_color}
+                    logoPath={team.logo_path}
                     size="md"
                   />
                   <div className="min-w-0 flex-1">
@@ -244,7 +253,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
             </div>
           )}
           {e.format === 'groups' && !e.bracket_size && groupMatches.length > 0 && groupCount > 0 && (
-            <KnockoutStageForm editionId={e.id} groupCount={groupCount} />
+            <KnockoutStageForm editionId={e.id} groupSizes={groupSizes} />
           )}
           {e.format === 'groups' && !!e.bracket_size && (
             <div className="flex flex-col gap-2 rounded-3xl bg-ink p-5 text-white">

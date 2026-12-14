@@ -31,8 +31,11 @@ export async function updateSession(request: NextRequest) {
     },
   )
 
-  // Do not put code between client creation and getUser(): it revalidates the session.
-  await supabase.auth.getUser()
+  // Do not put code between client creation and getClaims(): it refreshes an
+  // expired session. getClaims() verifies the JWT signature locally when the
+  // project uses asymmetric signing keys (no Auth round trip per request) and
+  // falls back to asking Auth otherwise.
+  await supabase.auth.getClaims()
 
   return response
 }

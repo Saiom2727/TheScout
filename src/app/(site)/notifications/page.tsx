@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { IntentLink as Link } from '@/ui/link'
 import { requireMe } from '@/lib/auth/viewer'
 import { confirmFriendly, respondEntryInvite, respondTeamInvite } from '@/features/notifications/actions'
 import { DisputeForm, MarkReadOnView } from '@/features/notifications/components'

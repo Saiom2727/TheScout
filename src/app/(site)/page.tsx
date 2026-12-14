@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink as Link } from '@/ui/link'
 import { redirect } from 'next/navigation'
 import { Plus, Swords, Trophy, UsersRound } from 'lucide-react'
 import { getMe, getViewer } from '@/lib/auth/viewer'
@@ -89,7 +89,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                       href={`/teams/${t.slug}`}
                       className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/5 hover:ring-ink/20"
                     >
-                      <TeamBadge name={t.name} shortName={t.short_name} color={t.primary_color} size="md" />
+                      <TeamBadge
+                        name={t.name}
+                        shortName={t.short_name}
+                        color={t.primary_color}
+                        logoPath={t.logo_path}
+                        size="md"
+                      />
                       <span className="font-semibold">{t.name}</span>
                     </Link>
                   </li>

@@ -2,13 +2,16 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
+import { avatarUrl } from '@/lib/avatar'
 import { requireMe } from '@/lib/auth/viewer'
+import { PhotoUpload } from '@/features/identity/photo-upload'
 import {
   deleteTeam,
   grantCaptainOwnership,
   removeRosterSpot,
   removeTeamAccess,
   resolveClaim,
+  setTeamLogo,
 } from '@/features/teams/actions'
 import {
   AddSpotForm,
@@ -62,6 +65,16 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
         <ChevronLeft className="size-4" aria-hidden /> Back to team
       </Link>
       <PageHeading title="Manage" kicker={team.name} />
+      <PhotoUpload
+        userId={me.id}
+        name={team.name}
+        color={team.primary_color}
+        current={avatarUrl(team.logo_path)}
+        save={setTeamLogo.bind(null, team.id)}
+        fileStem="team"
+        title="Team picture"
+        square
+      />
       <div className="mb-8">
         <ButtonLink href="/friendlies/new" variant="volt" size="sm">
           Log a friendly result

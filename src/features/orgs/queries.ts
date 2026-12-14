@@ -45,7 +45,7 @@ export const getOrgTeams = cache(async (orgId: string) => {
   const supabase = await createClient()
   const { data } = await supabase
     .from('teams')
-    .select('id, slug, name, short_name, primary_color, kind, age_group')
+    .select('id, slug, name, short_name, primary_color, logo_path, kind, age_group')
     .eq('org_id', orgId)
     .order('name')
   return data ?? []

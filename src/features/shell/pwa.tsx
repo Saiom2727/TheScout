@@ -23,10 +23,9 @@ export function PwaSupport() {
     } catch {}
     if (standalone || dismissed) return
 
-    const onPrompt = (e: Event) => {
-      e.preventDefault()
-      setInstallEvent(e as InstallEvent)
-    }
+    // Keep the event for our own Install button. No preventDefault(): that
+    // only makes Chrome log "Banner not shown" when the user ignores ours.
+    const onPrompt = (e: Event) => setInstallEvent(e as InstallEvent)
     window.addEventListener('beforeinstallprompt', onPrompt)
     const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- platform is only known in the browser

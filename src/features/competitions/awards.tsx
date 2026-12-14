@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink as Link } from '@/ui/link'
 import { Crown, Footprints, Goal, Share2, Shield, Star, Swords, Trophy } from 'lucide-react'
 import type { TournamentAwards } from '@/lib/sports/awards'
 import type { PlayerStatRow } from '@/lib/sports/standings'
@@ -38,6 +38,7 @@ export function AwardsSummary({
             name={champion.name}
             shortName={champion.short_name}
             color={champion.primary_color}
+            logoPath={champion.logo_path}
             size="xl"
           />
           <div className="min-w-0">
@@ -217,6 +218,7 @@ function PlayerAward({
                       name={team.name}
                       shortName={team.short_name}
                       color={team.primary_color}
+                      logoPath={team.logo_path}
                       size="xs"
                     />
                   )}
@@ -253,7 +255,13 @@ function TeamAwardCard({
   return (
     <Card icon={icon} title={title} share={share}>
       <div className="flex items-center gap-3">
-        <TeamBadge name={team.name} shortName={team.short_name} color={team.primary_color} size="md" />
+        <TeamBadge
+          name={team.name}
+          shortName={team.short_name}
+          color={team.primary_color}
+          logoPath={team.logo_path}
+          size="md"
+        />
         <div className="min-w-0">
           <p className="truncate font-display text-xl font-extrabold uppercase">{team.name}</p>
           <p className="text-sm text-ink/70">{text}</p>

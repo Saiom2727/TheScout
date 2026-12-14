@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink as Link } from '@/ui/link'
 import { matchWinner } from '@/lib/sports/standings'
 import type { MatchRow, MatchStatus, TrustLevel } from '@/lib/sports/types'
 import { LocalTime } from '@/ui/client'
@@ -8,8 +8,8 @@ import { TeamBadge } from '@/ui/team-badge'
 export const MATCH_SELECT = `
   id, edition_id, round_label, kickoff_at, timezone, venue, status,
   home_score, away_score, home_pens, away_pens, trust, locked_at, bracket_round,
-  home:teams!matches_home_team_id_fkey(id, slug, name, short_name, primary_color),
-  away:teams!matches_away_team_id_fkey(id, slug, name, short_name, primary_color),
+  home:teams!matches_home_team_id_fkey(id, slug, name, short_name, primary_color, logo_path),
+  away:teams!matches_away_team_id_fkey(id, slug, name, short_name, primary_color, logo_path),
   edition:competition_editions(slug, season_label, competition:competitions(name))
 ` as const
 
@@ -74,7 +74,13 @@ function Line({
 }) {
   return (
     <div className={cx('flex items-center gap-3', dim && 'opacity-55')}>
-      <TeamBadge name={team.name} shortName={team.short_name} color={team.primary_color} size="sm" />
+      <TeamBadge
+        name={team.name}
+        shortName={team.short_name}
+        color={team.primary_color}
+        logoPath={team.logo_path}
+        size="sm"
+      />
       <span className={cx('min-w-0 flex-1 truncate text-[15px]', bold ? 'font-bold' : 'font-medium')}>
         {team.name}
       </span>

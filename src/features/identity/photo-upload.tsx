@@ -5,6 +5,7 @@ import { Camera, Loader2, Trash2 } from 'lucide-react'
 import { AVATAR_BUCKET } from '@/lib/avatar'
 import { createClient } from '@/lib/supabase/client'
 import { Avatar } from '@/ui/misc'
+import type { ActionResult } from '@/lib/result'
 import { setAvatar } from './actions'
 
 const SIZE = 512
@@ -25,16 +26,28 @@ async function toAvatarBlob(file: File): Promise<Blob> {
   return blob
 }
 
+/**
+ * Upload a square photo into the uploader's own storage folder, then save it
+ * with `save` (default: your profile photo). Also used for team pictures.
+ */
 export function PhotoUpload({
   userId,
   name,
   color,
   current,
+  save = setAvatar,
+  fileStem = 'avatar',
+  title = 'Profile photo',
+  square = false,
 }: {
   userId: string
   name: string
   color: string
   current: string | null
+  save?: (path: string | null) => Promise<ActionResult>
+  fileStem?: 'avatar' | 'team'
+  title?: string
+  square?: boolean
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<string | null>(current)
@@ -48,13 +61,13 @@ export function PhotoUpload({
     setBusy(true)
     try {
       const blob = await toAvatarBlob(file)
-      const path = `${userId}/avatar-${Date.now()}.webp`
+      const path = `${userId}/${fileStem}-${Date.now()}.webp`
       const supabase = createClient()
       const { error } = await supabase.storage
         .from(AVATAR_BUCKET)
         .upload(path, blob, { contentType: 'image/webp', cacheControl: '31536000' })
       if (error) throw error
-      const res = await setAvatar(path)
+      const res = await save(path)
       if (!res.ok) {
         await supabase.storage.from(AVATAR_BUCKET).remove([path])
         return setMessage({ ok: false, text: res.error })
@@ -72,15 +85,17 @@ export function PhotoUpload({
   return (
     <section className="mb-8 flex items-center gap-5 rounded-3xl bg-white p-5 ring-1 ring-ink/5">
       <div className="relative">
-        <Avatar name={name} color={color} src={preview} size="xl" />
+        <Avatar name={name} color={color} src={preview} size="xl" square={square} />
         {busy && (
-          <span className="absolute inset-0 grid place-items-center rounded-full bg-ink/50">
+          <span
+            className={`absolute inset-0 grid place-items-center bg-ink/50 ${square ? 'rounded-2xl' : 'rounded-full'}`}
+          >
             <Loader2 className="size-6 animate-spin text-white" aria-hidden />
           </span>
         )}
       </div>
       <div className="flex flex-col gap-2">
-        <p className="font-display text-lg font-extrabold uppercase">Profile photo</p>
+        <p className="font-display text-lg font-extrabold uppercase">{title}</p>
         <div className="flex flex-wrap gap-2">
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-bold text-white focus-within:ring-4 focus-within:ring-volt/60">
             <Camera className="size-4" aria-hidden />
@@ -103,7 +118,7 @@ export function PhotoUpload({
               disabled={busy}
               onClick={() =>
                 start(async () => {
-                  const res = await setAvatar(null)
+                  const res = await save(null)
                   if (res.ok) setPreview(null)
                   setMessage(res.ok ? { ok: true, text: 'Photo removed.' } : { ok: false, text: res.error })
                 })

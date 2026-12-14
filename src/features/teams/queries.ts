@@ -10,7 +10,7 @@ export const getTeamBySlug = cache(async (slug: string) => {
   const { data } = await supabase
     .from('teams')
     .select(
-      'id, org_id, slug, name, short_name, kind, sport, age_group, city, primary_color, org:organizations!inner(id, kind, actor:actors!organizations_actor_id_fkey!inner(id, handle, display_name))',
+      'id, org_id, slug, name, short_name, kind, sport, age_group, city, primary_color, logo_path, org:organizations!inner(id, kind, actor:actors!organizations_actor_id_fkey!inner(id, handle, display_name))',
     )
     .eq('slug', slug.toLowerCase())
     .maybeSingle()
@@ -20,7 +20,7 @@ export const getTeamBySlug = cache(async (slug: string) => {
 export const ROSTER_SELECT = `
   id, team_id, profile_id, claim_profile_id, display_name, role, staff_title, jersey_number, position,
   is_captain, status, started_on, ended_on,
-  person:profiles!team_memberships_profile_id_fkey(actor:actors!profiles_actor_id_fkey!inner(handle, avatar_color)),
+  person:profiles!team_memberships_profile_id_fkey(actor:actors!profiles_actor_id_fkey!inner(handle, avatar_color, avatar_path)),
   claimant:profiles!team_memberships_claim_profile_id_fkey(actor:actors!profiles_actor_id_fkey!inner(handle, display_name))
 ` as const
 
@@ -59,8 +59,9 @@ export const getTeamEvents = cache(async (teamId: string) => {
   const supabase = await createClient()
   const { data } = await supabase
     .from('match_events')
-    .select(EVENT_SELECT)
+    .select(`${EVENT_SELECT}, match:matches!inner(status)`)
     .eq('team_id', teamId)
+    .in('match.status', ['live', 'finished'])
     .is('voided_at', null)
     .limit(2000)
   return (data ?? []) as unknown as EventRow[]
@@ -94,7 +95,7 @@ export const getMyManagedTeams = cache(async () => {
   if (!ids.length) return []
   const { data } = await supabase
     .from('teams')
-    .select('id, slug, name, short_name, primary_color')
+    .select('id, slug, name, short_name, primary_color, logo_path, city, age_group')
     .in('org_id', ids)
     .order('name')
   return data ?? []

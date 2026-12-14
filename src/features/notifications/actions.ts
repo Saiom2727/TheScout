@@ -168,6 +168,10 @@ const friendlySchema = z
     my_score: score,
     their_score: score,
     timezone: z.string().max(64).optional(),
+    request_id: z
+      .uuid()
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
   })
   .refine((d) => d.opponent_slug || (d.opponent_name && d.opponent_name.length >= 2), {
     message: 'Pick an opponent on The Scout or type their name.',
@@ -196,6 +200,7 @@ export async function logFriendly(_: State, formData: FormData): Promise<State> 
     p_my_score: d.my_score,
     p_their_score: d.their_score,
     p_timezone: d.timezone || 'UTC',
+    p_client_request_id: d.request_id,
   })
   if (error) return fail(dbErrorMessage(error))
   revalidatePath('/', 'layout')

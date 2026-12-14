@@ -25,6 +25,7 @@ select is((select h.name || '-' || a.name from v2.matches m join v2.teams h on h
 select is((select round_label from v2.matches where bracket_round = 2 limit 1), 'Semi-final', 'round names follow the size');
 
 -- 4 vs 5 ends 1-1: cannot finish without a shoot-out
+update v2.matches set status = 'live' where bracket_round = 1;
 select v2.adjust_score((select id from v2.matches where bracket_round = 1), true, 1);
 select v2.adjust_score((select id from v2.matches where bracket_round = 1), false, 1);
 select throws_ok($$ update v2.matches set status = 'finished' where bracket_round = 1 $$,
@@ -35,6 +36,7 @@ select is((select h.name || '-' || a.name from v2.matches m join v2.teams h on h
            where bracket_round = 2 and bracket_slot = 1), 'T3-T4', 'shoot-out winner advances to meet the bye team');
 
 -- Finish both semis; the final appears.
+update v2.matches set status = 'live' where bracket_round = 2;
 select v2.adjust_score((select id from v2.matches where bracket_round = 2 and bracket_slot = 0), true, 1);
 update v2.matches set status = 'finished' where bracket_round = 2 and bracket_slot = 0;
 select is((select count(*)::int from v2.matches where bracket_round = 3), 0, 'no final until both semis are decided');

@@ -16,15 +16,17 @@ export type Me = {
 }
 
 /**
- * The signed-in user for this request, or null. Uses getUser(), which
- * validates the session with Supabase Auth (never trust getSession() for
- * authorisation). Cached per request.
+ * The signed-in user for this request, or null. Uses getClaims(), which
+ * verifies the JWT's signature (locally with asymmetric signing keys, else
+ * via Supabase Auth); never trust getSession() for authorisation. Cached per
+ * request.
  */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await createClient()
-  const { data, error } = await supabase.auth.getUser()
-  if (error || !data.user) return null
-  return { id: data.user.id, email: data.user.email ?? null }
+  const { data, error } = await supabase.auth.getClaims()
+  const claims = data?.claims
+  if (error || !claims?.sub) return null
+  return { id: claims.sub, email: typeof claims.email === 'string' ? claims.email : null }
 })
 
 /** The signed-in user's V2 profile (null if not signed in or not onboarded). */

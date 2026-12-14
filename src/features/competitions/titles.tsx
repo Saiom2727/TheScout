@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink as Link } from '@/ui/link'
 import { Trophy } from 'lucide-react'
 import type { Title } from './queries'
 

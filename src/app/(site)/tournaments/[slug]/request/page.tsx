@@ -27,6 +27,13 @@ export default async function RequestToJoinPage({ params }: { params: Promise<{ 
   let body: React.ReactNode
   if (e.concluded_at) {
     body = <p className="text-sm">This tournament has finished, so it can’t take new teams.</p>
+  } else if (!e.registration_open) {
+    body = (
+      <p className="text-sm">
+        Registration is closed: the organiser isn’t taking new teams right now. Check back later, or contact
+        them directly.
+      </p>
+    )
   } else if (!me) {
     body = (
       <div className="flex flex-col gap-3">

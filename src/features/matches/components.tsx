@@ -175,6 +175,7 @@ export function ScorekeeperPanel({
                     name={team.name}
                     shortName={team.short_name}
                     color={team.primary_color}
+                    logoPath={team.logo_path}
                     size="sm"
                   />
                   <button
@@ -289,7 +290,13 @@ function EventForm({
                 side === s ? 'border-ink bg-ink text-white' : 'border-ink/10 hover:border-ink/30',
               )}
             >
-              <TeamBadge name={t.name} shortName={t.short_name} color={t.primary_color} size="xs" />
+              <TeamBadge
+                name={t.name}
+                shortName={t.short_name}
+                color={t.primary_color}
+                logoPath={t.logo_path}
+                size="xs"
+              />
               <span className="truncate">{t.name}</span>
             </button>
           )

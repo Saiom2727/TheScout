@@ -7,6 +7,7 @@ import { getMe } from '@/lib/auth/viewer'
 import { reportError } from '@/lib/errors'
 import { dbErrorMessage, formFields, hexColor, invalid, optionalInt, optionalText } from '@/lib/forms'
 import { fail, ok, type ActionResult } from '@/lib/result'
+import { AVATAR_BUCKET } from '@/lib/avatar'
 import { createClient } from '@/lib/supabase/server'
 
 type State = ActionResult | null
@@ -293,4 +294,29 @@ export async function deleteTeam(teamId: string): Promise<ActionResult> {
   if (error) return fail(dbErrorMessage(error))
   revalidatePath('/', 'layout')
   redirect('/teams')
+}
+
+/** Save (or clear) a team's picture after the browser uploaded it to the manager's own folder. */
+export async function setTeamLogo(teamId: string, path: string | null): Promise<ActionResult> {
+  const me = await getMe()
+  if (!me) return fail('Sign in first.')
+  if (path !== null && !new RegExp(`^${me.id}/team-\\d{10,16}\\.webp$`).test(path))
+    return fail('That upload didn’t work. Try again.')
+  const supabase = await createClient()
+  const { data: before } = await supabase.from('teams').select('logo_path').eq('id', teamId).single()
+  const { data, error } = await supabase
+    .from('teams')
+    .update({ logo_path: path })
+    .eq('id', teamId)
+    .select('id')
+  if (error) {
+    reportError(error, { where: 'teams.setTeamLogo', code: error.code ?? 'none' })
+    return fail(dbErrorMessage(error))
+  }
+  if (!data?.length) return fail('Only the team’s admins can change its picture.')
+  // The old file may sit in another admin's folder; then storage refuses and it stays (harmless).
+  if (before?.logo_path && before.logo_path !== path)
+    await supabase.storage.from(AVATAR_BUCKET).remove([before.logo_path])
+  revalidatePath('/', 'layout')
+  return ok(undefined, path ? 'Picture updated.' : 'Picture removed.')
 }

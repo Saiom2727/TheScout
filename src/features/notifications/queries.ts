@@ -56,7 +56,7 @@ export const getMyPendingActions = cache(async () => {
   const [{ data: teamInvites }, { data: entryInvites }, { data: friendlies }] = await Promise.all([
     supabase
       .from('team_memberships')
-      .select('id, role, jersey_number, team:teams!inner(slug, name, short_name, primary_color)')
+      .select('id, role, jersey_number, team:teams!inner(slug, name, short_name, primary_color, logo_path)')
       .eq('profile_id', me.id)
       .eq('status', 'invited')
       .order('created_at', { ascending: false }),

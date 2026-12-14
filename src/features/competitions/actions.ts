@@ -43,6 +43,18 @@ const createSchema = z
     description: optionalText(2000),
     primary_color: hexColor,
     org_id: optionalUuid,
+    team_size: z.coerce
+      .number()
+      .int()
+      .min(3)
+      .max(11)
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    start_time: z
+      .string()
+      .regex(/^\d{2}:\d{2}$/, 'Pick a time.')
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
   })
   .refine((d) => !d.starts_on || !d.ends_on || d.ends_on >= d.starts_on, {
     message: 'The end date must be after the start.',
@@ -71,6 +83,11 @@ export async function createCompetition(_: State, formData: FormData): Promise<S
     reportError(error, { where: 'competitions.create', code: error.code ?? 'none' })
     return fail(dbErrorMessage(error))
   }
+  if (d.team_size || d.start_time)
+    await supabase
+      .from('competition_editions')
+      .update({ team_size: d.team_size ?? null, start_time: d.start_time ?? null })
+      .eq('id', data.id)
   revalidatePath('/', 'layout')
   redirect(`/tournaments/${data.slug}/manage`)
 }
@@ -88,6 +105,22 @@ const updateSchema = z.object({
   points_draw: z.coerce.number().int().min(0).max(10),
   points_loss: z.coerce.number().int().min(0).max(10),
   match_minutes: z.coerce.number().int().min(10).max(150),
+  team_size: z.coerce
+    .number()
+    .int()
+    .min(3)
+    .max(11)
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  start_time: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/, 'Pick a time.')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  registration_open: z
+    .literal('on')
+    .optional()
+    .transform((v) => v === 'on'),
 })
 
 export async function updateEdition(_: State, formData: FormData): Promise<State> {
@@ -103,6 +136,8 @@ export async function updateEdition(_: State, formData: FormData): Promise<State
       ends_on: d.ends_on ?? null,
       location: d.location ?? null,
       description: d.description ?? null,
+      team_size: d.team_size ?? null,
+      start_time: d.start_time ?? null,
     })
     .eq('id', edition_id)
     .select('id')
@@ -208,7 +243,7 @@ const generateSchema = z.object({
   edition_id: z.uuid(),
   first_kickoff: z.string().optional(),
   interval_unit: z.enum(['days', 'minutes']).default('days'),
-  days_between: z.coerce.number().int().min(0).max(60).default(7),
+  days_between: z.coerce.number().int().min(1).max(60).default(7),
   minutes_between: z.coerce.number().int().min(5).max(480).default(30),
   pitches: z.coerce.number().int().min(1).max(8).default(1),
   double_round: z
@@ -266,7 +301,7 @@ export async function generateFixtures(_: State, formData: FormData): Promise<St
     d.interval_unit === 'minutes'
       ? ({ mode: 'minutes', minutes: d.minutes_between, pitches: d.pitches } as const)
       : ({ mode: 'days', days: d.days_between } as const)
-  for (const f of scheduleRounds(perGroup, firstAt, mode)) {
+  for (const f of scheduleRounds(perGroup, firstAt, mode, (p) => [p.home, p.away])) {
     rows.push({
       kind: 'competition',
       edition_id: d.edition_id,
@@ -441,7 +476,7 @@ export async function resetUnplayedFixtures(editionId: string): Promise<ActionRe
 
 /** Group stage → knockout: the best `perGroup` of each table go into a bracket. */
 export async function generateKnockoutStage(editionId: string, perGroup: number): Promise<ActionResult> {
-  if (!Number.isInteger(perGroup) || perGroup < 1 || perGroup > 4) return fail('Pick 1–4 teams per group.')
+  if (!Number.isInteger(perGroup) || perGroup < 1 || perGroup > 8) return fail('Pick 1–8 teams per group.')
   const supabase = await createClient()
   const [{ data: edition }, { data: entries }, { data: matches }] = await Promise.all([
     supabase

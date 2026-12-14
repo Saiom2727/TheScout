@@ -14,8 +14,9 @@ import { DesktopNav, MobileTabBar } from './nav'
 export async function SiteHeader() {
   const viewer = await getViewer()
   const me = viewer ? await getMe() : null
-  const unread = me && flags.social ? await getUnreadTotal() : 0
-  const notes = me ? await getUnreadNotificationCount() : 0
+  const [unread, notes] = me
+    ? await Promise.all([flags.social ? getUnreadTotal() : 0, getUnreadNotificationCount()])
+    : [0, 0]
   const signedIn = !!viewer
   return (
     <>

@@ -32,15 +32,22 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   if (!z.uuid().safeParse(id).success) notFound()
   const match = await getMatch(id)
   if (!match) notFound()
-  const [events, permission] = await Promise.all([getMatchEvents(id), getMatchPermission(match)])
-  const [homePlayers, awayPlayers] = permission
-    ? await Promise.all([getActivePlayers(match.home.id), getActivePlayers(match.away.id)])
-    : [[], []]
+  type Players = Awaited<ReturnType<typeof getActivePlayers>>
+  const playersIfAllowed = async (allowed: Promise<unknown>): Promise<[Players, Players]> =>
+    (await allowed)
+      ? Promise.all([getActivePlayers(match.home.id), getActivePlayers(match.away.id)])
+      : [[], []]
+  const permissionP = getMatchPermission(match)
+  const [events, permission, [homePlayers, awayPlayers], friendly] = await Promise.all([
+    getMatchEvents(id),
+    permissionP,
+    playersIfAllowed(permissionP),
+    match.kind === 'friendly' && match.logged_by_team ? friendlyRole(match) : null,
+  ])
 
   const winner = matchWinner(match)
   const showScore = match.status === 'live' || match.status === 'finished'
   const backHref = match.edition ? `/tournaments/${match.edition.slug}` : '/tournaments'
-  const friendly = match.kind === 'friendly' && match.logged_by_team ? await friendlyRole(match) : null
 
   return (
     <div>
@@ -171,7 +178,13 @@ function Side({ team, faded }: { team: MatchRow['home']; faded: boolean }) {
       href={`/teams/${team.slug}`}
       className={cx('flex flex-col items-center gap-3 text-center hover:opacity-90', faded && 'opacity-60')}
     >
-      <TeamBadge name={team.name} shortName={team.short_name} color={team.primary_color} size="xl" />
+      <TeamBadge
+        name={team.name}
+        shortName={team.short_name}
+        color={team.primary_color}
+        logoPath={team.logo_path}
+        size="xl"
+      />
       <span className="font-display text-lg font-extrabold uppercase leading-tight sm:text-2xl">
         {team.name}
       </span>
