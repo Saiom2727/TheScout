@@ -313,10 +313,10 @@ export async function setTeamLogo(teamId: string, path: string | null): Promise<
     reportError(error, { where: 'teams.setTeamLogo', code: error.code ?? 'none' })
     return fail(dbErrorMessage(error))
   }
-  if (!data?.length) return fail('Only the team’s admins can change its picture.')
+  if (!data?.length) return fail('Only the team’s admins can change its logo.')
   // The old file may sit in another admin's folder; then storage refuses and it stays (harmless).
   if (before?.logo_path && before.logo_path !== path)
     await supabase.storage.from(AVATAR_BUCKET).remove([before.logo_path])
   revalidatePath('/', 'layout')
-  return ok(undefined, path ? 'Picture updated.' : 'Picture removed.')
+  return ok(undefined, path ? 'Logo updated.' : 'Logo removed.')
 }

@@ -72,8 +72,10 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
         current={avatarUrl(team.logo_path)}
         save={setTeamLogo.bind(null, team.id)}
         fileStem="team"
-        title="Team picture"
+        title="Team logo"
         square
+        fit="contain"
+        hint="Your crest or badge. PNG with a transparent background works best; the whole image is kept."
       />
       <div className="mb-8">
         <ButtonLink href="/friendlies/new" variant="volt" size="sm">

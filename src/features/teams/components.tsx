@@ -85,6 +85,7 @@ export function CreateTeamForm({
         </SelectField>
       )}
       <FormAlert state={state} />
+      <p className="text-sm text-ink/65">You can upload your team’s logo on the next page.</p>
       <SubmitButton pendingText="Creating…">Create team & add players →</SubmitButton>
     </ActionForm>
   )

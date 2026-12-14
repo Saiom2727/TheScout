@@ -40,7 +40,7 @@ export function TeamBadge({
           className,
         )}
       >
-        <img src={src} alt={`${name} picture`} className="size-full object-cover" loading="lazy" />
+        <img src={src} alt={`${name} logo`} className="size-full object-contain p-[8%]" loading="lazy" />
       </span>
     )
   }

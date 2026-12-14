@@ -83,14 +83,24 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
         <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-10 sm:px-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
-            <TeamBadge
-              name={team.name}
-              shortName={team.short_name}
-              color={team.primary_color}
-              logoPath={team.logo_path}
-              size="xl"
-              className="ring-4 ring-white/25"
-            />
+            <div className="relative self-start">
+              <TeamBadge
+                name={team.name}
+                shortName={team.short_name}
+                color={team.primary_color}
+                logoPath={team.logo_path}
+                size="xl"
+                className="ring-4 ring-white/25"
+              />
+              {manager && !team.logo_path && (
+                <Link
+                  href={`/teams/${team.slug}/manage`}
+                  className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-volt px-2.5 py-1 text-[11px] font-bold text-[#0c0d10] shadow"
+                >
+                  Add logo
+                </Link>
+              )}
+            </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold uppercase tracking-[0.25em] opacity-85">
                 <Link href={`/org/${team.org.actor.handle}`} className="hover:underline">
