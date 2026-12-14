@@ -5,6 +5,7 @@ import { PwaSupport } from '@/features/shell/pwa'
 import { ConfirmHost } from '@/ui/confirm'
 import { THEME_INIT_SCRIPT } from '@/features/theme/theme'
 import { env } from '@/lib/env'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] })
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <PwaSupport />
         <ConfirmHost />
+        <SpeedInsights />
       </body>
     </html>
   )
