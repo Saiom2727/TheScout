@@ -950,3 +950,20 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - Paste 0013, then 0014, into the shared project's SQL Editor; then deploy.
 - Re-run Lighthouse on the deployed site (KI-146).
+
+## 2026-12-14: Team logo upload
+
+**What changed**
+
+- Team Manage page: the team picture section is now **Team logo** ("Upload logo" / "Change logo", "Remove"). Logos are fitted whole onto a transparent 512×512 square in the browser (`fit="contain"`) instead of centre-cropped like profile photos, so wide crests aren't cut off. PNG with transparency is kept as such.
+- `TeamBadge` shows the logo with `object-contain` and a small inset, alt text "<team> logo".
+- Team page: managers of a team with no logo see an **Add logo** pill on the badge, linking to Manage.
+- Create-team form: a line saying the logo can be uploaded on the next page.
+- No database change: uses `teams.logo_path` and the `team-…` file rule from migration 0014 (still needs applying to the shared project, KI-144).
+
+**Tests run and outcomes (2026-12-14)**
+
+- New `tests/e2e/team-logo.spec.ts`: a manager uploads a 64×40 PNG, the team page shows it as a 512×512 image (whole image kept, screenshot reviewed), it shows on the Teams list, the "Add logo" pill disappears, then Remove takes it away. Passed, together with the profile-photo test.
+- Typecheck, lint, Prettier: clean. Vitest 83/83. Full Playwright suite not re-run.
+
+**Known limitations:** KI-144 (0014 not on the shared project, so uploads fail there until it is applied); KI-148 (4) still applies to replaced logos.
