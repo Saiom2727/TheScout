@@ -15,8 +15,11 @@ import {
   getPersonCareerTotals,
   type StatBucket,
   getPersonMemberships,
+  getPersonInvolvedMatches,
+  getPersonSquadMatches,
   isFollowing,
 } from '@/features/identity/queries'
+import { PersonMatches, type MatchesTab } from '@/features/identity/person-matches'
 import { getTitles } from '@/features/competitions/queries'
 import { TitlesList } from '@/features/competitions/titles'
 import { MessageButton } from '@/features/messaging/components'
@@ -47,10 +50,10 @@ export default async function PersonPage({
   searchParams,
 }: {
   params: Promise<{ handle: string }>
-  searchParams: Promise<{ stats?: string; saved?: string }>
+  searchParams: Promise<{ stats?: string; saved?: string; matches?: string }>
 }) {
   const { handle } = await params
-  const { stats, saved } = await searchParams
+  const { stats, saved, matches } = await searchParams
   const [person, me] = await Promise.all([getPerson(handle), getMe()])
   if (!person) notFound()
   const { actor, profile, roles } = person
@@ -63,10 +66,19 @@ export default async function PersonPage({
     getFeed({ scope: 'actor', actorId: actor.id }),
   ])
   const playerSpots = memberships.filter((m) => m.role === 'player')
-  const [byTrust, teamTitles] = await Promise.all([
+  const [byTrust, teamTitles, involved, squad] = await Promise.all([
     getPersonCareerTotals(playerSpots.map((m) => m.id)),
     getTitles([...new Set(playerSpots.map((m) => m.team.id))]),
+    getPersonInvolvedMatches(playerSpots.map((m) => m.id)),
+    getPersonSquadMatches(playerSpots),
   ])
+  // Open on "Involved" unless it's empty and the squad tab isn't.
+  const matchesTab: MatchesTab =
+    matches === 'involved' || matches === 'squad'
+      ? matches
+      : involved.length === 0 && squad.length > 0
+        ? 'squad'
+        : 'involved'
   // A title counts when they were in the squad as the tournament finished.
   const titles = teamTitles.filter((t) => {
     const day = t.concluded_at!.slice(0, 10)
@@ -176,7 +188,7 @@ export default async function PersonPage({
             {BUCKETS.map((b) => (
               <Link
                 key={b.key}
-                href={`/u/${actor.handle}?stats=${b.key}`}
+                href={`/u/${actor.handle}?stats=${b.key}${matches === 'involved' || matches === 'squad' ? `&matches=${matches}` : ''}`}
                 scroll={false}
                 title={b.hint}
                 aria-current={b.key === bucket ? 'true' : undefined}
@@ -211,12 +223,21 @@ export default async function PersonPage({
       </header>
 
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_340px]">
-        {flags.social && (
-          <section>
-            <SectionTitle count={posts.length}>Posts</SectionTitle>
-            {posts.length ? <FeedList posts={posts} me={me} /> : <EmptyState title="No posts yet" />}
-          </section>
-        )}
+        <div className="flex min-w-0 flex-col gap-10">
+          <PersonMatches
+            handle={actor.handle}
+            tab={matchesTab}
+            stats={BUCKETS.some((b) => b.key === stats) ? stats : undefined}
+            involved={involved}
+            squad={squad}
+          />
+          {flags.social && (
+            <section>
+              <SectionTitle count={posts.length}>Posts</SectionTitle>
+              {posts.length ? <FeedList posts={posts} me={me} /> : <EmptyState title="No posts yet" />}
+            </section>
+          )}
+        </div>
 
         <aside className="flex flex-col gap-8">
           <TitlesList titles={titles} teamNames={teamNames} />
