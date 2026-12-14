@@ -29,6 +29,21 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261215120000_bug_round_1.sql`
+
+- **Date written:** 2026-12-15 · **Author:** Claude (AI assistant) · **Phase:** bug round 1
+- **Summary:** six permission/logic fixes from the 2026-12-15 bug sweep (DB-1 … DB-6).
+- **Objects:**
+  - `v2.set_org_member`, `v2.grant_team_access` (replaced): only an owner can change an owner's role (DB-1).
+  - `private.validate_match_event` (replaced): after full time, a red card blocks a later event only when both minutes are known and the card came first. Live matches are unchanged (DB-2).
+  - Cancelling a team invite sets `declined`, not `removed`. Existing cancelled invites are moved over (data fix) (DB-3).
+  - Team managers can't set a profile-linked roster row to `active` directly (DB-4).
+  - Accepting a tournament invite is refused once the tournament is concluded; declining still works (DB-5).
+  - `v2.resubmit_friendly` (replaced): the logging team's owners/admins/managers can resubmit, not only the person who logged it (DB-6).
+- **Destructive?** Data fix only: cancelled-invite rows change status from `removed` to `declined`.
+- **Applied:** v2-local ✓ 2026-12-15 · **v2-demo ☐** · final ☐
+- **Rollback:** restore the 0014 versions of the replaced functions/triggers; the invite status change is not reverted automatically.
+
 ### `20261214130000_tournament_details_team_logos.sql`
 
 - **Date written:** 2026-12-14 · **Author:** Claude (AI assistant) · **Phase:** feedback round 3

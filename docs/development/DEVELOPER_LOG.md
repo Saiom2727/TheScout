@@ -987,3 +987,37 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 - Full Playwright, run twice: 52 passed, 2 skipped, 1 failed each time, a different test each time (`team-logo`, then `conclude a league`), both timeouts on a busy server. Each passes when run alone (KI-149).
 
 **Known limitations:** KI-114, KI-149.
+
+## 2026-12-15: Bug round 1 (database DB-1 … DB-6, app fixes)
+
+**Phase:** QA fixes · **Branch:** v2 · **Author(s):** omgunjal2727, Claude (AI assistant)
+
+**Implemented / changed**
+
+- Database (migration 0015): the owner-role guard, red cards after full time, cancelled invites become declined, no direct re-activation of linked roster rows, no accepting invites to concluded tournaments, and the logging team can resubmit a disputed friendly. Details are in DATABASE_CHANGELOG.
+- App:
+  - Forms reset their selects after saving. The entry form falls back to "new team" once the last own team is entered.
+  - Team and tournament settings forms show field errors.
+  - Tap-Pad: Retry only appears for network failures, and status-change errors are shown.
+  - `getMatchPermission` mirrors the database rules for friendlies.
+  - Team W/D/L counts every finished, non-void match (`getTeamRecord`).
+  - The OG image shows the correct status and trust labels.
+
+**Database changes**
+
+- `20261215120000_bug_round_1.sql`: applied to v2-local; not yet on v2-demo.
+
+**Tests run and outcomes**
+
+- `npm run typecheck` and `npm run lint`: clean. Vitest: 83/83.
+- pgTAP, each run directly against v2-local in its own rolled-back transaction:
+  - `08_match_integrity`: 62/62 ok.
+  - `09_bug_round_1`: 40/40 ok.
+- `tests/e2e/bug-round-1.spec.ts` was added but **not run** while committing.
+
+**Commits:** c5e3850 (DB), 416c60b (app), cff11ea (e2e), e1683d5 (AGENTS.md).
+
+**Next steps**
+
+- Run the bug-round-1 e2e spec.
+- Apply 0015 to v2-demo.
