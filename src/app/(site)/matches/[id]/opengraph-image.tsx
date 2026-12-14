@@ -1,9 +1,26 @@
 import { ImageResponse } from 'next/og'
 import { getMatch } from '@/features/matches/queries'
+import type { MatchStatus, TrustLevel } from '@/lib/sports/types'
 
 export const alt = 'Match on The Scout'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
+
+// Same wording as the TrustBadge / StatusChip on match cards.
+const TRUST: Record<TrustLevel, string> = {
+  verified: 'Verified',
+  confirmed: 'Confirmed',
+  pending: 'Pending',
+  disputed: 'Disputed',
+  void: 'Void',
+}
+const STATUS: Record<MatchStatus, string> = {
+  live: 'LIVE NOW',
+  finished: 'Full time',
+  postponed: 'Postponed',
+  cancelled: 'Cancelled',
+  scheduled: 'Upcoming',
+}
 
 /** WhatsApp / Instagram / X link preview for a match. */
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
@@ -47,11 +64,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             <span>{m.away.name}</span>
           </div>
           <div style={{ display: 'flex', fontSize: 30, color: 'rgba(255,255,255,0.7)' }}>
-            {m.status === 'live'
-              ? 'LIVE NOW'
-              : m.status === 'finished'
-                ? `Full time · ${m.trust === 'verified' ? 'Verified' : 'Pending'}`
-                : 'Upcoming'}
+            {m.status === 'finished' ? `${STATUS.finished} · ${TRUST[m.trust]}` : STATUS[m.status]}
           </div>
         </div>
       ) : (

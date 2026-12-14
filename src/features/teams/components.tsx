@@ -14,6 +14,7 @@ import {
 
 export function TeamFields({
   defaults,
+  errors,
 }: {
   defaults?: {
     name: string
@@ -34,6 +35,7 @@ export function TeamFields({
           required
           maxLength={60}
           placeholder="Riverside FC"
+          errors={errors?.name}
         />
         <Field
           label="Short"
@@ -42,15 +44,17 @@ export function TeamFields({
           maxLength={4}
           placeholder="RFC"
           className="uppercase"
+          errors={errors?.short_name}
         />
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="City" name="city" defaultValue={defaults?.city ?? ''} />
+        <Field label="City" name="city" defaultValue={defaults?.city ?? ''} errors={errors?.city} />
         <Field
           label="Age group"
           name="age_group"
           defaultValue={defaults?.age_group ?? ''}
           placeholder="e.g. U18, Seniors"
+          errors={errors?.age_group}
         />
       </div>
       <ColorPicker name="primary_color" label="Team colour" defaultValue={defaults?.primary_color} />
@@ -66,9 +70,10 @@ export function CreateTeamForm({
   defaultOrg?: string
 }) {
   const [state, action] = useActionState(createTeam, null)
+  const errors = state && !state.ok ? state.fieldErrors : undefined
   return (
     <ActionForm action={action} className="flex flex-col gap-5" noValidate>
-      <TeamFields />
+      <TeamFields errors={errors} />
       {orgs.length > 0 && (
         <SelectField
           label="Belongs to"
@@ -104,10 +109,11 @@ export function EditTeamForm({
   }
 }) {
   const [state, action] = useActionState(updateTeam, null)
+  const errors = state && !state.ok ? state.fieldErrors : undefined
   return (
     <ActionForm action={action} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="team_id" value={team.id} />
-      <TeamFields defaults={team} />
+      <TeamFields defaults={team} errors={errors} />
       <FormAlert state={state} />
       <SubmitButton size="md" pendingText="Saving…">
         Save team
@@ -278,6 +284,12 @@ export function TeamAccessForm({ teamId, canGrantOwner }: { teamId: string; canG
   useEffect(() => {
     if (state?.ok) formRef.current?.reset()
   }, [state])
+  // The reset puts the select back to its default, so put the state back too.
+  const [savedState, setSavedState] = useState(state)
+  if (state !== savedState) {
+    setSavedState(state)
+    if (state?.ok) setRole('admin')
+  }
   const errors = state && !state.ok ? state.fieldErrors : undefined
   return (
     <ActionForm ref={formRef} action={action} className="flex flex-col gap-4" noValidate>

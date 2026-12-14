@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { getMe } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
+import { matchWinner } from '@/lib/sports/standings'
 import type { EventRow, MatchRow } from '@/lib/sports/types'
 import { MATCH_SELECT } from '@/features/matches/match-card'
 
@@ -47,6 +48,36 @@ export const getTeamMatches = cache(async (teamId: string) => {
     .order('kickoff_at', { ascending: false, nullsFirst: false })
     .limit(60)
   return (data ?? []) as unknown as MatchRow[]
+})
+
+/**
+ * Won / drawn / lost over every finished match (not just the latest ones the
+ * fixture lists show). Any finished result counts, whatever its trust, except void.
+ */
+export const getTeamRecord = cache(async (teamId: string) => {
+  const supabase = await createClient()
+  const record = { W: 0, D: 0, L: 0 }
+  const PAGE = 1000 // PostgREST max_rows
+  for (let from = 0; ; from += PAGE) {
+    const { data } = await supabase
+      .from('matches')
+      .select('id, status, home_team_id, away_team_id, home_score, away_score, home_pens, away_pens')
+      .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
+      .eq('status', 'finished')
+      .neq('trust', 'void')
+      .order('id')
+      .range(from, from + PAGE - 1)
+    const rows = data ?? []
+    for (const m of rows) {
+      const w = matchWinner(m)
+      const side = m.home_team_id === teamId ? 'home' : 'away'
+      if (w === 'draw') record.D++
+      else if (w === side) record.W++
+      else record.L++
+    }
+    if (rows.length < PAGE) break
+  }
+  return record
 })
 
 export const EVENT_SELECT = `

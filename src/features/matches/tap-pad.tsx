@@ -63,17 +63,18 @@ export function TapPad({
 
   const send = (tap: Tap) =>
     start(async () => {
-      const r = await logTap({ ...tap, match_id: match.id }).catch(() => ({
-        ok: false as const,
-        error: 'No connection',
-      }))
-      if (r.ok) {
+      const r = await logTap({ ...tap, match_id: match.id }).catch(() => null)
+      if (!r) {
+        // Network failure: same client_event_id on retry, so a retry can never double-count.
+        setFailed((f) => (f.some((t) => t.client_event_id === tap.client_event_id) ? f : [...f, tap]))
+        setMessage('Not saved: No connection')
+      } else if (r.ok) {
         setFailed((f) => f.filter((t) => t.client_event_id !== tap.client_event_id))
         setMessage(`${tap.label} ✓`)
         router.refresh()
       } else {
-        // Same client_event_id on retry, so a retry can never double-count.
-        setFailed((f) => (f.some((t) => t.client_event_id === tap.client_event_id) ? f : [...f, tap]))
+        // The server refused it: retrying the same tap can't succeed, so no Retry chip.
+        setFailed((f) => f.filter((t) => t.client_event_id !== tap.client_event_id))
         setMessage(`Not saved: ${r.error}`)
       }
     })
@@ -143,7 +144,13 @@ export function TapPad({
             type="button"
             disabled={pending || locked}
             aria-pressed={match.status === st}
-            onClick={() => start(async () => void (await setMatchStatus(match.id, st), router.refresh()))}
+            onClick={() =>
+              start(async () => {
+                const r = await setMatchStatus(match.id, st)
+                if (r.ok) router.refresh()
+                else setMessage(r.error)
+              })
+            }
             className={cx(
               'rounded-full px-5 py-2 text-sm font-bold',
               match.status === st ? 'bg-volt text-ink' : 'bg-white/10',

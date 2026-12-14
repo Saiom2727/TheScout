@@ -152,7 +152,9 @@ export function EntryForm({
   usesGroups: boolean
 }) {
   const [state, action] = useActionState(addEntry, null)
-  const [mode, setMode] = useState<'new' | 'mine'>(myTeams.length ? 'mine' : 'new')
+  const [chosenMode, setMode] = useState<'new' | 'mine'>(myTeams.length ? 'mine' : 'new')
+  // Once the last own team is entered the toggle disappears, so fall back to a new team.
+  const mode = myTeams.length ? chosenMode : 'new'
   const formRef = useResetOnOk(state)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   return (
@@ -453,8 +455,19 @@ export function EditionSettingsForm({
         </span>
       </label>
       <div className="grid gap-5 sm:grid-cols-3">
-        <Field label="Season" name="season_label" defaultValue={edition.season_label} />
-        <Field label="Starts" name="starts_on" type="date" defaultValue={edition.starts_on ?? ''} />
+        <Field
+          label="Season"
+          name="season_label"
+          defaultValue={edition.season_label}
+          errors={errors?.season_label}
+        />
+        <Field
+          label="Starts"
+          name="starts_on"
+          type="date"
+          defaultValue={edition.starts_on ?? ''}
+          errors={errors?.starts_on}
+        />
         <Field
           label="Ends"
           name="ends_on"
@@ -474,7 +487,12 @@ export function EditionSettingsForm({
         <TeamSizeSelect defaultValue={edition.team_size} />
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Venue" name="location" defaultValue={edition.location ?? ''} />
+        <Field
+          label="Venue"
+          name="location"
+          defaultValue={edition.location ?? ''}
+          errors={errors?.location}
+        />
         <Field
           label="Timezone"
           name="timezone"
@@ -483,7 +501,12 @@ export function EditionSettingsForm({
           errors={errors?.timezone}
         />
       </div>
-      <TextAreaField label="About" name="description" defaultValue={edition.description ?? ''} />
+      <TextAreaField
+        label="About"
+        name="description"
+        defaultValue={edition.description ?? ''}
+        errors={errors?.description}
+      />
       <fieldset>
         <legend className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">
           Points & match length
@@ -496,6 +519,7 @@ export function EditionSettingsForm({
             min={0}
             max={10}
             defaultValue={edition.points_win}
+            errors={errors?.points_win}
           />
           <Field
             label="Draw"
@@ -504,6 +528,7 @@ export function EditionSettingsForm({
             min={0}
             max={10}
             defaultValue={edition.points_draw}
+            errors={errors?.points_draw}
           />
           <Field
             label="Loss"
@@ -512,6 +537,7 @@ export function EditionSettingsForm({
             min={0}
             max={10}
             defaultValue={edition.points_loss}
+            errors={errors?.points_loss}
           />
           <Field
             label="Minutes"
@@ -520,6 +546,7 @@ export function EditionSettingsForm({
             min={10}
             max={150}
             defaultValue={edition.match_minutes}
+            errors={errors?.match_minutes}
           />
         </div>
       </fieldset>

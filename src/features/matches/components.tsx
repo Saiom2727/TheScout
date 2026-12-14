@@ -256,6 +256,12 @@ function EventForm({
   useEffect(() => {
     if (state?.ok) formRef.current?.reset()
   }, [state])
+  // The reset puts the select back to its default, so put the state back too.
+  const [savedState, setSavedState] = useState(state)
+  if (state !== savedState) {
+    setSavedState(state)
+    if (state?.ok) setType('goal')
+  }
   const team = side === 'home' ? match.home : match.away
   const players = side === 'home' ? homePlayers : awayPlayers
   const errors = state && !state.ok ? state.fieldErrors : undefined

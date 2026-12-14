@@ -5,7 +5,7 @@ import { IntentLink as Link } from '@/ui/link'
 import { notFound } from 'next/navigation'
 import { MapPin, Settings } from 'lucide-react'
 import { getMe } from '@/lib/auth/viewer'
-import { computePlayerStats, matchWinner } from '@/lib/sports/standings'
+import { computePlayerStats } from '@/lib/sports/standings'
 import { POSITION_LABELS, POSITIONS, type Position } from '@/lib/sports/types'
 import { readableOn } from '@/ui/color'
 import { FollowButton } from '@/features/identity/components'
@@ -20,6 +20,7 @@ import {
   getTeamBySlug,
   getTeamEvents,
   getTeamMatches,
+  getTeamRecord,
   type RosterRow,
 } from '@/features/teams/queries'
 import { ButtonLink } from '@/ui/button'
@@ -38,9 +39,10 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
   const team = await getTeamBySlug(slug)
   if (!team) notFound()
   const me = await getMe()
-  const [roster, matches, events, manager, following, titles] = await Promise.all([
+  const [roster, matches, record, events, manager, following, titles] = await Promise.all([
     getRoster(team.id),
     getTeamMatches(team.id),
+    getTeamRecord(team.id),
     getTeamEvents(team.id),
     canManageTeam(team.org_id),
     isFollowing(team.org.actor.id),
@@ -53,14 +55,6 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
   const former = roster.filter((r) => r.status !== 'active' && r.profile_id)
 
   const finished = matches.filter((m) => m.status === 'finished')
-  const record = { W: 0, D: 0, L: 0 }
-  for (const m of finished) {
-    const w = matchWinner(m)
-    const side = m.home.id === team.id ? 'home' : 'away'
-    if (w === 'draw') record.D++
-    else if (w === side) record.W++
-    else record.L++
-  }
   const upcoming = matches
     .filter((m) => m.status === 'scheduled' || m.status === 'live')
     .reverse()
