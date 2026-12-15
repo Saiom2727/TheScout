@@ -1019,5 +1019,12 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 **Next steps**
 
-- Run the bug-round-1 e2e spec.
 - Apply 0015 to v2-demo.
+
+**Verification after both fixers finished (2026-12-15)**
+
+- Typecheck, lint, Prettier: clean. Vitest 83/83.
+- pgTAP, all files, in a throwaway copy of the local schema: **324/324** (284 + 40 new in `09_bug_round_1`).
+- Playwright full run (`--workers=3`): **55 passed, 2 skipped**, including `bug-round-1.spec.ts` (2 tests).
+- `team-logo.spec.ts` was flaky (KI-149): the file was picked before the Manage page had hydrated, so the upload handler never ran. The test now waits for the loading screen to go and re-picks until "Logo updated." shows; 6/6 passes when repeated. A user picking a file in the first moment on a slow phone could hit the same thing (KI-150).
+- Raised by the fixers for round 2: `delete_friendly`/`lock_match` when `created_by` is null; `removeRosterSpot` can still set an invite to 'removed'; managers see "Delete match" on confirmed friendlies that the database refuses.

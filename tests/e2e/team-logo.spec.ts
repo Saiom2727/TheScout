@@ -21,12 +21,16 @@ test('team logo: manager uploads it, it shows on the team page, then is removed'
   await expect(page.getByRole('link', { name: 'Add logo' })).toBeVisible()
 
   await page.goto(`${teamUrl}/manage`)
-  await page.getByText('Upload logo').locator('input[type=file]').setInputFiles({
-    name: 'crest.png',
-    mimeType: 'image/png',
-    buffer: PNG,
-  })
-  await expect(page.getByRole('status')).toHaveText('Logo updated.')
+  await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0)
+  // A file picked before the page has hydrated is ignored, so pick again until it saves.
+  await expect(async () => {
+    await page.getByText('Upload logo').locator('input[type=file]').setInputFiles({
+      name: 'crest.png',
+      mimeType: 'image/png',
+      buffer: PNG,
+    })
+    await expect(page.getByRole('status')).toHaveText('Logo updated.', { timeout: 3000 })
+  }).toPass({ timeout: 20_000 })
 
   await page.goto(teamUrl)
   const img = page.getByRole('img', { name: `${name} logo` }).first()
@@ -40,6 +44,7 @@ test('team logo: manager uploads it, it shows on the team page, then is removed'
   await expect(page.getByRole('img', { name: `${name} logo` }).first()).toBeVisible()
 
   await page.goto(`${teamUrl}/manage`)
+  await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByRole('status')).toHaveText('Logo removed.')
   await page.goto(teamUrl)
