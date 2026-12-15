@@ -94,7 +94,6 @@ export default async function PersonPage({
   const totals = byTrust[bucket]
   // Near-black default colour → use the brand volt so the banner still has life.
   const tint = luminance(actor.avatar_color) < 0.01 ? '#c6f432' : actor.avatar_color
-  const glow = luminance(tint) > 0.4 ? 0.45 : 0.8 // light colours glow softer so white text stays readable
   const current = memberships.filter((m) => m.status === 'active')
   const former = memberships.filter((m) => m.status !== 'active')
 
@@ -105,120 +104,114 @@ export default async function PersonPage({
           Profile saved.
         </p>
       )}
-      <header className="relative overflow-hidden bg-ink text-white">
-        {/* Banner tinted with the person's colour, with faint pitch lines. */}
+      <header>
+        {/* Team-colour banner; the profile card overlaps its lower edge. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0"
+          className="h-36 sm:h-48"
           style={{
-            background: `linear-gradient(160deg, ${tint}33 0%, transparent 60%)`,
-          }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          style={{
+            backgroundColor: tint,
             backgroundImage:
-              'repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 120px), radial-gradient(circle at 85% 50%, transparent 0 88px, #fff 88px 90px, transparent 90px)',
+              'repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.12) 0 24px, transparent 24px 48px)',
           }}
         />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-ink to-transparent"
-        />
-        <div className="relative isolate mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-10 pt-16 sm:flex-row sm:items-end sm:px-6">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -left-24 -top-20 -z-10 size-[26rem] rounded-full blur-3xl"
-            style={{ background: tint, opacity: glow }}
-          />
-          <Avatar
-            name={actor.display_name}
-            color={actor.avatar_color}
-            src={avatarUrl(actor.avatar_path)}
-            size="xl"
-            className="relative size-28 shadow-2xl ring-4 ring-white/90 sm:size-32"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="mb-2 flex flex-wrap gap-1.5">
-              {roles.map((r) => (
-                <Chip key={r} tone="volt">
-                  {r}
-                </Chip>
-              ))}
-            </div>
-            <h1 className="font-display text-5xl font-extrabold uppercase italic leading-none tracking-tight">
-              {actor.display_name}
-            </h1>
-            <p className="mt-1 text-white/75">
-              @{actor.handle}
-              {profile.primary_position &&
-                ` · ${POSITION_LABELS[profile.primary_position].replace(/s$/, '')}`}
-            </p>
-            {(profile.city || profile.country) && (
-              <p className="mt-1 flex items-center gap-1.5 text-sm text-white/75">
-                <MapPin className="size-4" aria-hidden />{' '}
-                {[profile.city, profile.country].filter(Boolean).join(', ')}
-              </p>
-            )}
-            {actor.bio && <p className="mt-3 max-w-xl text-white/85">{actor.bio}</p>}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {isMe ? (
-              <>
-                <ButtonLink href={`/share/player/${actor.handle}`} variant="volt" size="sm">
-                  Share card
-                </ButtonLink>
-                <ButtonLink href="/settings/profile" variant="outlineLight" size="sm">
-                  <Pencil className="size-4" aria-hidden /> Edit profile
-                </ButtonLink>
-              </>
-            ) : (
-              flags.social && (
-                <>
-                  <FollowButton actorId={actor.id} following={following} signedIn={!!me} />
-                  {me && <MessageButton profileId={profile.id} />}
-                </>
-              )
-            )}
-          </div>
-        </div>
-        <div className="relative mx-auto max-w-6xl px-4 pb-6 sm:px-6">
-          <nav aria-label="Stats by trust" className="mb-3 flex flex-wrap gap-1.5">
-            {BUCKETS.map((b) => (
-              <Link
-                key={b.key}
-                href={`/u/${actor.handle}?stats=${b.key}${matches === 'involved' || matches === 'squad' ? `&matches=${matches}` : ''}`}
-                scroll={false}
-                title={b.hint}
-                aria-current={b.key === bucket ? 'true' : undefined}
-                className={
-                  b.key === bucket
-                    ? 'rounded-full bg-volt px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink'
-                    : 'rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/80 hover:bg-white/20'
-                }
-              >
-                {b.label}
-              </Link>
-            ))}
-          </nav>
-          <dl className={`grid max-w-xl gap-2 ${flags.social ? 'grid-cols-4' : 'grid-cols-3'}`}>
-            {[
-              ...(flags.social
-                ? [
-                    ['Followers', counts.followers],
-                    ['Following', counts.following],
-                  ]
-                : [['Cards', totals.yellow + totals.red]]),
-              ['Goals', totals.goals],
-              ['Assists', totals.assists],
-            ].map(([k, v]) => (
-              <div key={k} className="rounded-2xl bg-white/10 px-3 py-2">
-                <dd className="font-display text-3xl font-extrabold tabular-nums leading-none">{v}</dd>
-                <dt className="text-[10px] font-bold uppercase tracking-widest text-white/75">{k}</dt>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="relative -mt-16 rounded-3xl bg-white px-5 pb-6 shadow-[0_10px_30px_rgb(12_13_16/0.08)] ring-1 ring-ink/5 sm:-mt-20 sm:px-10 sm:pb-8">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-7">
+              <Avatar
+                name={actor.display_name}
+                color={actor.avatar_color}
+                src={avatarUrl(actor.avatar_path)}
+                size="xl"
+                className="-mt-14 size-28 ring-[6px] ring-white sm:-mt-16 sm:size-36"
+              />
+              <div className="min-w-0 flex-1 sm:pb-1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <h1 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight sm:text-5xl">
+                    {actor.display_name}
+                  </h1>
+                  {roles.map((r) => (
+                    <Chip key={r} tone="volt">
+                      {r}
+                    </Chip>
+                  ))}
+                </div>
+                <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink/65">
+                  <span>
+                    @{actor.handle}
+                    {profile.primary_position &&
+                      ` · ${POSITION_LABELS[profile.primary_position].replace(/s$/, '')}`}
+                  </span>
+                  {(profile.city || profile.country) && (
+                    <span className="flex items-center gap-1">
+                      <MapPin className="size-4" aria-hidden />
+                      {[profile.city, profile.country].filter(Boolean).join(', ')}
+                    </span>
+                  )}
+                </p>
               </div>
-            ))}
-          </dl>
+              <div className="flex flex-wrap gap-2 sm:pb-2">
+                {isMe ? (
+                  <>
+                    <ButtonLink href={`/share/player/${actor.handle}`} variant="volt" size="sm">
+                      Share card
+                    </ButtonLink>
+                    <ButtonLink href="/settings/profile" variant="primary" size="sm">
+                      <Pencil className="size-4" aria-hidden /> Edit profile
+                    </ButtonLink>
+                  </>
+                ) : (
+                  flags.social && (
+                    <>
+                      <FollowButton actorId={actor.id} following={following} signedIn={!!me} />
+                      {me && <MessageButton profileId={profile.id} />}
+                    </>
+                  )
+                )}
+              </div>
+            </div>
+            {actor.bio && <p className="mt-4 max-w-2xl text-ink/80">{actor.bio}</p>}
+            <div className="mt-6 flex flex-col gap-4 border-t border-ink/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <dl className="flex flex-wrap gap-2 sm:gap-3">
+                {[
+                  ...(flags.social
+                    ? [
+                        ['Followers', counts.followers],
+                        ['Following', counts.following],
+                      ]
+                    : [['Cards', totals.yellow + totals.red]]),
+                  ['Goals', totals.goals],
+                  ['Assists', totals.assists],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex min-w-24 flex-col-reverse rounded-2xl bg-paper px-4 py-3 sm:min-w-28 sm:px-5">
+                    <dt className="text-[11px] font-bold uppercase tracking-widest text-ink/65">{k}</dt>
+                    <dd className="font-display text-4xl font-extrabold tabular-nums leading-none">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <nav
+                aria-label="Stats by trust"
+                className="flex self-start rounded-xl bg-ink/5 p-1 sm:self-auto"
+              >
+                {BUCKETS.map((b) => (
+                  <Link
+                    key={b.key}
+                    href={`/u/${actor.handle}?stats=${b.key}${matches === 'involved' || matches === 'squad' ? `&matches=${matches}` : ''}`}
+                    scroll={false}
+                    title={b.hint}
+                    aria-current={b.key === bucket ? 'true' : undefined}
+                    className={
+                      b.key === bucket
+                        ? 'rounded-lg bg-ink px-3.5 py-2 text-sm font-semibold text-white'
+                        : 'rounded-lg px-3.5 py-2 text-sm font-semibold text-ink/65 hover:text-ink'
+                    }
+                  >
+                    {b.label}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+          </div>
         </div>
       </header>
 
