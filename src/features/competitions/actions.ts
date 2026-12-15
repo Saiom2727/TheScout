@@ -275,6 +275,7 @@ export async function generateFixtures(_: State, formData: FormData): Promise<St
     .from('entries')
     .select('team_id, group_label')
     .eq('edition_id', d.edition_id)
+    .order('created_at') // entry order decides home/away, so fixtures are reproducible
   if (!entries || entries.length < 2) return fail('Enter at least 2 teams first.')
 
   const first = d.first_kickoff ? zonedLocalToUtc(d.first_kickoff, edition.timezone) : null

@@ -1028,3 +1028,33 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 - Playwright full run (`--workers=3`): **55 passed, 2 skipped**, including `bug-round-1.spec.ts` (2 tests).
 - `team-logo.spec.ts` was flaky (KI-149): the file was picked before the Manage page had hydrated, so the upload handler never ran. The test now waits for the loading screen to go and re-picks until "Logo updated." shows; 6/6 passes when repeated. A user picking a file in the first moment on a slow phone could hit the same thing (KI-150).
 - Raised by the fixers for round 2: `delete_friendly`/`lock_match` when `created_by` is null; `removeRosterSpot` can still set an invite to 'removed'; managers see "Delete match" on confirmed friendlies that the database refuses.
+
+## 2026-12-15: Profile header redesign (team banner + card)
+
+**Phase:** V2 polish · **Branch:** v2 · **Author(s):** omgunjal2727 (with Claude)
+
+**Implemented / changed**
+
+- `/u/[handle]` header rebuilt. The old dark hero (colour gradient, blurred glow, pitch lines, glass stat pills) is replaced by a striped banner in the person's colour with a white profile card overlapping it. The avatar breaks over the card's top edge, the role chips sit next to the name, and handle, position and location share one line.
+- Stats are tiles on the card. The Verified / Confirmed / Pending filter is now a segmented control (selected = solid ink), so it no longer looks like the role chip. Same links, `aria-current` and `?stats=` behaviour as before.
+- Buttons on the card use the light-surface variants: Edit profile is `primary`, and `MessageButton` is `secondary` (its error text is `text-live`). `MessageButton` is only used on this page.
+- Five header directions were mocked up first; the user picked "Team banner + overlap". The page's trust filter is a segmented control rather than the mockup's dropdown, so it keeps working without client JavaScript.
+
+**Key files / modules**
+
+- `src/app/(site)/u/[handle]/page.tsx`, `src/features/messaging/components.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit` and ESLint on both files: clean.
+- Screenshots (temporary spec, deleted afterwards): own profile at 1280 px and 390 px in light mode, another user's view in dark mode. All looked as intended.
+- `npx playwright test dark-mode profile-photo identity-social profile-matches football --project=desktop`: 16 passed, 2 skipped, 1 failed. The failure is `football.spec.ts` "host a tournament". It failed 4 of 4 runs with this change and passed 1 of 1 without it. The cause is unrelated to the profile page: the fixture generator reads entries without `order by`, so the home side varies, and the test assumes Riverside is preselected (KI-151).
+
+**Follow-up: fixture ordering (KI-151)**
+
+- `generateFixtures` now orders entries by `created_at`, so the team entered first is home in the first round and fixtures come out the same every time.
+- `football.spec.ts:23`: passed 3 out of 3 (before: failed 4 out of 5). Typecheck, ESLint: clean. Vitest: 83/83.
