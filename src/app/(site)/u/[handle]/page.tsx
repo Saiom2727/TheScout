@@ -183,7 +183,10 @@ export default async function PersonPage({
                   ['Goals', totals.goals],
                   ['Assists', totals.assists],
                 ].map(([k, v]) => (
-                  <div key={k} className="flex min-w-24 flex-col-reverse rounded-2xl bg-paper px-4 py-3 sm:min-w-28 sm:px-5">
+                  <div
+                    key={k}
+                    className="flex min-w-24 flex-col-reverse rounded-2xl bg-paper px-4 py-3 sm:min-w-28 sm:px-5"
+                  >
                     <dt className="text-[11px] font-bold uppercase tracking-widest text-ink/65">{k}</dt>
                     <dd className="font-display text-4xl font-extrabold tabular-nums leading-none">{v}</dd>
                   </div>

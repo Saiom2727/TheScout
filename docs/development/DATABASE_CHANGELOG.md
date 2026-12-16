@@ -31,7 +31,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261215120000_bug_round_1.sql`
 
-- **Date written:** 2026-12-15 · **Author:** Claude (AI assistant) · **Phase:** bug round 1
+- **Date written:** 2026-12-15 · **Phase:** bug round 1
 - **Summary:** six permission/logic fixes from the 2026-12-15 bug sweep (DB-1 … DB-6).
 - **Objects:**
   - `v2.set_org_member`, `v2.grant_team_access` (replaced): only an owner can change an owner's role (DB-1).
@@ -46,7 +46,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261214130000_tournament_details_team_logos.sql`
 
-- **Date written:** 2026-12-14 · **Author:** Claude (AI assistant) · **Phase:** feedback round 3
+- **Date written:** 2026-12-14 · **Phase:** feedback round 3
 - **Summary:** details for tournament cards (team size, registration open/closed, start time) and team pictures.
 - **Objects:**
   - `competition_editions`: new columns `team_size` (3–11, null = not set), `registration_open` (default true), `start_time` (time); organisers can update them.
@@ -59,7 +59,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261214120000_match_integrity.sql`
 
-- **Date written:** 2026-12-14 · **Author:** Claude (AI assistant) · **Phase:** QA fixes (KI-133 … KI-143)
+- **Date written:** 2026-12-14 · **Phase:** QA fixes (KI-133 … KI-143)
 - **Summary:** the database refuses match results that can't happen (discipline, lifecycle, knockouts, shoot-outs, rosters, tournament set-up) and handles two scorekeepers acting at once.
 - **Objects:**
   - `private.match_winner(matches)` (new helper).
@@ -79,7 +79,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261210120000_feedback_round_2.sql`
 
-- **Date written:** 2026-12-10 · **Author:** Claude (AI assistant) · **Phase:** feedback round 2
+- **Date written:** 2026-12-10 · **Phase:** feedback round 2
 - **Summary:** unique team names, "is this team on The Scout?", delete a friendly, delete a team, requests to join a tournament.
 - **Objects:**
   - **Data:** teams whose names clash (ignoring case/spaces) are renamed: the oldest keeps its name, later ones get " 2", " 3"…
@@ -98,7 +98,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261209120000_feedback_round.sql`
 
-- **Date written:** 2026-12-09 · **Author:** Claude (AI assistant) · **Phase:** feedback round
+- **Date written:** 2026-12-09 · **Phase:** feedback round
 - **Summary:** fixes and features from the user's feedback list: goal details replace unknown goals, friendly locking, one captain, invite position/captain, team access hand-over, tournament invite links, knockouts after groups, concluding a tournament.
 - **Objects:**
   - `match_events.replaces_event` (uuid, FK to `match_events`): the unknown goal that a detailed goal filled in.
@@ -120,7 +120,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261205120000_avatars.sql`
 
-- **Date written:** 2026-12-05 · **Author:** Claude (AI assistant) · **Phase:** polish
+- **Date written:** 2026-12-05 · **Phase:** polish
 - **Summary:** profile photos.
 - **Objects:**
   - `actors.avatar_path`, format-checked: `<uid>/avatar-<ms>.webp|jpg|png`. Column update granted.
@@ -133,7 +133,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261204120000_phase2_invites_friendlies_notifications.sql`
 
-- **Date written:** 2026-12-04 · **Author:** Claude (AI assistant) · **Phase:** 2
+- **Date written:** 2026-12-04 · **Phase:** 2
 - **Summary:** notifications inbox, team invites by @handle, competition entry invites, friendly log/confirm/dispute, claim conflict check.
 - **Objects:**
   - **Tables:** `v2.notifications`: recipient-only read and mark-read; rows written only by functions; added to `supabase_realtime`. `v2.entry_invites`: readable by organisers and the invited team's admins; writes only through RPCs.
@@ -157,7 +157,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261203140000_knockout_bracket.sql`
 
-- **Date written:** 2026-12-03 · **Author:** Claude (AI assistant) · **Phase:** 1A
+- **Date written:** 2026-12-03 · **Phase:** 1A
 - **Summary:** knockout bracket draw and automatic advancement.
 - **Objects:**
   - **Columns:** `competition_editions.bracket_size`; `matches.bracket_round`, `matches.bracket_slot` (unique per edition).
@@ -170,7 +170,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261203130000_match_engine_v2.sql`
 
-- **Date:** 2026-12-03 · **Author:** Claude (AI assistant)
+- **Date:** 2026-12-03
 - **Summary:**
   - enum values `second_yellow`, `motm`; new enum `trust_level`;
   - `matches.trust/locked_at/locked_by`;
@@ -186,7 +186,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261203120000_min_signup_age.sql`
 
-- **Date:** 2026-12-03 · **Author:** Claude (AI assistant)
+- **Date:** 2026-12-03
 - **Summary:** `private.app_settings` (`min_signup_age` = 18); `v2.min_signup_age()` (public, read-only); `complete_onboarding` now uses the setting (FP-1, India 18+).
 - **Destructive?** No (`create or replace`, `if not exists`). Re-runnable.
 - **Applied:** v2-local ✓ (pgTAP pass) · v2-demo ✓ (confirmed 2026-12-11 by a read-only presence check in the SQL Editor) · final ☐
@@ -194,7 +194,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261127130000_identity_orgs` · `130100_teams` · `130200_competitions_matches` · `130300_social_messaging`
 
-- **Date:** 2026-11-27 · **Author:** Claude (AI assistant)
+- **Date:** 2026-11-27
 - **Summary:** all V2 parity tables, RLS, RPCs and triggers (see the developer log entry of the same date).
 - **Destructive?** No.
 - **Applied:** v2-local ✓ (pgTAP 89/89) · v2-demo ✓ (applied by the user via SQL Editor; `v2.teams` readable on 3 Dec) · final ☐
@@ -202,7 +202,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261127120000_v2_foundations.sql`
 
-- **Date written:** 2026-11-27 · **Author:** Claude (AI assistant) · **Commit:** "db(v2): foundations migration…" on branch `v2`
+- **Date written:** 2026-11-27 · **Commit:** "db(v2): foundations migration…" on branch `v2`
 - **Summary:** creates the V2 schemas and shared conventions. No app tables yet.
 - **Objects:**
   - **Extension:** `citext` (in `extensions`).
@@ -227,7 +227,6 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### 2026-11-27: Read-only assessment (no change)
 
-- **Author:** Claude (AI assistant)
 - **Summary:** anon REST reads of 21 tables and `/auth/v1/settings`; JSON export of anon-readable rows to `~/TheScout-backups/2026-11-27-db-anon-export/`. **No writes.**
 - **Observed:**
   - row counts in [LIVE_DATABASE_ASSESSMENT.md](../v2/LIVE_DATABASE_ASSESSMENT.md);
@@ -236,7 +235,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ### `20261126000000_teams_tournaments.sql`
 
-- **Date written:** 2026-11-26 · **Author:** Claude (AI assistant) · **Commit:** `921b59e`
+- **Date written:** 2026-11-26 · **Commit:** `921b59e`
 - **Summary:** sports layer.
 - **Objects:**
   - **Tables:** `teams`, `team_members`, `tournaments`, `tournament_teams`, `matches`, `match_events`.

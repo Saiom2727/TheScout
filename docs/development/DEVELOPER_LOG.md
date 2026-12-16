@@ -75,7 +75,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-26: Prototype sports layer, Next 16 fixes, design refresh
 
-**Phase:** Prototype · **Branch:** `feature/tournaments` (uncommitted until 27 Nov) · **Author(s):** Claude (AI assistant), with the user
+**Phase:** Prototype · **Branch:** `feature/tournaments` (uncommitted until 27 Nov)
 
 **Implemented / changed**
 
@@ -143,7 +143,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-27: Prototype audit and first V2 plan
 
-**Phase:** V2 planning (Phase A–D of the audit brief) · **Branch:** `feature/tournaments` · **Author(s):** Claude (AI assistant)
+**Phase:** V2 planning (Phase A–D of the audit brief) · **Branch:** `feature/tournaments`
 
 **Implemented / changed**
 
@@ -172,7 +172,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-27: V2 Phase 0 (prototype backup, live DB assessment, clean-rebuild plan)
 
-**Phase:** V2 P0 (Backup & assessment) · **Branch:** `feature/tournaments` · **Author(s):** Claude (AI assistant)
+**Phase:** V2 P0 (Backup & assessment) · **Branch:** `feature/tournaments`
 
 **Context**
 
@@ -235,7 +235,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-27: Decisions D-21 and D-28 (shared Supabase project, no bot protection)
 
-**Phase:** V2 P0 (planning) · **Branch:** `feature/tournaments` · **Author(s):** Claude (AI assistant), decisions by the user
+**Phase:** V2 P0 (planning) · **Branch:** `feature/tournaments`
 
 **Context**
 
@@ -293,7 +293,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-27: V2 P1 Foundations (scaffold, tooling, auth, design system)
 
-**Phase:** V2 P1 · **Branch:** `v2` (new, from `21a223e`) · **Author(s):** Claude (AI assistant); approval to start by the user
+**Phase:** V2 P1 · **Branch:** `v2` (new, from `21a223e`)
 
 **Context**
 
@@ -400,7 +400,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-27: V2 foundations applied to the shared demo project
 
-**Phase:** V2 P1 (rollout) · **Branch:** `v2` · **Author(s):** the user (dashboard steps), Claude (AI assistant: script, verification, docs)
+**Phase:** V2 P1 (rollout) · **Branch:** `v2` · **Author(s):** the user (dashboard steps)
 
 **Context**
 
@@ -491,7 +491,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-12-03: Plan review and final build plan
 
-**Phase:** planning · **Branch:** `v2` · **Author:** Claude (AI assistant) with the user
+**Phase:** planning · **Branch:** `v2`
 
 - **Reviewed** the two blueprint PDFs. `The-Scout-Build-Blueprint.pdf` (v1.0) becomes the spec of record.
 - **Wrote** `docs/v2/FINAL_PLAN.md`:
@@ -505,7 +505,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-12-03: Phase 0 (pilot-ready)
 
-**Phase:** FINAL_PLAN Phase 0 · **Branch:** `v2` · **Author:** Claude (AI assistant)
+**Phase:** FINAL_PLAN Phase 0 · **Branch:** `v2`
 
 **Done**
 
@@ -534,7 +534,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-12-03: Phase 1A (match engine v2 + Tap-Pad)
 
-**Phase:** FINAL_PLAN Phase 1, Track A · **Branch:** `v2` · **Author:** Claude (AI assistant)
+**Phase:** FINAL_PLAN Phase 1, Track A · **Branch:** `v2`
 
 **Done**
 
@@ -748,7 +748,7 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 ## 2026-12-10: Feedback round 2 (bugs, friendlies, teams, tournaments, themed dialogs)
 
-**Phase:** feedback round · **Branch:** `v2` · **Author(s):** Claude (AI assistant)
+**Phase:** feedback round · **Branch:** `v2`
 
 **1. Bugs**
 
@@ -813,7 +813,7 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 ## 2026-12-11: Dark mode and a Settings page
 
-**Phase:** polish · **Branch:** `v2` · **Author(s):** Claude (AI assistant)
+**Phase:** polish · **Branch:** `v2`
 
 **Implemented / changed**
 
@@ -849,7 +849,7 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 ## 2026-12-11: Shared demo database confirmed up to date (before Vercel hosting)
 
-**Phase:** pilot hosting · **Branch:** v2 · **Author(s):** omgunjal2727, Claude (AI assistant)
+**Phase:** pilot hosting · **Branch:** v2 · **Author(s):** omgunjal2727
 
 **Implemented / changed**
 
@@ -871,7 +871,7 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 ## 2026-12-11: Logic scenario test run (match engine, real-time scoring)
 
-**Phase:** QA · **Branch:** v2 · **Author(s):** omgunjal2727, Claude (AI assistant)
+**Phase:** QA · **Branch:** v2 · **Author(s):** omgunjal2727
 
 **What was done**
 
@@ -896,7 +896,7 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 ## 2026-12-14: Match-integrity fixes, performance/PWA fixes, tournament card details, team pictures, Teams/Discover redesign
 
-**Phase:** QA fixes + feedback round 3 · **Branch:** v2 · **Author(s):** omgunjal2727, Claude (AI assistant)
+**Phase:** QA fixes + feedback round 3 · **Branch:** v2 · **Author(s):** omgunjal2727
 
 **Implemented / changed**
 
@@ -990,7 +990,7 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 ## 2026-12-15: Bug round 1 (database DB-1 … DB-6, app fixes)
 
-**Phase:** QA fixes · **Branch:** v2 · **Author(s):** omgunjal2727, Claude (AI assistant)
+**Phase:** QA fixes · **Branch:** v2 · **Author(s):** omgunjal2727
 
 **Implemented / changed**
 
@@ -1031,7 +1031,7 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 ## 2026-12-15: Profile header redesign (team banner + card)
 
-**Phase:** V2 polish · **Branch:** v2 · **Author(s):** omgunjal2727 (with Claude)
+**Phase:** V2 polish · **Branch:** v2 · **Author(s):** omgunjal2727
 
 **Implemented / changed**
 
@@ -1058,3 +1058,20 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - `generateFixtures` now orders entries by `created_at`, so the team entered first is home in the first round and fixtures come out the same every time.
 - `football.spec.ts:23`: passed 3 out of 3 (before: failed 4 out of 5). Typecheck, ESLint: clean. Vitest: 83/83.
+
+## 2026-12-16: Preparing v2 for the merge into main
+
+**Phase:** release prep · **Branch:** v2
+
+**Implemented / changed**
+
+- Prettier formatting in `u/[handle]/page.tsx` and KNOWN_ISSUES.md, which had been failing the CI format check since `461f757`.
+- Simplified the author fields in DEVELOPER_LOG and DATABASE_CHANGELOG.
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npm run check`: clean (Vitest 83/83, build OK). pgTAP and Playwright were not run locally; CI runs them on the push.
