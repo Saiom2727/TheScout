@@ -5,6 +5,7 @@
  * so the canvas is never tainted). Fonts are awaited before drawing (W5).
  */
 import QRCode from 'qrcode'
+import { scorerLines } from './scorers'
 
 export type CardFormat = 'story' | 'feed'
 export type CardTemplate = 'ink' | 'volt' | 'paper'
@@ -33,7 +34,19 @@ export type PlayerCardData = {
   url: string
 }
 
-export type CardData = MatchCardData | PlayerCardData
+/** One award from a concluded tournament (champion, Golden Boot, best defence…). */
+export type AwardCardData = {
+  kind: 'award'
+  tournament: string
+  title: string
+  headline: string
+  sub: string | null
+  badge: { short: string; color: string } | null
+  stats: { label: string; value: number | string }[]
+  url: string
+}
+
+export type CardData = MatchCardData | PlayerCardData | AwardCardData
 
 export const SIZES: Record<CardFormat, { w: number; h: number }> = {
   story: { w: 1080, h: 1920 },
@@ -94,7 +107,16 @@ function fitText(
 export async function renderCard(
   canvas: HTMLCanvasElement,
   data: CardData,
-  opts: { format: CardFormat; template: CardTemplate; photo: ImageBitmap | null; photoY: number },
+  opts: {
+    format: CardFormat
+    template: CardTemplate
+    photo: ImageBitmap | null
+    /** Where the photo sits when it overflows the card: 0 = left/top edge, 1 = right/bottom edge. */
+    photoX: number
+    photoY: number
+    /** 1 = just covers the card; up to 3× closer. */
+    zoom: number
+  },
 ) {
   const { w, h } = SIZES[opts.format]
   canvas.width = w
@@ -111,11 +133,11 @@ export async function renderCard(
   ctx.fillRect(0, 0, w, h)
   if (opts.photo) {
     const p = opts.photo
-    const scale = Math.max(w / p.width, h / p.height)
+    const scale = Math.max(w / p.width, h / p.height) * Math.max(1, opts.zoom)
     const dw = p.width * scale
     const dh = p.height * scale
-    const dy = (h - dh) * opts.photoY
-    ctx.drawImage(p, (w - dw) / 2, dy, dw, dh)
+    // Both axes can overflow (zoom, or a photo wider/taller than the card), so both can move.
+    ctx.drawImage(p, (w - dw) * opts.photoX, (h - dh) * opts.photoY, dw, dh)
     const g = ctx.createLinearGradient(0, 0, 0, h)
     g.addColorStop(0, 'rgba(12,13,16,0.55)')
     g.addColorStop(0.45, 'rgba(12,13,16,0.25)')
@@ -166,16 +188,78 @@ export async function renderCard(
       fitText(ctx, team.name.toUpperCase(), w * 0.42, (px) => D(px, false), 56)
       ctx.fillText(team.name.toUpperCase(), x, mid - 110)
     }
-    // Scorers
-    ctx.font = S(34, 500)
+    // Scorers: as many lines as fit above the footer; the rest become "+N more".
     ctx.fillStyle = t.muted
-    const lines = Math.max(data.scorers.home.length, data.scorers.away.length)
-    for (let i = 0; i < Math.min(lines, 6); i++) {
-      if (data.scorers.home[i]) ctx.fillText(data.scorers.home[i]!, w * 0.25, mid + 230 + i * 48)
-      if (data.scorers.away[i]) ctx.fillText(data.scorers.away[i]!, w * 0.75, mid + 230 + i * 48)
+    const top = mid + 230
+    const bottom = h - pad - 170 - 40 // footer text + QR code
+    const lineH = 48
+    const fit = Math.max(1, Math.floor((bottom - top) / lineH) + 1)
+    for (const [x, list] of [
+      [w * 0.25, data.scorers.home],
+      [w * 0.75, data.scorers.away],
+    ] as const) {
+      const shown = scorerLines(list, fit)
+      shown.forEach((line, i) => {
+        fitText(ctx, line, w * 0.46, (px) => S(px, 500), 34)
+        ctx.fillText(line, x, top + i * lineH)
+      })
     }
     ctx.textAlign = 'left'
     drawFooter(ctx, w, h, pad, t, data.date ? `FULL TIME · ${data.date}` : 'FULL TIME', data.trust, S, D)
+  } else if (data.kind === 'award') {
+    ctx.fillStyle = t.muted
+    ctx.font = S(36)
+    fitText(ctx, data.tournament.toUpperCase(), w - pad * 2, (px) => S(px), 36)
+    ctx.fillText(data.tournament.toUpperCase(), pad, pad + 110)
+    let y = opts.format === 'story' ? h * 0.3 : h * 0.22
+    if (data.badge) {
+      ctx.fillStyle = data.badge.color
+      ctx.beginPath()
+      ctx.roundRect(pad, y, 200, 200, 40)
+      ctx.fill()
+      ctx.fillStyle = luminance(data.badge.color) > 0.4 ? '#0c0d10' : '#ffffff'
+      ctx.textAlign = 'center'
+      fitText(ctx, data.badge.short.slice(0, 4), 170, (px) => D(px), 88)
+      ctx.fillText(data.badge.short.slice(0, 4), pad + 100, y + 132)
+      ctx.textAlign = 'left'
+      y += 290
+    } else {
+      y += 120
+    }
+    // Award title as a pill in the accent colour.
+    const label = data.title.toUpperCase()
+    ctx.font = D(44, false)
+    const lw = ctx.measureText(label).width + 56
+    ctx.fillStyle = t.accent
+    ctx.beginPath()
+    ctx.roundRect(pad, y - 54, lw, 76, 38)
+    ctx.fill()
+    ctx.fillStyle = t.bg === '#0c0d10' || opts.photo ? '#0c0d10' : t.bg
+    ctx.fillText(label, pad + 28, y + 2)
+    y += 170
+    ctx.fillStyle = t.fg
+    fitText(ctx, data.headline.toUpperCase(), w - pad * 2, (px) => D(px), 140)
+    ctx.fillText(data.headline.toUpperCase(), pad, y)
+    if (data.sub) {
+      ctx.font = S(40)
+      ctx.fillStyle = t.muted
+      fitText(ctx, data.sub, w - pad * 2, (px) => S(px), 40)
+      ctx.fillText(data.sub, pad, y + 70)
+    }
+    if (data.stats.length) {
+      const cw = (w - pad * 2) / data.stats.length
+      data.stats.forEach((s, i) => {
+        const x = pad + i * cw
+        ctx.fillStyle = t.accent === '#d4ff3a' ? '#d4ff3a' : t.fg
+        fitText(ctx, String(s.value), cw - 24, (px) => D(px), 170)
+        ctx.fillText(String(s.value), x, y + 330)
+        ctx.font = S(32, 700)
+        ctx.fillStyle = t.muted
+        fitText(ctx, s.label.toUpperCase(), cw - 24, (px) => S(px, 700), 32)
+        ctx.fillText(s.label.toUpperCase(), x, y + 380)
+      })
+    }
+    drawFooter(ctx, w, h, pad, t, 'TOURNAMENT AWARDS', 'Pending', S, D, true)
   } else {
     const top = opts.format === 'story' ? h * 0.42 : h * 0.3
     ctx.fillStyle = t.fg

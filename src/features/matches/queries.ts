@@ -35,9 +35,28 @@ export const getMatchEvents = cache(async (matchId: string) => {
   return (data ?? []) as unknown as EventRow[]
 })
 
-/** What the viewer may do on this match: 'organizer' (everything), 'scorer', or null. */
+// Org roles holding 'team.manage_roster' (can_manage_team: lock, delete a friendly)
+// and 'match.score_own' (can_score_match), from private.org_role_permissions.
+const TEAM_MANAGER_ROLES = ['owner', 'admin', 'manager']
+const SCORE_OWN_ROLES = ['owner', 'admin', 'manager', 'scorekeeper']
+
+/**
+ * What the viewer may do on this match: 'organizer' (everything), 'scorer', or null.
+ * Mirrors the database: tournament staff for tournament matches; otherwise the
+ * person who logged it, or the logging team's owners/admins/managers, run it
+ * (lock_match, delete_friendly), and anyone with 'match.score_own' on the
+ * logging team (either team if none logged it) can score it (can_score_match).
+ */
 export const getMatchPermission = cache(
-  async (match: { id: string; edition_id: string | null; kind: string; created_by: string | null }) => {
+  async (match: {
+    id: string
+    edition_id: string | null
+    kind: string
+    created_by: string | null
+    logged_by_team: string | null
+    home: { id: string }
+    away: { id: string }
+  }): Promise<'organizer' | 'scorer' | null> => {
     const me = await getMe()
     if (!me) return null
     const supabase = await createClient()
@@ -51,7 +70,26 @@ export const getMatchPermission = cache(
       if (!data) return null
       return data.role === 'organizer' ? 'organizer' : 'scorer'
     }
-    return match.created_by === me.id ? 'organizer' : null
+    if (match.created_by === me.id) return 'organizer'
+    if (match.kind === 'competition') return null
+    const teamIds = match.logged_by_team ? [match.logged_by_team] : [match.home.id, match.away.id]
+    const { data: teams } = await supabase.from('teams').select('org_id').in('id', teamIds)
+    const orgIds = (teams ?? []).map((t) => t.org_id)
+    if (!orgIds.length) return null
+    const { data: memberships } = await supabase
+      .from('organization_members')
+      .select('role')
+      .eq('profile_id', me.id)
+      .in('org_id', orgIds)
+    const roles = (memberships ?? []).map((m) => m.role as string)
+    // Deleting a non-friendly match stays with its creator (matches delete policy).
+    if (
+      match.logged_by_team &&
+      match.kind === 'friendly' &&
+      roles.some((r) => TEAM_MANAGER_ROLES.includes(r))
+    )
+      return 'organizer'
+    return roles.some((r) => SCORE_OWN_ROLES.includes(r)) ? 'scorer' : null
   },
 )
 

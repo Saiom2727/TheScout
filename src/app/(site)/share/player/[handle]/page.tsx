@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import { ChevronLeft } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { env } from '@/lib/env'
 import {
@@ -30,7 +32,6 @@ export default async function SharePlayerPage({ params }: { params: Promise<{ ha
     handle: person.actor.handle,
     team: current?.team.name ?? null,
     stats: [
-      { label: 'Apps', value: totals.apps },
       { label: 'Goals', value: totals.goals },
       { label: 'Assists', value: totals.assists },
     ],
@@ -39,6 +40,12 @@ export default async function SharePlayerPage({ params }: { params: Promise<{ ha
   }
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <Link
+        href={`/u/${person.actor.handle}`}
+        className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-ink/70 hover:text-ink"
+      >
+        <ChevronLeft className="size-4" aria-hidden /> Back to profile
+      </Link>
       <PageHeading title="Player card" kicker={`@${person.actor.handle}`} />
       <ShareStudio data={data} fileName={`scout-${person.actor.handle}`} />
     </div>

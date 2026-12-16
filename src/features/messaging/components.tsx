@@ -15,11 +15,11 @@ export function MessageButton({ profileId }: { profileId: string }) {
   return (
     <ActionForm action={action} className="flex flex-col items-start gap-1">
       <input type="hidden" name="profile_id" value={profileId} />
-      <button type="submit" disabled={pending} className={buttonClasses('outlineLight', 'sm')}>
+      <button type="submit" disabled={pending} className={buttonClasses('secondary', 'sm')}>
         <MessageCircle className="size-4" aria-hidden /> Message
       </button>
       {state && !state.ok && (
-        <p role="alert" className="max-w-56 text-xs text-white/85">
+        <p role="alert" className="max-w-56 text-xs text-live">
           {state.error}
         </p>
       )}

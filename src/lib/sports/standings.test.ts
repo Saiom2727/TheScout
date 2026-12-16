@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { computePlayerStats, computeStandings, matchWinner, roundRobin } from './standings'
+import {
+  computePlayerStats,
+  computeStandings,
+  knockoutOptions,
+  knockoutSeeds,
+  matchWinner,
+  roundRobin,
+} from './standings'
 import type { EventRow, TeamLite } from './types'
 
 const T = (id: string): TeamLite => ({ id, slug: id, name: id, short_name: null, primary_color: '#000000' })
@@ -102,5 +109,83 @@ describe('matchWinner', () => {
     expect(matchWinner({ ...base, home_score: 1, away_score: 1 })).toBe('draw')
     expect(matchWinner({ ...base, home_score: 1, away_score: 1, home_pens: 3, away_pens: 4 })).toBe('away')
     expect(matchWinner({ ...base, status: 'live', home_score: 3, away_score: 0 })).toBeNull()
+  })
+})
+
+describe('knockoutSeeds', () => {
+  const pairs = (seeds: string[]) => {
+    let size = 2
+    while (size < seeds.length) size *= 2
+    return Array.from({ length: size / 2 }, (_, k) =>
+      [seeds[k] ?? 'bye', seeds[size - 1 - k] ?? 'bye'].join(' v '),
+    )
+  }
+
+  it('two groups, top two: winners meet the other group’s runner-up', () => {
+    expect(
+      pairs(
+        knockoutSeeds(
+          [
+            ['A1', 'A2', 'A3'],
+            ['B1', 'B2', 'B3'],
+          ],
+          2,
+        ),
+      ),
+    ).toEqual(['A1 v B2', 'B1 v A2'])
+  })
+
+  it('four groups, top two: no same-group first-round match', () => {
+    const groups = ['A', 'B', 'C', 'D'].map((g) => [`${g}1`, `${g}2`, `${g}3`])
+    const seeds = knockoutSeeds(groups, 2)
+    expect(seeds.slice(0, 4)).toEqual(['A1', 'B1', 'C1', 'D1'])
+    for (const p of pairs(seeds)) expect(p[0]).not.toBe(p.split(' v ')[1]![0])
+  })
+
+  it('three groups, top two: byes go to winners and groups stay apart', () => {
+    const seeds = knockoutSeeds(
+      [
+        ['A1', 'A2'],
+        ['B1', 'B2'],
+        ['C1', 'C2'],
+      ],
+      2,
+    )
+    expect(seeds).toHaveLength(6)
+    for (const p of pairs(seeds)) {
+      const [a, b] = p.split(' v ')
+      if (b !== 'bye') expect(a![0]).not.toBe(b![0])
+    }
+  })
+
+  it('winners only, and short groups are skipped', () => {
+    expect(knockoutSeeds([['A1'], ['B1', 'B2']], 2)).toEqual(['A1', 'B1', 'B2'])
+    expect(
+      knockoutSeeds(
+        [
+          ['A1', 'A2'],
+          ['B1', 'B2'],
+        ],
+        1,
+      ),
+    ).toEqual(['A1', 'B1'])
+  })
+})
+
+describe('knockoutOptions', () => {
+  it('one group of 3: top 2 or top 3, never top 4', () => {
+    expect(knockoutOptions([3])).toEqual([
+      { perGroup: 2, teams: 2 },
+      { perGroup: 3, teams: 3 },
+    ])
+  })
+  it('stops at top 8 even with bigger groups', () => {
+    expect(knockoutOptions([10, 10]).map((o) => o.perGroup)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+  })
+  it('uneven groups: a smaller group sends all its teams', () => {
+    expect(knockoutOptions([4, 3]).at(-1)).toEqual({ perGroup: 4, teams: 7 })
+  })
+  it('nothing when fewer than 2 teams could go through', () => {
+    expect(knockoutOptions([1])).toEqual([])
   })
 })

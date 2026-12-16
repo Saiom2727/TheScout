@@ -32,11 +32,14 @@ export async function signUp(_: State, formData: FormData): Promise<State> {
   const parsed = signUpSchema.safeParse(formFields(formData))
   if (!parsed.success) return invalid(parsed.error)
 
+  // New accounts go through profile setup, then on to where they were headed (e.g. an invite link).
+  const next = safeNextPath(parsed.data.next, '/')
+  const after = next === '/' ? '/' : `/onboarding?next=${encodeURIComponent(next)}`
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { emailRedirectTo: confirmUrl('/') },
+    options: { emailRedirectTo: confirmUrl(after) },
   })
 
   if (error) {
@@ -48,7 +51,7 @@ export async function signUp(_: State, formData: FormData): Promise<State> {
   // Email confirmation off (shared demo project, local stack): signed in now.
   if (data.session) {
     revalidatePath('/', 'layout')
-    redirect('/')
+    redirect(after)
   }
   // Email confirmation on: Supabase returns no session (and, by design, the
   // same response whether or not the address was already registered).
@@ -116,7 +119,7 @@ export async function updatePassword(_: State, formData: FormData): Promise<Stat
   }
 
   revalidatePath('/', 'layout')
-  redirect('/account?password=updated')
+  redirect('/settings?password=updated')
 }
 
 const codeEmailSchema = z.object({ email: emailSchema, next: z.string().optional() })

@@ -4,6 +4,7 @@ import { getMe } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
 import type { EventRow, MatchRow, TeamLite } from '@/lib/sports/types'
 import { MATCH_SELECT } from '@/features/matches/match-card'
+import { tournamentAwards } from '@/lib/sports/awards'
 
 export const getEditionBySlug = cache(async (slug: string) => {
   const supabase = await createClient()
@@ -23,7 +24,7 @@ export const getEntries = cache(async (editionId: string) => {
   const supabase = await createClient()
   const { data } = await supabase
     .from('entries')
-    .select('group_label, team:teams!inner(id, slug, name, short_name, primary_color)')
+    .select('group_label, team:teams!inner(id, slug, name, short_name, primary_color, logo_path)')
     .eq('edition_id', editionId)
   return ((data ?? []) as { group_label: string | null; team: TeamLite }[]).sort(
     (a, b) =>
@@ -53,6 +54,8 @@ export const getEditionEvents = cache(async (editionId: string) => {
        match:matches!inner(edition_id)`,
     )
     .eq('match.edition_id', editionId)
+    // Only played matches count (cancelled/postponed ones have their events voided too).
+    .in('match.status', ['live', 'finished'])
     .is('voided_at', null)
     .limit(5000)
   return (data ?? []) as unknown as EventRow[]
@@ -86,9 +89,10 @@ export const getMyStaffRole = cache(async (editionId: string) => {
 export type Phase = 'upcoming' | 'live' | 'completed'
 
 export function editionPhase(
-  e: { starts_on: string | null; ends_on: string | null },
+  e: { starts_on: string | null; ends_on: string | null; concluded_at?: string | null },
   today = new Date().toISOString().slice(0, 10),
 ): Phase {
+  if (e.concluded_at) return 'completed'
   if (e.ends_on && e.ends_on < today) return 'completed'
   if (e.starts_on && e.starts_on <= today) return 'live'
   return 'upcoming'
@@ -108,4 +112,87 @@ export const getOpenEntryInvites = cache(async (editionId: string) => {
     group_label: string | null
     team: { name: string; slug: string }
   }[]
+})
+
+/** The organisers' invite link code, or null when there is none. */
+export const getInviteCode = cache(async (editionId: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('edition_invite_links')
+    .select('code')
+    .eq('edition_id', editionId)
+    .maybeSingle()
+  return data?.code ?? null
+})
+
+/** Tournament details for an invite link (works signed out). */
+export const getEditionForInvite = cache(async (code: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase.rpc('edition_for_invite', { p_code: code })
+  return data?.[0] ?? null
+})
+
+/** Tournaments these teams won (concluded editions with a champion), newest first. */
+export const getTitles = cache(async (teamIds: readonly string[]) => {
+  if (teamIds.length === 0) return []
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('competition_editions')
+    .select(
+      'id, slug, season_label, starts_on, concluded_at, champion_team_id, competition:competitions(name)',
+    )
+    .in('champion_team_id', [...teamIds])
+    .not('concluded_at', 'is', null)
+    .order('concluded_at', { ascending: false })
+  return data ?? []
+})
+export type Title = Awaited<ReturnType<typeof getTitles>>[number]
+
+/** Champion + awards for a concluded tournament (tournament home and its share cards). */
+export const getConcludedSummary = cache(
+  async (e: { id: string; champion_team_id: string | null; bracket_size: number | null }) => {
+    const [entries, events, matches] = await Promise.all([
+      getEntries(e.id),
+      getEditionEvents(e.id),
+      getEditionMatches(e.id),
+    ])
+    const teams = entries.map((x) => x.team)
+    return {
+      champion: teams.find((t) => t.id === e.champion_team_id) ?? null,
+      awards: tournamentAwards(teams, matches, events, e.champion_team_id, e.bracket_size),
+      teams: new Map(teams.map((t) => [t.id, t])),
+    }
+  },
+)
+
+const REQUEST_SELECT =
+  'id, team_id, team_name, contact_name, phone, note, status, created_at, team:teams(id, slug, name, short_name, primary_color, logo_path), requester:profiles!entry_requests_requested_by_fkey(actor:actors!profiles_actor_id_fkey(handle, display_name))'
+
+/** Pending join requests (organisers only: RLS hides phone numbers from everyone else). */
+export const getEntryRequests = cache(async (editionId: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('entry_requests')
+    .select(REQUEST_SELECT)
+    .eq('edition_id', editionId)
+    .eq('status', 'pending')
+    .order('created_at')
+  return data ?? []
+})
+export type EntryRequest = Awaited<ReturnType<typeof getEntryRequests>>[number]
+
+/** The signed-in person's latest request to join this tournament. */
+export const getMyEntryRequest = cache(async (editionId: string) => {
+  const me = await getMe()
+  if (!me) return null
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('entry_requests')
+    .select('id, status, team_name, team:teams(name)')
+    .eq('edition_id', editionId)
+    .eq('requested_by', me.id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  return data
 })

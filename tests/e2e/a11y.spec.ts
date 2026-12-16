@@ -31,6 +31,6 @@ test('no accessibility violations on sign-up with validation errors', async ({ p
 test('no accessibility violations on signed-in pages', async ({ page }) => {
   await signUp(page, uniqueEmail('a11y'))
   await expectNoViolations(page)
-  await page.goto('/account')
+  await page.goto('/settings')
   await expectNoViolations(page)
 })

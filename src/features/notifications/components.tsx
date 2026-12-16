@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useActionState, useEffect, useId, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { uuid } from '@/lib/uuid'
 import { ActionForm, Field, FormAlert, SelectField, SubmitButton } from '@/ui/form'
 import { cx } from '@/ui/cx'
 import {
@@ -143,6 +144,20 @@ export function InviteToTeamForm({ teamId }: { teamId: string }) {
           <Field label="Shirt" name="jersey_number" type="number" min={0} max={99} inputMode="numeric" />
         )}
       </div>
+      {role === 'player' && (
+        <div className="grid grid-cols-2 items-end gap-3">
+          <SelectField label="Position" name="position" defaultValue="">
+            <option value="">—</option>
+            <option value="GK">GK</option>
+            <option value="DEF">DEF</option>
+            <option value="MID">MID</option>
+            <option value="FWD">FWD</option>
+          </SelectField>
+          <label className="flex h-12 items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" name="is_captain" className="size-5 accent-ink" /> Captain
+          </label>
+        </div>
+      )}
       <FormAlert state={state} />
       <SubmitButton size="md" pendingText="Sending…">
         Send invite
@@ -200,12 +215,16 @@ export function LogFriendlyForm({
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const [onScout, setOnScout] = useState(true)
   const tzRef = useRef<HTMLInputElement>(null)
+  // One id per form: a double tap or a retry saves the friendly once.
+  const requestRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (tzRef.current) tzRef.current.value = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    if (requestRef.current) requestRef.current.value = uuid()
   }, [])
   return (
     <ActionForm action={action} className="flex flex-col gap-6">
       <input ref={tzRef} type="hidden" name="timezone" defaultValue="UTC" />
+      <input ref={requestRef} type="hidden" name="request_id" defaultValue="" />
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 font-display text-lg font-extrabold uppercase">1 · Your team</legend>
         <SelectField label="Your team" name="my_team" errors={errors?.my_team}>

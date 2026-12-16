@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { IntentLink as Link } from '@/ui/link'
 import { requireMe } from '@/lib/auth/viewer'
 import { confirmFriendly, respondEntryInvite, respondTeamInvite } from '@/features/notifications/actions'
 import { DisputeForm, MarkReadOnView } from '@/features/notifications/components'
@@ -197,6 +197,41 @@ function describe(n: NotificationRow): React.ReactNode {
           {who} disputed your {match('friendly result')}.
         </>
       )
+    case 'team_access_granted':
+      return (
+        <>
+          {who} gave you admin access to {team}. You can manage it from the team page.
+        </>
+      )
+    case 'entry_joined':
+      return (
+        <>
+          {team} joined {comp} with your invite link.
+        </>
+      )
+    case 'entry_request':
+      return (
+        <>
+          {who} asked to join {comp}
+          {n.team ? <> with {team}</> : null}. Review it on the{' '}
+          {n.edition ? (
+            <Link href={`/tournaments/${n.edition.slug}/manage`} className="font-semibold underline">
+              Manage page
+            </Link>
+          ) : (
+            'Manage page'
+          )}
+          .
+        </>
+      )
+    case 'entry_request_accepted':
+      return (
+        <>
+          You’re in! {team} was accepted into {comp}.
+        </>
+      )
+    case 'entry_request_declined':
+      return <>Your request to join {comp} was declined.</>
     default:
       return 'Update'
   }

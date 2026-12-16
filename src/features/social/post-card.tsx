@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink as Link } from '@/ui/link'
 import { BadgeCheck } from 'lucide-react'
 import type { Me } from '@/lib/auth/viewer'
 import { LocalTime } from '@/ui/client'

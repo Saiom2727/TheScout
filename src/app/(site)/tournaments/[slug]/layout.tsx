@@ -1,8 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { CalendarDays, MapPin, Settings } from 'lucide-react'
-import { dateRange, PhaseChip } from '@/features/competitions/edition-card'
+import { CalendarDays, Clock, MapPin, Settings, Shirt, UserPlus } from 'lucide-react'
+import {
+  clockTime,
+  dateRange,
+  PhaseChip,
+  RegistrationChip,
+  sideLabel,
+} from '@/features/competitions/edition-card'
 import { getEditionBySlug, getMyStaffRole } from '@/features/competitions/queries'
 import { ButtonLink } from '@/ui/button'
 import { TabNav } from '@/ui/client'
@@ -31,9 +37,12 @@ export default async function EditionLayout({
   const base = `/tournaments/${e.slug}`
   const tabs = [
     { href: base, label: 'Matches' },
-    e.format === 'knockout'
-      ? { href: `${base}/bracket`, label: 'Bracket' }
-      : { href: `${base}/table`, label: 'Table' },
+    ...(e.format === 'knockout'
+      ? [{ href: `${base}/bracket`, label: 'Bracket' }]
+      : [
+          { href: `${base}/table`, label: 'Table' },
+          ...(e.bracket_size ? [{ href: `${base}/bracket`, label: 'Knockouts' }] : []),
+        ]),
     { href: `${base}/stats`, label: 'Stats' },
     { href: `${base}/teams`, label: 'Teams' },
     ...(role === 'organizer' ? [{ href: `${base}/manage`, label: 'Manage' }] : []),
@@ -54,6 +63,10 @@ export default async function EditionLayout({
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <PhaseChip edition={e} />
                 <Chip className="bg-white/10 text-white/85">{e.season_label}</Chip>
+                <RegistrationChip
+                  edition={e}
+                  className={e.registration_open ? 'bg-volt text-ink' : 'bg-white/10 text-white/85'}
+                />
                 {e.competition.org && (
                   <Link
                     href={`/org/${e.competition.org.actor.handle}`}
@@ -71,15 +84,27 @@ export default async function EditionLayout({
                   <CalendarDays className="size-4" aria-hidden />
                   {dateRange(e.starts_on, e.ends_on)}
                 </span>
+                {clockTime(e.start_time) && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="size-4" aria-hidden />
+                    Starts {clockTime(e.start_time)}
+                  </span>
+                )}
                 {e.location && (
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin className="size-4" aria-hidden />
                     {e.location}
                   </span>
                 )}
+                {sideLabel(e.team_size) && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Shirt className="size-4" aria-hidden />
+                    {sideLabel(e.team_size)}
+                  </span>
+                )}
               </div>
             </div>
-            {role === 'organizer' && (
+            {role === 'organizer' ? (
               <ButtonLink
                 href={`${base}/manage`}
                 variant="volt"
@@ -88,6 +113,19 @@ export default async function EditionLayout({
               >
                 <Settings className="size-4" aria-hidden /> Manage
               </ButtonLink>
+            ) : (
+              !role &&
+              !e.concluded_at &&
+              e.registration_open && (
+                <ButtonLink
+                  href={`${base}/request`}
+                  variant="volt"
+                  size="sm"
+                  className="self-start sm:self-auto"
+                >
+                  <UserPlus className="size-4" aria-hidden /> Ask to join
+                </ButtonLink>
+              )
             )}
           </div>
           <div className="mt-8">

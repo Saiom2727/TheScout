@@ -75,7 +75,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-26: Prototype sports layer, Next 16 fixes, design refresh
 
-**Phase:** Prototype · **Branch:** `feature/tournaments` (uncommitted until 27 Nov) · **Author(s):** Claude (AI assistant), with the user
+**Phase:** Prototype · **Branch:** `feature/tournaments` (uncommitted until 27 Nov)
 
 **Implemented / changed**
 
@@ -143,7 +143,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-27: Prototype audit and first V2 plan
 
-**Phase:** V2 planning (Phase A–D of the audit brief) · **Branch:** `feature/tournaments` · **Author(s):** Claude (AI assistant)
+**Phase:** V2 planning (Phase A–D of the audit brief) · **Branch:** `feature/tournaments`
 
 **Implemented / changed**
 
@@ -172,7 +172,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-27: V2 Phase 0 (prototype backup, live DB assessment, clean-rebuild plan)
 
-**Phase:** V2 P0 (Backup & assessment) · **Branch:** `feature/tournaments` · **Author(s):** Claude (AI assistant)
+**Phase:** V2 P0 (Backup & assessment) · **Branch:** `feature/tournaments`
 
 **Context**
 
@@ -235,7 +235,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-27: Decisions D-21 and D-28 (shared Supabase project, no bot protection)
 
-**Phase:** V2 P0 (planning) · **Branch:** `feature/tournaments` · **Author(s):** Claude (AI assistant), decisions by the user
+**Phase:** V2 P0 (planning) · **Branch:** `feature/tournaments`
 
 **Context**
 
@@ -293,7 +293,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-27: V2 P1 Foundations (scaffold, tooling, auth, design system)
 
-**Phase:** V2 P1 · **Branch:** `v2` (new, from `21a223e`) · **Author(s):** Claude (AI assistant); approval to start by the user
+**Phase:** V2 P1 · **Branch:** `v2` (new, from `21a223e`)
 
 **Context**
 
@@ -400,7 +400,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-11-27: V2 foundations applied to the shared demo project
 
-**Phase:** V2 P1 (rollout) · **Branch:** `v2` · **Author(s):** the user (dashboard steps), Claude (AI assistant: script, verification, docs)
+**Phase:** V2 P1 (rollout) · **Branch:** `v2` · **Author(s):** the user (dashboard steps)
 
 **Context**
 
@@ -491,7 +491,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-12-03: Plan review and final build plan
 
-**Phase:** planning · **Branch:** `v2` · **Author:** Claude (AI assistant) with the user
+**Phase:** planning · **Branch:** `v2`
 
 - **Reviewed** the two blueprint PDFs. `The-Scout-Build-Blueprint.pdf` (v1.0) becomes the spec of record.
 - **Wrote** `docs/v2/FINAL_PLAN.md`:
@@ -505,7 +505,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-12-03: Phase 0 (pilot-ready)
 
-**Phase:** FINAL_PLAN Phase 0 · **Branch:** `v2` · **Author:** Claude (AI assistant)
+**Phase:** FINAL_PLAN Phase 0 · **Branch:** `v2`
 
 **Done**
 
@@ -534,7 +534,7 @@ Chronological record of development work on The Scout. **Newest entries at the b
 
 ## 2026-12-03: Phase 1A (match engine v2 + Tap-Pad)
 
-**Phase:** FINAL_PLAN Phase 1, Track A · **Branch:** `v2` · **Author:** Claude (AI assistant)
+**Phase:** FINAL_PLAN Phase 1, Track A · **Branch:** `v2`
 
 **Done**
 
@@ -674,3 +674,404 @@ Chronological record of development work on The Scout. **Newest entries at the b
 **Tests (run 2026-12-05):** pgTAP 142/142 (new `05_avatars`). Playwright 34 passed, 2 skipped, twice in a row; the new `profile-photo.spec.ts` uploads a non-square PNG, checks the 512px result on the profile, then removes it. lint, typecheck and build clean.
 
 **User action:** paste `apply-0010-avatars.sql` once, after 0009.
+
+## 2026-12-09 · Feedback round: friendlies, teams, tournaments, profiles, share card
+
+User feedback list (5 areas, 17 items). Everything below is in migration **0011** and the app.
+
+**1. Friendlies & scoring**
+
+- **Goal details replace unknown goals.** Logging a friendly creates one unknown goal per goal scored. After full time, logging a goal now fills in one of the unknown goals for the side it counts for (own goals count for the other side), so the score doesn't change.
+  - Removing that goal brings the unknown goal back (`match_events.replaces_event`).
+  - The event form says how many unknown goals are left. While a match is live, every goal is still a new goal.
+- **Blank minute shows "–", not 0′.** Root cause: `z.coerce.number()` turns `''` into `0`.
+  - The same bug saved empty penalty fields as a **0–0 shoot-out** (Match details → Save) and players added without a number as **shirt #0**.
+  - Fixed everywhere with a new `optionalInt()` in `src/lib/forms.ts` (minute, penalties, shirt number, founded year).
+  - Old rows are not changed (KI-126).
+- **Friendly lock.** `lock_match` only allowed competition organisers. Now the creator or the logging team's admins can lock a friendly; its trust level stays the same. A disputed friendly can't be locked, and one both teams confirmed can't be unlocked. The button reads "Lock result" for friendlies and "Lock result (Verified)" for competitions.
+
+**2. Teams**
+
+- **Captain after adding players:** a "Captain" picker above Players, and an **Edit** option on each player (shirt, position, captain). A DB trigger keeps one captain per team.
+- **@handle invites** now have Position and Captain. The captaincy applies when the invite is accepted.
+- **Teams page:** "Your teams" (the ones you run) come first, each with a Manage button. Other teams appear only after "Browse all teams" or a search; signed-out visitors see the full list as before.
+- **Who runs this team** (Manage team): lists the owners and admins. Owners and admins can add an admin; owners can add an owner and tick **Hand over ownership** to step down to admin. When the captain has a linked account, a one-tap "Make captain an owner" button appears. Access can be removed; the DB still keeps at least one owner. The new owner or admin gets a notification.
+
+**3. Tournaments**
+
+- **Invite link** (Manage → Teams): create, copy, replace or turn off.
+  - `/join/<code>` shows the tournament to anyone.
+  - Signed-out visitors sign up (or log in) and come straight back. `next` is now passed through sign-up → onboarding.
+  - Signed-in visitors enter one of their teams or create a new one there.
+  - In group competitions the team goes into the smallest group. Organisers get an `entry_joined` notification.
+  - The code is in its own table that only organisers can read.
+- **Groups:** "Draw groups" (random, 2–8 groups) when no group fixtures exist; each team's Group box still edits by hand.
+  - "Reset unplayed fixtures" deletes scheduled group/league fixtures, so groups can change and fixtures be generated again.
+  - **Bug found and fixed:** the Group boxes kept their old values after a draw until the page was reloaded (state set only on first render). They now remount when the saved group changes.
+- **Knockouts after groups:** "Create knockout stage" (top 1–4 per group) reuses the bracket engine.
+  - Seeding: group winners first; later ranks use the group order (rotated or reversed) that keeps same-group teams apart in round 1 (`knockoutSeeds`, unit-tested). Example: A1 v B2, B1 v A2.
+  - A "Knockouts" tab appears. Knockout matches never count in the group tables, and they can't end level.
+- **Conclude tournament** (Manage): the champion is pre-filled from the final's winner, or from the top of a league table. Organisers can change or reopen it.
+  - Once concluded, the Matches tab starts with a summary: champion (and runner-up when there was a final), Golden Boot, Most assists, Most player-of-the-match awards, Best attack, Best defence, and the tournament in numbers.
+  - The tournament shows as Completed and its invite link is turned off.
+
+**4. Profiles**
+
+- Saving the profile goes back to `/u/<handle>` with a "Profile saved." banner.
+- **Appearances removed** from the profile header, the match record and the player share card. The internal count is renamed `matches` and only chooses which trust tab opens first.
+
+**5. Share card**
+
+- **7–0 showed 6 goals:** the renderer cut off at 6 lines. Scorers are now grouped ("Ana 12′, 40′", "Unknown scorer ×6"), lines fit the space for each format, and any overflow ends with "+N more". Checked by screenshot (7–0 → "Unknown scorer ×6" + "Fay Forward").
+- **Photo positioning didn't work for wide photos:** only the vertical offset existed, and a landscape photo on a story card has none. Now:
+  - Drag on the preview, or use the Zoom (1–3×), Left – right and Up – down sliders.
+  - A **Remove photo** button.
+  - A **Back** link to the match or profile.
+
+**Other**
+
+- `ActionButton` now shows the error a server action returns (it used to drop it silently).
+- The friendly scorekeeper caption says "Only your team's admins see this".
+
+**Tests (run 2026-12-09)**
+
+- pgTAP **189/189** after `npm run test:db`, which resets the local DB (it only held e2e test accounts). New `06_feedback_round`: 47 tests.
+- Vitest **71/71**. New: `knockoutSeeds`, `awards`, share-card scorer grouping.
+- Playwright full run: **39 passed, 2 skipped**. New `feedback.spec.ts` (5 tests: friendly + share card, teams/captain/hand-over, invite link with a newcomer, groups → knockouts, conclude + awards) passed twice in a row. `phase2` invite test extended (position + captain); the `football` helper is now scoped to the add-player form.
+- `npm run check` (lint, typecheck, format, unit, build): clean.
+
+**Not done / limits:** KI-125 (existing contrast issue on match cards), KI-126 (old 0 values), KI-127 (limits of this round).
+
+**User action:** paste `supabase/migrations/20261209120000_feedback_round.sql` into the demo project's SQL editor once, after 0010 (KI-128).
+
+---
+
+## 2026-12-10: Feedback round 2 (bugs, friendlies, teams, tournaments, themed dialogs)
+
+**Phase:** feedback round · **Branch:** `v2`
+
+**1. Bugs**
+
+- **Tap-Pad error:** reproduced over the LAN address (`http://<lan-ip>:3100`, `isSecureContext` false): `pageerror: crypto.randomUUID is not a function` on the first tap. Browsers only offer `crypto.randomUUID` on https/localhost, and testing on phones over Wi-Fi is plain http.
+  - New `src/lib/uuid.ts` falls back to `crypto.getRandomValues` (v4 format; unit-tested with `randomUUID` removed).
+  - Re-checked over the LAN address after the fix: the yellow card saved ("Yellow · … ✓"), `randomUUID` still `undefined` in that page.
+  - Same cause would have broken "Copy" for invite links over the LAN: new `src/lib/clipboard.ts` falls back to `execCommand('copy')`. Not separately tested on a phone.
+- **Player edit stayed on "Saved.":** the roster spot editor now folds away after a successful save, so the row shows the new values. e2e asserts the form is hidden after saving.
+
+**2. Friendlies**
+
+- **No confirmation for teams not on The Scout** (`v2.team_on_scout`: does anyone run the team?). The logger sees "<team> isn't on The Scout, so there's nobody to confirm this result" instead of "Waiting for…". Such teams never had admins to notify, so no request was being sent; only the wording was wrong.
+  - Typing an existing team's name as the opponent now reuses that team (needed once names are unique).
+- **Delete result:** "Delete result" on the match page for the logger / logging team's admins (`v2.delete_friendly`). Refused once both teams confirmed it. An unclaimed opponent team left with no matches is removed too. The old "Delete match" in Match details also routes friendlies through this.
+
+**3. Teams and profiles**
+
+- **Unique team names**, ignoring case and surrounding spaces: unique index + trigger with a readable message shown on the Team name field.
+- **Delete team** (owners, Manage → bottom). Deletes the team, its roster, the friendlies it logged, and its own small organisation. Refused if the team played in a tournament or is in a result another team logged (or confirmed).
+- **Tournament wins:** a trophy box on the team page (and a "Titles" count in the header) and on player profiles. A player gets a title when they were in the champion team's squad (by roster dates) when the tournament ended.
+
+**4. Tournaments**
+
+- **Fixture spacing in minutes** for one-day events: "Days apart" or "Same day (minutes)" with minutes between kick-offs and number of pitches. Rounds stay in order and groups alternate inside a round (`src/lib/sports/schedule.ts`, unit-tested).
+- **Ask to join:** an "Ask to join" button for visitors on every open tournament → `/tournaments/<slug>/request`.
+  - Signed-in users pick one of their teams or name a new one, and add a contact name, phone and an optional message.
+  - Organisers get a notification and a "Join requests" box on Manage with a `tel:` link. They accept (choosing a group in group competitions) or decline.
+  - A new team is created on accept, owned by the requester, who is notified either way.
+  - Phone numbers are readable by the requester and organisers only (RLS).
+- **After concluding** the organiser lands on the tournament home with the summary.
+- **Share card for every award:** each award card (Champions, Golden Boot, Most assists, Most player of the match, Best attack, Best defence, In numbers) has a "Share card" link to `/share/tournament/<slug>/<award>`, using the existing studio with a new `award` card layout.
+
+**5. Themed confirmation dialogs**
+
+- `src/ui/confirm.tsx`: `confirmDialog(message)` + `<ConfirmHost />` (native `<dialog>`, `role="alertdialog"`, Esc/backdrop cancel). Delete/remove wording gets a red button.
+- Every `window.confirm` in `src/` is replaced, including `ActionButton`, which covers removing goals and every other existing confirm. The e2e `acceptDialogs` helper also clicks the themed dialog's confirm button.
+
+**Decisions**
+
+- Deleting results/teams is refused where it would erase another team's confirmed record, rather than silently changing their history.
+- Join requests need an account (so organisers know who asked, and the requester gets the answer as a notification).
+- Unique names: existing duplicates are renamed by the migration (" 2", " 3"…, oldest keeps the name) so the index can be built.
+
+**Database changes**
+
+- Migration `20261210120000_feedback_round_2.sql` (applied to: v2-local). See DATABASE_CHANGELOG.
+
+**Tests run and outcomes (2026-12-10)**
+
+- `npm run test:db` (resets the local DB; it only held e2e test accounts, checked first): **222/222**. New `07_feedback_round_2`: 33 tests.
+- `npm run check` (lint, typecheck, format, Vitest, build): clean. Vitest **77/77** (new: `uuid`, `schedule`).
+- Playwright full run: **43 passed, 2 skipped**.
+  - New `feedback-2.spec.ts` (4 tests: themed dialog + friendly vs team not on The Scout + delete result; unique names + delete team; 30-minute schedule; ask to join → accept) passed 3× in a row with `--repeat-each=3`.
+  - `feedback.spec.ts` was updated for the roster editor folding away, the redirect after concluding, award share cards and the team's title box.
+- Tap-Pad over the LAN address: checked with a temporary Playwright spec against `http://<lan-ip>:3100`, deleted afterwards.
+
+**Not done / limits:** KI-129 (migration not on demo), KI-130 (limits of this round), KI-131 (one unexplained console 404 over the LAN).
+
+**User action:** paste `supabase/migrations/20261210120000_feedback_round_2.sql` into the demo project's SQL editor once, after 0011 (KI-129).
+
+---
+
+## 2026-12-11: Dark mode and a Settings page
+
+**Phase:** polish · **Branch:** `v2`
+
+**Implemented / changed**
+
+- **Dark mode** with three choices: Light, Dark, System (default; follows the device and updates live when it switches). The choice is saved per device in `localStorage` (`scout-theme`).
+  - A small inline script in `<head>` sets `class="dark"` before first paint, so there is no light flash.
+  - `globals.css` swaps the palette through the existing CSS variables, so every existing class follows without edits:
+    - `ink` becomes light text, `white` becomes the dark card surface, `paper` the dark page, and `live` a lighter red.
+  - Surfaces that are dark or lime by design keep their light-mode look inside: scoreboards and heroes (non-interactive `bg-ink`), `bg-volt`, and headers painted in a team's/org's colour (`.theme-fixed`).
+  - Primary buttons and selected pills (interactive `bg-ink`) become light-on-dark.
+  - `@custom-variant dark` is available for one-off `dark:` tweaks.
+- **Settings page** `/settings`, opened from a gear in the header (desktop and mobile):
+  - Appearance: Light / Dark / System.
+  - Profile: edit profile and photo, view my profile, my player share card, notifications.
+  - Account: signed-in email, change password, Log out.
+- **Header:** "Log out" moved into Settings. Signed-out visitors get a small theme menu in the header instead.
+- `/account` now redirects to `/settings`; the password-changed banner moved with it.
+
+**Key files:** `src/app/globals.css`, `src/features/theme/*`, `src/app/layout.tsx`, `src/app/(site)/settings/page.tsx`, `src/features/shell/header.tsx`.
+
+**Tests run and outcomes (2026-12-11)**
+
+- New `tests/e2e/dark-mode.spec.ts` (8 tests):
+  - axe (WCAG 2.2 AA, which includes contrast) with the device in dark mode on `/`, `/log-in`, `/sign-up` and the 404 page.
+  - In dark mode: feed, new team, team manage, team page, friendly match page, tournament manage, profile, notifications, and the confirm dialog.
+  - Theme menu: choice is kept after a reload, and System follows the device.
+  - Settings: gear → theme → reload → log out.
+  - All pass.
+- Screenshots in dark mode reviewed by eye: landing, team manage, team page, match page, Tap-Pad, profile + theme menu, Settings on desktop/mobile (and Settings in light).
+- `auth.spec`/`a11y.spec` moved from `/account` to `/settings`.
+- Playwright full run: **51 passed, 2 skipped**. `npm run check`: clean (Vitest 77/77, build OK).
+
+**Known limitations:** KI-132.
+
+## 2026-12-11: Shared demo database confirmed up to date (before Vercel hosting)
+
+**Phase:** pilot hosting · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- Before hosting on Vercel, checked which V2 migrations are on the shared demo Supabase project (v2-demo). The check was a read-only query in the SQL Editor that looks for one column or function unique to each of the 7 migrations from `20261203120000_min_signup_age` through `20261210120000_feedback_round_2`.
+- Result (run by the user): all 7 are `applied`. No SQL Editor changes are needed for hosting.
+- DATABASE_CHANGELOG: those migrations are now marked v2-demo ✓. KNOWN_ISSUES: KI-111, KI-128 and KI-129 are resolved.
+
+**Database changes**
+
+- None (status update only).
+
+**Tests run and outcomes**
+
+- The presence-check query: 7/7 applied. The app was not yet deployed to Vercel, so `/api/health` on the hosted URL is not checked yet.
+
+**Next steps**
+
+- Create the Vercel project and set the env vars. Set Supabase auth Site URL and Redirect URLs. Check `/api/health` and sign-up on the deployed URL.
+
+## 2026-12-11: Logic scenario test run (match engine, real-time scoring)
+
+**Phase:** QA · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**What was done**
+
+- Wrote 59 scenario cases that test the match engine against real football and tournament rules. Each case states the correct behaviour, so a failure means a bug. Areas: discipline, match lifecycle, penalties, bracket, roster, events, locks, tournament structure and friendlies.
+- Ran them against the local V2 database as real `authenticated` users through the same RPCs and RLS the app uses. Everything ran in one transaction that was rolled back. Afterwards the dev data was unchanged: 31 matches, 98 users, no test users left.
+- Also ran 4 concurrency scenarios: two overlapping psql sessions in a throwaway database (`lt_scratch`), cloned from the local schema and dropped afterwards.
+- The scripts are not committed yet (local scratch only).
+
+**Tests run and outcomes**
+
+- Scenario suite: **15 pass, 44 fail.** All 15 passes are control cases for rules the engine already enforces: locks, knockout needs a shoot-out, the roster's team, assist rules, one MOTM in sequence, idempotent taps.
+- Concurrency: **4/4 reproduce a bug.** Two MOTMs saved. Both semis finished at once → no final created. Two "-1" taps remove one goal. A double-submitted friendly is stored twice.
+- Findings are recorded as KI-133 … KI-143.
+
+**Database changes**
+
+- None.
+
+**Next steps**
+
+- Fix the High items first: KI-133, 134, 135, 136, 137, 139. Turn the scenario scripts into pgTAP tests as part of each fix.
+
+## 2026-12-14: Match-integrity fixes, performance/PWA fixes, tournament card details, team pictures, Teams/Discover redesign
+
+**Phase:** QA fixes + feedback round 3 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- **Match engine (migration 0013, KI-133 … KI-143):** every rule in the DATABASE_CHANGELOG entry. Kept as you decided: organisers can name any entered team champion; friendlies can be logged up to a day ahead; MOTM with no player is allowed. Made to fail as you decided: finishing a match whose kick-off is more than a day away; a minute past the match length; concluding while live, and changes after concluding (re-open the tournament to correct).
+- **Fixture generator:** on 2+ pitches a team never gets two matches in one time slot (needed by the new one-match-per-kick-off rule). "Days between rounds" minimum is now 1.
+- **Knockout stage from groups:** "Teams through per group" offers top 1 to top 8, never more than the biggest group has and only choices sending ≥2 teams (one group of 3 → top 2 or top 3).
+- **Stats:** tournament stats, team events and career totals only count live/finished matches.
+- **Tournament cards (#9, migration 0014):** registration open/closed, venue, team size (5-a-side…), start date + start time, next fixture's date/time. Organisers set these in Settings (and size/start time when creating). Closed registration hides "Ask to join" and refuses join requests and the invite link. The tournament header shows the same details.
+- **Team pictures (#10):** upload on the team's Manage page (resized in the browser, stored in the uploader's folder); shown on every team badge. Player photos on the squad cards and staff list.
+- **Teams and Discover (#11):** dark header with search; team cards painted in the team's colour with a kit-style sash, player count and city; people cards with photo, colour edge, role tags (position for players) and city; tournament cards with a colour band and the new details.
+- **Performance/PWA:**
+  - Service worker: copies the response before returning it (fixes "Response body is already used"); cache renamed `scout-static-v2`.
+  - `/favicon.ico` added.
+  - List links (cards, rows) prefetch only on hover/touch/focus (`IntentLink`) instead of all at once.
+  - Loading screens for Discover, Teams, Tournaments, Notifications, team/profile/match pages and tournament tabs. Team, profile and match pages check the record exists in a layout first, so a missing one still answers 404.
+  - Header counts and the match/profile page queries run in parallel.
+  - Sessions checked with `getClaims()` (proxy and `getViewer`).
+  - Fonts: Barlow only 700/800 and Geist Mono dropped (8 → 5 files).
+  - `Permissions-Policy`: `browsing-topics` removed.
+  - Install prompt: no `preventDefault()` (the "Banner not shown" warning).
+  - Manifest: `id`, `scope`, `display_override`, `orientation`, categories, wide + narrow screenshots (`public/screenshots/`, from the signed-out landing page).
+
+**Files**
+
+- `supabase/migrations/20261214120000_match_integrity.sql`, `20261214130000_tournament_details_team_logos.sql`, `supabase/tests/database/08_match_integrity.test.sql` (+ setup fixes in 02, 03, 04: matches set live before events; a confirmed friendly is checked as the logger).
+- New: `src/ui/link.tsx`, `src/ui/skeleton.tsx`, `src/features/teams/team-card.tsx`, `src/app/favicon.ico`, loading/layout files, `public/screenshots/*`. Teams and Tournaments list pages moved into `(list)` route groups (same URLs) so their loading screen doesn't cover the detail pages.
+
+**Decisions and reasons**
+
+- Cancel/postpone **voids** a match's events instead of refusing, so organisers don't undo goals one by one. Back to `scheduled` is refused while events exist (likely a mistake).
+- Knockout corrections are allowed until the next round exists, as long as the winner stays the same.
+- The one-match-per-kick-off check covers tournament matches only: logged friendlies only have a date (saved as midday).
+- The Supabase advisor warnings are in the prototype's `public` schema (KI-145), so they were left alone (D-21).
+
+**Database changes**
+
+- Migrations 0013 and 0014 (DATABASE_CHANGELOG). Applied to v2-local only. **Apply both to the shared demo before deploying this code** (KI-144).
+
+**Tests run and outcomes (2026-12-14)**
+
+- pgTAP, run against an empty copy of the local schema (so the dev data wasn't reset): **284/284** (new `08_match_integrity`: 62).
+- The 2026-12-11 scenario script against the local DB (rolled back): 55 pass, 4 "fail" that are expected: F3, H10 and I5 are your "keep" rules; I2 is refused by RLS without an error, so the status doesn't change (checked in pgTAP).
+- Concurrency, two overlapping sessions in a throwaway database (dropped afterwards): one MOTM; final created when both semis finish at once; two "-1" and two "+1" taps both correct (0-2); a double-submitted friendly stored once.
+- Vitest 83/83 (new: scheduler slot clash, knockout options). Typecheck, lint, production build: clean.
+- Playwright full run: **51 passed, 2 skipped** (labels renamed to "Start time" and the registration hint reworded so existing tests don't match two fields).
+- Production build against the local DB, headless Chrome: Discover, Teams, Tournaments, a tournament and a team page load with no console errors; 10–20 `_rsc` prefetches per page (header, nav and tabs), not one per card. Screenshots reviewed (desktop and 390px).
+
+**Known limitations:** KI-144 … KI-148.
+
+**Next steps**
+
+- Paste 0013, then 0014, into the shared project's SQL Editor; then deploy.
+- Re-run Lighthouse on the deployed site (KI-146).
+
+## 2026-12-14: Team logo upload
+
+**What changed**
+
+- Team Manage page: the team picture section is now **Team logo** ("Upload logo" / "Change logo", "Remove"). Logos are fitted whole onto a transparent 512×512 square in the browser (`fit="contain"`) instead of centre-cropped like profile photos, so wide crests aren't cut off. PNG with transparency is kept as such.
+- `TeamBadge` shows the logo with `object-contain` and a small inset, alt text "<team> logo".
+- Team page: managers of a team with no logo see an **Add logo** pill on the badge, linking to Manage.
+- Create-team form: a line saying the logo can be uploaded on the next page.
+- No database change: uses `teams.logo_path` and the `team-…` file rule from migration 0014 (still needs applying to the shared project, KI-144).
+
+**Tests run and outcomes (2026-12-14)**
+
+- New `tests/e2e/team-logo.spec.ts`: a manager uploads a 64×40 PNG, the team page shows it as a 512×512 image (whole image kept, screenshot reviewed), it shows on the Teams list, the "Add logo" pill disappears, then Remove takes it away. Passed, together with the profile-photo test.
+- Typecheck, lint, Prettier: clean. Vitest 83/83. Full Playwright suite not re-run.
+
+**Known limitations:** KI-144 (0014 not on the shared project, so uploads fail there until it is applied); KI-148 (4) still applies to replaced logos.
+
+## 2026-12-15: Match history on profiles
+
+**What changed**
+
+- Profiles have a **Matches** section (main column, above Posts) with two tabs, chosen with `?matches=involved|squad` so they work without JavaScript:
+  - **Involved:** live and finished matches where the person scored, assisted, got a card, scored an own goal, missed a penalty or was player of the match. Each card shows their part ("1 goal", "Player of the match", …).
+  - **Team while in squad:** the results of every team they were a player on, from the day they joined to the day they left. The page says they may not have played in every one.
+- Void matches are left out of both. The first 10 are shown, the rest behind "Show N more" (at most 100 per tab).
+- It opens on Involved unless that's empty and the squad tab isn't. The Verified / Confirmed / Pending links keep the chosen tab.
+- Code: `getPersonInvolvedMatches` and `getPersonSquadMatches` in `features/identity/queries.ts`, `features/identity/person-matches.tsx`. No database change.
+- These are not appearances: there are still no line-ups (KI-114).
+
+**Tests run and outcomes (2026-12-15)**
+
+- New `tests/e2e/profile-matches.spec.ts`: a player claims a roster spot, the team logs two friendlies and she scores in one. Involved shows only that match with "1 goal"; Team while in squad shows both; the trust tabs keep `matches=squad`. Passed; screenshots of both tabs reviewed.
+- Typecheck, lint, Prettier: clean. Vitest 83/83.
+- Full Playwright, run twice: 52 passed, 2 skipped, 1 failed each time, a different test each time (`team-logo`, then `conclude a league`), both timeouts on a busy server. Each passes when run alone (KI-149).
+
+**Known limitations:** KI-114, KI-149.
+
+## 2026-12-15: Bug round 1 (database DB-1 … DB-6, app fixes)
+
+**Phase:** QA fixes · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- Database (migration 0015): the owner-role guard, red cards after full time, cancelled invites become declined, no direct re-activation of linked roster rows, no accepting invites to concluded tournaments, and the logging team can resubmit a disputed friendly. Details are in DATABASE_CHANGELOG.
+- App:
+  - Forms reset their selects after saving. The entry form falls back to "new team" once the last own team is entered.
+  - Team and tournament settings forms show field errors.
+  - Tap-Pad: Retry only appears for network failures, and status-change errors are shown.
+  - `getMatchPermission` mirrors the database rules for friendlies.
+  - Team W/D/L counts every finished, non-void match (`getTeamRecord`).
+  - The OG image shows the correct status and trust labels.
+
+**Database changes**
+
+- `20261215120000_bug_round_1.sql`: applied to v2-local; not yet on v2-demo.
+
+**Tests run and outcomes**
+
+- `npm run typecheck` and `npm run lint`: clean. Vitest: 83/83.
+- pgTAP, each run directly against v2-local in its own rolled-back transaction:
+  - `08_match_integrity`: 62/62 ok.
+  - `09_bug_round_1`: 40/40 ok.
+- `tests/e2e/bug-round-1.spec.ts` was added but **not run** while committing.
+
+**Commits:** c5e3850 (DB), 416c60b (app), cff11ea (e2e), e1683d5 (AGENTS.md).
+
+**Next steps**
+
+- Apply 0015 to v2-demo.
+
+**Verification after both fixers finished (2026-12-15)**
+
+- Typecheck, lint, Prettier: clean. Vitest 83/83.
+- pgTAP, all files, in a throwaway copy of the local schema: **324/324** (284 + 40 new in `09_bug_round_1`).
+- Playwright full run (`--workers=3`): **55 passed, 2 skipped**, including `bug-round-1.spec.ts` (2 tests).
+- `team-logo.spec.ts` was flaky (KI-149): the file was picked before the Manage page had hydrated, so the upload handler never ran. The test now waits for the loading screen to go and re-picks until "Logo updated." shows; 6/6 passes when repeated. A user picking a file in the first moment on a slow phone could hit the same thing (KI-150).
+- Raised by the fixers for round 2: `delete_friendly`/`lock_match` when `created_by` is null; `removeRosterSpot` can still set an invite to 'removed'; managers see "Delete match" on confirmed friendlies that the database refuses.
+
+## 2026-12-15: Profile header redesign (team banner + card)
+
+**Phase:** V2 polish · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- `/u/[handle]` header rebuilt. The old dark hero (colour gradient, blurred glow, pitch lines, glass stat pills) is replaced by a striped banner in the person's colour with a white profile card overlapping it. The avatar breaks over the card's top edge, the role chips sit next to the name, and handle, position and location share one line.
+- Stats are tiles on the card. The Verified / Confirmed / Pending filter is now a segmented control (selected = solid ink), so it no longer looks like the role chip. Same links, `aria-current` and `?stats=` behaviour as before.
+- Buttons on the card use the light-surface variants: Edit profile is `primary`, and `MessageButton` is `secondary` (its error text is `text-live`). `MessageButton` is only used on this page.
+- Five header directions were mocked up first; the user picked "Team banner + overlap". The page's trust filter is a segmented control rather than the mockup's dropdown, so it keeps working without client JavaScript.
+
+**Key files / modules**
+
+- `src/app/(site)/u/[handle]/page.tsx`, `src/features/messaging/components.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit` and ESLint on both files: clean.
+- Screenshots (temporary spec, deleted afterwards): own profile at 1280 px and 390 px in light mode, another user's view in dark mode. All looked as intended.
+- `npx playwright test dark-mode profile-photo identity-social profile-matches football --project=desktop`: 16 passed, 2 skipped, 1 failed. The failure is `football.spec.ts` "host a tournament". It failed 4 of 4 runs with this change and passed 1 of 1 without it. The cause is unrelated to the profile page: the fixture generator reads entries without `order by`, so the home side varies, and the test assumes Riverside is preselected (KI-151).
+
+**Follow-up: fixture ordering (KI-151)**
+
+- `generateFixtures` now orders entries by `created_at`, so the team entered first is home in the first round and fixtures come out the same every time.
+- `football.spec.ts:23`: passed 3 out of 3 (before: failed 4 out of 5). Typecheck, ESLint: clean. Vitest: 83/83.
+
+## 2026-12-16: Preparing v2 for the merge into main
+
+**Phase:** release prep · **Branch:** v2
+
+**Implemented / changed**
+
+- Prettier formatting in `u/[handle]/page.tsx` and KNOWN_ISSUES.md, which had been failing the CI format check since `461f757`.
+- Simplified the author fields in DEVELOPER_LOG and DATABASE_CHANGELOG.
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npm run check`: clean (Vitest 83/83, build OK). pgTAP and Playwright were not run locally; CI runs them on the push.

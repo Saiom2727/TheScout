@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Download, ImagePlus, Share2 } from 'lucide-react'
+import { Download, ImagePlus, Share2, Trash2 } from 'lucide-react'
 import { cx } from '@/ui/cx'
 import {
   ensureFonts,
@@ -24,7 +24,10 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
   const [format, setFormat] = useState<CardFormat>('story')
   const [template, setTemplate] = useState<CardTemplate>('ink')
   const [photo, setPhoto] = useState<ImageBitmap | null>(null)
+  const [photoX, setPhotoX] = useState(0.5)
   const [photoY, setPhotoY] = useState(0.5)
+  const [zoom, setZoom] = useState(1)
+  const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
   const [blob, setBlob] = useState<Blob | null>(null)
   const [status, setStatus] = useState<string | null>(null)
 
@@ -33,13 +36,44 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
     void (async () => {
       await ensureFonts()
       if (cancelled || !canvasRef.current) return
-      await renderCard(canvasRef.current, data, { format, template, photo, photoY })
+      await renderCard(canvasRef.current, data, { format, template, photo, photoX, photoY, zoom })
       canvasRef.current.toBlob((b) => !cancelled && setBlob(b), 'image/png')
     })()
     return () => {
       cancelled = true
     }
-  }, [data, format, template, photo, photoY])
+  }, [data, format, template, photo, photoX, photoY, zoom])
+
+  function resetPhoto(next: ImageBitmap | null) {
+    photo?.close()
+    setPhoto(next)
+    setPhotoX(0.5)
+    setPhotoY(0.5)
+    setZoom(1)
+  }
+
+  // Drag the photo on the preview. Moving the pointer right shows more of the photo's left side.
+  function onPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (!photo) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { x: e.clientX, y: e.clientY, px: photoX, py: photoY }
+  }
+  function onPointerMove(e: React.PointerEvent<HTMLCanvasElement>) {
+    const d = drag.current
+    if (!d || !photo) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const { w, h } = SIZES[format]
+    const scale = Math.max(w / photo.width, h / photo.height) * zoom
+    const overflowX = photo.width * scale - w // card pixels the photo is wider than the card
+    const overflowY = photo.height * scale - h
+    const toCard = w / rect.width
+    const clamp = (v: number) => Math.min(1, Math.max(0, v))
+    if (overflowX > 1) setPhotoX(clamp(d.px - ((e.clientX - d.x) * toCard) / overflowX))
+    if (overflowY > 1) setPhotoY(clamp(d.py - ((e.clientY - d.y) * toCard) / overflowY))
+  }
+  function onPointerUp() {
+    drag.current = null
+  }
 
   const file = () => (blob ? new File([blob], `${fileName}-${format}.png`, { type: 'image/png' }) : null)
 
@@ -77,9 +111,16 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label="Share card preview"
-          className="h-auto max-h-[70vh] w-auto max-w-full rounded-xl shadow-xl"
+          aria-label={photo ? 'Share card preview. Drag to move the photo.' : 'Share card preview'}
+          className={cx(
+            'h-auto max-h-[70vh] w-auto max-w-full touch-none rounded-xl shadow-xl',
+            photo && 'cursor-grab active:cursor-grabbing',
+          )}
           style={{ aspectRatio: `${w} / ${h}` }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
         />
       </div>
       <div className="flex flex-col gap-5">
@@ -113,7 +154,7 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
                 type="button"
                 aria-pressed={!photo && template === t}
                 onClick={() => {
-                  setPhoto(null)
+                  resetPhoto(null)
                   setTemplate(t)
                 }}
                 className={cx(
@@ -139,23 +180,24 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
             className="hidden"
             onChange={async (e) => {
               const f = e.target.files?.[0]
-              if (f) setPhoto(await loadPhoto(f))
+              if (f) resetPhoto(await loadPhoto(f))
               e.target.value = ''
             }}
           />
           {photo && (
-            <label className="mt-3 block text-sm font-semibold">
-              Photo position
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={photoY}
-                onChange={(e) => setPhotoY(Number(e.target.value))}
-                className="w-full"
-              />
-            </label>
+            <div className="mt-3 flex flex-col gap-2 rounded-xl bg-ink/5 p-3">
+              <p className="text-xs text-ink/65">Drag the preview to move the photo, or use the sliders.</p>
+              <Slider label="Zoom" min={1} max={3} value={zoom} onChange={setZoom} />
+              <Slider label="Left – right" min={0} max={1} value={photoX} onChange={setPhotoX} />
+              <Slider label="Up – down" min={0} max={1} value={photoY} onChange={setPhotoY} />
+              <button
+                type="button"
+                onClick={() => resetPhoto(null)}
+                className="mt-1 inline-flex items-center justify-center gap-2 rounded-xl py-2 text-sm font-semibold text-live hover:bg-live/10"
+              >
+                <Trash2 className="size-4" aria-hidden /> Remove photo
+              </button>
+            </div>
           )}
           <p className="mt-2 text-xs text-ink/65">Your photo stays on this device; it is never uploaded.</p>
         </fieldset>
@@ -182,5 +224,34 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
         )}
       </div>
     </div>
+  )
+}
+
+function Slider({
+  label,
+  min,
+  max,
+  value,
+  onChange,
+}: {
+  label: string
+  min: number
+  max: number
+  value: number
+  onChange: (v: number) => void
+}) {
+  return (
+    <label className="block text-sm font-semibold">
+      {label}
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={0.01}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-ink"
+      />
+    </label>
   )
 }

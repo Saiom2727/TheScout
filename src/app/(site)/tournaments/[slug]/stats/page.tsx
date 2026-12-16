@@ -95,6 +95,7 @@ function Board({
                   name={team.name}
                   shortName={team.short_name}
                   color={team.primary_color}
+                  logoPath={team.logo_path}
                   size="xs"
                 />
               )}

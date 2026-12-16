@@ -5,7 +5,15 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getMe } from '@/lib/auth/viewer'
 import { reportError } from '@/lib/errors'
-import { dbErrorMessage, formFields, handleSchema, hexColor, invalid, optionalText } from '@/lib/forms'
+import {
+  dbErrorMessage,
+  formFields,
+  handleSchema,
+  hexColor,
+  invalid,
+  optionalInt,
+  optionalText,
+} from '@/lib/forms'
 import { fail, ok, type ActionResult } from '@/lib/result'
 import { createClient } from '@/lib/supabase/server'
 
@@ -56,13 +64,7 @@ const updateSchema = z.object({
   bio: optionalText(300),
   city: optionalText(80),
   country: optionalText(80),
-  founded_year: z.coerce
-    .number()
-    .int()
-    .min(1800)
-    .max(2100)
-    .optional()
-    .or(z.literal('').transform(() => undefined)),
+  founded_year: optionalInt(1800, 2100),
   primary_color: hexColor,
 })
 

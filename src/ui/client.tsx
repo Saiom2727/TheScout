@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cx } from './cx'
+import { confirmDialog } from './confirm'
 
 /** Timestamp in the viewer's timezone (the server renders UTC until hydrated). */
 export function LocalTime({
@@ -48,16 +49,19 @@ export function ActionButton({
   ariaLabel?: string
 }) {
   const [pending, start] = useTransition()
-  return (
+  const [error, setError] = useState<string | null>(null)
+  const button = (
     <button
       type="button"
       disabled={pending}
       aria-label={ariaLabel}
       className={cx('inline-flex items-center justify-center gap-1.5 disabled:opacity-50', className)}
-      onClick={() => {
-        if (confirm && !window.confirm(confirm)) return
+      onClick={async () => {
+        if (confirm && !(await confirmDialog(confirm))) return
         start(async () => {
-          await action()
+          const r = (await action()) as { ok?: boolean; error?: string } | undefined
+          // Server actions return { ok: false, error } instead of throwing: show it.
+          setError(r && r.ok === false ? (r.error ?? 'Something went wrong.') : null)
         })
       }}
     >
@@ -70,6 +74,15 @@ export function ActionButton({
         children
       )}
     </button>
+  )
+  if (!error) return button
+  return (
+    <>
+      {button}
+      <span role="alert" className="text-xs font-semibold text-live">
+        {error}
+      </span>
+    </>
   )
 }
 

@@ -1,6 +1,6 @@
 import { flags } from '@/lib/flags'
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { IntentLink as Link } from '@/ui/link'
 import { notFound } from 'next/navigation'
 import { MapPin, Settings } from 'lucide-react'
 import { getMe } from '@/lib/auth/viewer'
@@ -48,7 +48,7 @@ export default async function OrgPage({ params }: { params: Promise<{ handle: st
 
   return (
     <div>
-      <header style={{ background: org.primary_color, color: fg }}>
+      <header className="theme-fixed" style={{ background: org.primary_color, color: fg }}>
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-end sm:px-6">
           <Avatar
             name={org.actor.display_name}
@@ -109,7 +109,13 @@ export default async function OrgPage({ params }: { params: Promise<{ handle: st
                     href={`/teams/${t.slug}`}
                     className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/5 hover:ring-ink/20"
                   >
-                    <TeamBadge name={t.name} shortName={t.short_name} color={t.primary_color} size="md" />
+                    <TeamBadge
+                      name={t.name}
+                      shortName={t.short_name}
+                      color={t.primary_color}
+                      logoPath={t.logo_path}
+                      size="md"
+                    />
                     <span className="font-semibold">{t.name}</span>
                     {t.age_group && <Chip className="ml-auto">{t.age_group}</Chip>}
                   </Link>

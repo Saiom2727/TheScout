@@ -13,13 +13,13 @@ test('sign up → signed in → account → log out', async ({ page }) => {
   const email = uniqueEmail('signup')
   await signUp(page, email)
 
-  await page.goto('/account')
+  await page.goto('/settings')
   await expect(page.getByTestId('account-email')).toHaveText(email)
 
   await page.getByRole('main').getByRole('button', { name: 'Log out' }).click()
   await expect(page.getByRole('link', { name: 'Create your account' })).toBeVisible()
-  await page.goto('/account')
-  await expect(page).toHaveURL(/\/log-in\?next=%2Faccount$/)
+  await page.goto('/settings')
+  await expect(page).toHaveURL(/\/log-in\?next=%2Fsettings$/)
 })
 
 test('signing up twice with the same email is refused', async ({ page, browser }) => {
@@ -49,14 +49,14 @@ test('protected page → log in → returns to the requested page', async ({ pag
   await signUp(page, email)
   await context.clearCookies()
 
-  await page.goto('/account')
-  await expect(page).toHaveURL(/\/log-in\?next=%2Faccount$/)
+  await page.goto('/settings')
+  await expect(page).toHaveURL(/\/log-in\?next=%2Fsettings$/)
 
   await logIn(page, email, 'wrong-password-123')
   await expect(page.locator('form').getByRole('alert')).toContainText('don’t match')
 
   await logIn(page, email)
-  await expect(page).toHaveURL(/\/account$/)
+  await expect(page).toHaveURL(/\/settings$/)
   await expect(page.getByTestId('account-email')).toHaveText(email)
 })
 

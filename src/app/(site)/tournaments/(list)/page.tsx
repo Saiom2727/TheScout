@@ -3,7 +3,7 @@ import { Plus, Trophy } from 'lucide-react'
 import { getMe } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
 import type { MatchRow } from '@/lib/sports/types'
-import { EditionCard } from '@/features/competitions/edition-card'
+import { EDITION_CARD_SELECT, EditionCard, withNextFixture } from '@/features/competitions/edition-card'
 import { editionPhase } from '@/features/competitions/queries'
 import { MATCH_SELECT, MatchCard } from '@/features/matches/match-card'
 import { ButtonLink } from '@/ui/button'
@@ -15,13 +15,13 @@ export default async function TournamentsPage() {
   const supabase = await createClient()
   const me = await getMe()
   const [{ data: editions }, { data: live }, { data: mine }] = await Promise.all([
-    supabase
-      .from('competition_editions')
-      .select(
-        'id, slug, season_label, format, starts_on, ends_on, location, primary_color, competition:competitions!inner(name), entries(count)',
-      )
-      .order('starts_on', { ascending: false, nullsFirst: true })
-      .limit(60),
+    withNextFixture(
+      supabase
+        .from('competition_editions')
+        .select(EDITION_CARD_SELECT)
+        .order('starts_on', { ascending: false, nullsFirst: true })
+        .limit(60),
+    ),
     supabase.from('matches').select(MATCH_SELECT).eq('status', 'live').limit(6),
     me
       ? supabase.from('competition_staff').select('edition_id').eq('profile_id', me.id)

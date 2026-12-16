@@ -1,7 +1,7 @@
 // The Scout service worker (blueprint W6): caches ONLY static assets and an
 // offline page. Pages, API and live data always go to the network, so a
 // cached score can never be shown.
-const CACHE = 'scout-static-v1'
+const CACHE = 'scout-static-v2'
 const OFFLINE = '/offline'
 
 self.addEventListener('install', (event) => {
@@ -35,7 +35,12 @@ self.addEventListener('fetch', (event) => {
         (hit) =>
           hit ||
           fetch(request).then((res) => {
-            if (res.ok) caches.open(CACHE).then((c) => c.put(request, res.clone()))
+            // Copy the response before the page reads its body: cloning it
+            // later (after an await) throws "body is already used".
+            if (res.ok) {
+              const copy = res.clone()
+              event.waitUntil(caches.open(CACHE).then((c) => c.put(request, copy)))
+            }
             return res
           }),
       ),

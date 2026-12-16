@@ -2,6 +2,8 @@ import 'server-only'
 import { cache } from 'react'
 import { getMe } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
+import { MATCH_SELECT } from '@/features/matches/match-card'
+import type { MatchRow } from '@/lib/sports/types'
 
 export type ActorCard = {
   id: string
@@ -69,7 +71,7 @@ export const getPersonMemberships = cache(async (profileId: string) => {
   const { data } = await supabase
     .from('team_memberships')
     .select(
-      'id, role, staff_title, jersey_number, position, is_captain, status, started_on, ended_on, team:teams!inner(id, slug, name, short_name, primary_color)',
+      'id, role, staff_title, jersey_number, position, is_captain, status, started_on, ended_on, team:teams!inner(id, slug, name, short_name, primary_color, logo_path)',
     )
     .eq('profile_id', profileId)
     .in('status', ['active', 'left', 'removed'])
@@ -79,7 +81,8 @@ export const getPersonMemberships = cache(async (profileId: string) => {
 
 /** Match-event totals across every roster spot ever linked to this person. */
 export type StatBucket = 'verified' | 'confirmed' | 'pending'
-export type CareerTotals = { goals: number; assists: number; yellow: number; red: number; apps: number }
+/** `matches` = matches with a goal, assist or card by this person: only used to pick the default tab, never shown as appearances. */
+export type CareerTotals = { goals: number; assists: number; yellow: number; red: number; matches: number }
 const BUCKET_OF: Record<string, StatBucket | undefined> = {
   verified: 'verified',
   confirmed: 'confirmed',
@@ -89,7 +92,7 @@ const BUCKET_OF: Record<string, StatBucket | undefined> = {
 
 /** Career totals per trust bucket (Verified / Confirmed / Pending); never blended. */
 export const getPersonCareerTotals = cache(async (membershipIds: string[]) => {
-  const empty = (): CareerTotals => ({ goals: 0, assists: 0, yellow: 0, red: 0, apps: 0 })
+  const empty = (): CareerTotals => ({ goals: 0, assists: 0, yellow: 0, red: 0, matches: 0 })
   const out: Record<StatBucket, CareerTotals> = { verified: empty(), confirmed: empty(), pending: empty() }
   if (membershipIds.length === 0) return out
   const supabase = await createClient()
@@ -97,10 +100,11 @@ export const getPersonCareerTotals = cache(async (membershipIds: string[]) => {
   const { data } = await supabase
     .from('match_events')
     .select('type, membership_id, assist_membership_id, match_id, match:matches!inner(trust)')
+    .in('match.status', ['live', 'finished'])
     .is('voided_at', null)
     .or(`membership_id.in.(${ids}),assist_membership_id.in.(${ids})`)
   const mine = new Set(membershipIds)
-  const apps: Record<StatBucket, Set<string>> = {
+  const seen: Record<StatBucket, Set<string>> = {
     verified: new Set(),
     confirmed: new Set(),
     pending: new Set(),
@@ -116,23 +120,23 @@ export const getPersonCareerTotals = cache(async (membershipIds: string[]) => {
     if (!b) continue // void
     const t = out[b]
     if (e.membership_id && mine.has(e.membership_id)) {
-      apps[b].add(e.match_id)
+      seen[b].add(e.match_id)
       if (e.type === 'goal' || e.type === 'penalty_goal') t.goals++
       if (e.type === 'yellow_card') t.yellow++
       if (e.type === 'red_card' || e.type === 'second_yellow') t.red++
     }
     if (e.assist_membership_id && mine.has(e.assist_membership_id) && e.type === 'goal') {
       t.assists++
-      apps[b].add(e.match_id)
+      seen[b].add(e.match_id)
     }
   }
-  for (const b of ['verified', 'confirmed', 'pending'] as const) out[b].apps = apps[b].size // matches with an event
+  for (const b of ['verified', 'confirmed', 'pending'] as const) out[b].matches = seen[b].size
   return out
 })
 
 /** Highest-trust bucket that has anything in it. */
 export function defaultBucket(t: Record<StatBucket, CareerTotals>): StatBucket {
-  return (['verified', 'confirmed', 'pending'] as const).find((b) => t[b].apps > 0) ?? 'verified'
+  return (['verified', 'confirmed', 'pending'] as const).find((b) => t[b].matches > 0) ?? 'verified'
 }
 
 export async function getMyPrivate() {
@@ -160,3 +164,111 @@ export const getMyOrgs = cache(async () => {
     .eq('profile_id', me.id)
   return data ?? []
 })
+
+/** What a person did in one match: counts per event type (assists counted separately). */
+export type MatchInvolvement = {
+  goals: number
+  assists: number
+  ownGoals: number
+  penMisses: number
+  yellow: number
+  red: number
+  motm: boolean
+}
+
+const PLAYED = ['live', 'finished'] as const
+
+/**
+ * "Involved": live/finished, non-void matches where one of these roster spots
+ * scored, assisted, was booked or was named player of the match. Not appearances:
+ * there are no line-ups, so a game without an event isn't here (KI-114).
+ */
+export const getPersonInvolvedMatches = cache(async (membershipIds: string[]) => {
+  if (membershipIds.length === 0) return []
+  const supabase = await createClient()
+  const ids = membershipIds.join(',')
+  const { data: events } = await supabase
+    .from('match_events')
+    .select('type, membership_id, assist_membership_id, match_id, match:matches!inner(status, trust)')
+    .in('match.status', PLAYED)
+    .neq('match.trust', 'void')
+    .is('voided_at', null)
+    .or(`membership_id.in.(${ids}),assist_membership_id.in.(${ids})`)
+    .limit(5000)
+  const mine = new Set(membershipIds)
+  const byMatch = new Map<string, MatchInvolvement>()
+  for (const e of (events ?? []) as unknown as {
+    type: string
+    membership_id: string | null
+    assist_membership_id: string | null
+    match_id: string
+  }[]) {
+    const t =
+      byMatch.get(e.match_id) ??
+      byMatch
+        .set(e.match_id, {
+          goals: 0,
+          assists: 0,
+          ownGoals: 0,
+          penMisses: 0,
+          yellow: 0,
+          red: 0,
+          motm: false,
+        })
+        .get(e.match_id)!
+    if (e.membership_id && mine.has(e.membership_id)) {
+      if (e.type === 'goal' || e.type === 'penalty_goal') t.goals++
+      if (e.type === 'own_goal') t.ownGoals++
+      if (e.type === 'penalty_miss') t.penMisses++
+      if (e.type === 'yellow_card') t.yellow++
+      if (e.type === 'red_card' || e.type === 'second_yellow') t.red++
+      if (e.type === 'motm') t.motm = true
+    }
+    if (e.assist_membership_id && mine.has(e.assist_membership_id) && e.type === 'goal') t.assists++
+  }
+  if (byMatch.size === 0) return []
+  const { data: matches } = await supabase
+    .from('matches')
+    .select(MATCH_SELECT)
+    .in('id', [...byMatch.keys()])
+    .order('kickoff_at', { ascending: false })
+    .limit(100)
+  return ((matches ?? []) as unknown as MatchRow[]).map((match) => ({
+    match,
+    involvement: byMatch.get(match.id)!,
+  }))
+})
+
+/**
+ * "Team while in squad": live/finished, non-void matches of a team this person
+ * was a player on, kicked off between the day they joined and the day they left.
+ * The team's games, not the person's appearances: they may not have played.
+ */
+export const getPersonSquadMatches = cache(
+  async (spots: { team: { id: string }; started_on: string | null; ended_on: string | null }[]) => {
+    if (spots.length === 0) return []
+    const supabase = await createClient()
+    const teams = [...new Set(spots.map((s) => s.team.id))].join(',')
+    const { data } = await supabase
+      .from('matches')
+      .select(`${MATCH_SELECT}, home_team_id, away_team_id`)
+      .in('status', PLAYED)
+      .neq('trust', 'void')
+      .or(`home_team_id.in.(${teams}),away_team_id.in.(${teams})`)
+      .order('kickoff_at', { ascending: false })
+      .limit(300)
+    const rows = (data ?? []) as unknown as (MatchRow & { home_team_id: string; away_team_id: string })[]
+    return rows
+      .filter((m) => {
+        const day = m.kickoff_at?.slice(0, 10)
+        if (!day) return false
+        return spots.some(
+          (s) =>
+            (s.team.id === m.home_team_id || s.team.id === m.away_team_id) &&
+            (!s.started_on || s.started_on <= day) &&
+            (!s.ended_on || s.ended_on >= day),
+        )
+      })
+      .slice(0, 100)
+  },
+)

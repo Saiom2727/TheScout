@@ -2,35 +2,59 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
+import { avatarUrl } from '@/lib/avatar'
 import { requireMe } from '@/lib/auth/viewer'
-import { removeRosterSpot, resolveClaim } from '@/features/teams/actions'
-import { AddSpotForm, EditTeamForm } from '@/features/teams/components'
+import { PhotoUpload } from '@/features/identity/photo-upload'
+import {
+  deleteTeam,
+  grantCaptainOwnership,
+  removeRosterSpot,
+  removeTeamAccess,
+  resolveClaim,
+  setTeamLogo,
+} from '@/features/teams/actions'
+import {
+  AddSpotForm,
+  CaptainPicker,
+  EditTeamForm,
+  RosterSpotEditor,
+  TeamAccessForm,
+} from '@/features/teams/components'
 import { cancelTeamInvite } from '@/features/notifications/actions'
 import { InviteToTeamForm } from '@/features/notifications/components'
 import {
   canManageTeam,
   getOpenTeamInvites,
   getRoster,
+  getTeamAdmins,
   getTeamBySlug,
   type RosterRow,
 } from '@/features/teams/queries'
 import { ButtonLink } from '@/ui/button'
 import { ActionButton } from '@/ui/client'
-import { PageHeading, SectionTitle } from '@/ui/misc'
+import { Avatar, PageHeading, SectionTitle } from '@/ui/misc'
 
 export const metadata: Metadata = { title: 'Manage team' }
 
 export default async function ManageTeamPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  await requireMe(`/teams/${slug}/manage`)
+  const me = await requireMe(`/teams/${slug}/manage`)
   const team = await getTeamBySlug(slug)
   if (!team) notFound()
   if (!(await canManageTeam(team.org_id))) redirect(`/teams/${slug}`)
-  const [all, invites] = await Promise.all([getRoster(team.id), getOpenTeamInvites(team.id)])
+  const [all, invites, { admins, myRole }] = await Promise.all([
+    getRoster(team.id),
+    getOpenTeamInvites(team.id),
+    getTeamAdmins(team.org_id),
+  ])
   const roster = all.filter((r) => r.status === 'active')
   const players = roster.filter((r) => r.role === 'player')
   const staff = roster.filter((r) => r.role !== 'player')
   const claims = roster.filter((r) => r.claim_profile_id)
+  const canGrant = myRole === 'owner' || myRole === 'admin'
+  const adminIds = new Set(admins.map((a) => a.profile_id))
+  const captain = players.find((p) => p.is_captain && p.profile_id && p.person)
+  const captainHandover = myRole === 'owner' && captain && !adminIds.has(captain.profile_id!) ? captain : null
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
@@ -41,6 +65,18 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
         <ChevronLeft className="size-4" aria-hidden /> Back to team
       </Link>
       <PageHeading title="Manage" kicker={team.name} />
+      <PhotoUpload
+        userId={me.id}
+        name={team.name}
+        color={team.primary_color}
+        current={avatarUrl(team.logo_path)}
+        save={setTeamLogo.bind(null, team.id)}
+        fileStem="team"
+        title="Team logo"
+        square
+        fit="contain"
+        hint="Your crest or badge. PNG with a transparent background works best; the whole image is kept."
+      />
       <div className="mb-8">
         <ButtonLink href="/friendlies/new" variant="volt" size="sm">
           Log a friendly result
@@ -79,7 +115,10 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
 
       <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-8">
-          <RosterList title="Players" rows={players} />
+          <div>
+            {players.length > 1 && <CaptainPicker players={players} />}
+            <RosterList title="Players" rows={players} />
+          </div>
           <RosterList title="Coaches & staff" rows={staff} />
         </div>
         <div className="flex flex-col gap-10">
@@ -112,10 +151,85 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
               takenNumbers={players.map((p) => p.jersey_number).filter((n): n is number => n != null)}
             />
           </section>
+          <section className="rounded-3xl bg-white p-5 ring-1 ring-ink/5" aria-label="Who runs this team">
+            <SectionTitle count={admins.length}>Who runs this team</SectionTitle>
+            <ul className="mb-4 flex flex-col gap-2">
+              {admins.map((a) => (
+                <li key={a.profile_id} className="flex items-center gap-3 rounded-2xl bg-paper px-3 py-2">
+                  <Avatar
+                    name={a.profile.actor.display_name}
+                    color={a.profile.actor.avatar_color}
+                    size="sm"
+                  />
+                  <span className="min-w-0 flex-1 text-sm">
+                    <Link href={`/u/${a.profile.actor.handle}`} className="font-semibold hover:underline">
+                      {a.profile.actor.display_name}
+                    </Link>
+                    <span className="block text-xs font-bold uppercase tracking-wider text-ink/65">
+                      {a.role}
+                      {a.profile_id === me.id && ' · you'}
+                    </span>
+                  </span>
+                  {(a.profile_id === me.id || (canGrant && (a.role !== 'owner' || myRole === 'owner'))) && (
+                    <ActionButton
+                      action={removeTeamAccess.bind(null, team.org_id, a.profile_id)}
+                      confirm={
+                        a.profile_id === me.id
+                          ? 'Remove your own access to this team?'
+                          : `Remove @${a.profile.actor.handle}’s access?`
+                      }
+                      className="rounded-full px-3 py-1 text-xs font-semibold text-live hover:bg-live/10"
+                    >
+                      {a.profile_id === me.id ? 'Leave' : 'Remove'}
+                    </ActionButton>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {captainHandover && (
+              <div className="mb-4 rounded-2xl bg-volt p-3 text-sm">
+                <p className="mb-2">
+                  Your captain <b>@{captainHandover.person!.actor.handle}</b> is on The Scout. Hand them the
+                  team?
+                </p>
+                <ActionButton
+                  action={grantCaptainOwnership.bind(null, team.id, captainHandover.person!.actor.handle)}
+                  confirm={`Make @${captainHandover.person!.actor.handle} an owner of ${team.name}?`}
+                  className="rounded-full bg-ink px-4 py-1.5 text-sm font-bold text-white"
+                >
+                  Make captain an owner
+                </ActionButton>
+              </div>
+            )}
+            {canGrant ? (
+              <TeamAccessForm teamId={team.id} canGrantOwner={myRole === 'owner'} />
+            ) : (
+              <p className="text-sm text-ink/65">Only owners and admins can change who runs the team.</p>
+            )}
+          </section>
           <section>
             <SectionTitle>Team details</SectionTitle>
             <EditTeamForm team={team} />
           </section>
+          {myRole === 'owner' && (
+            <section aria-labelledby="danger-title" className="rounded-3xl bg-live/5 p-5 ring-1 ring-live/20">
+              <h2 id="danger-title" className="font-display text-lg font-extrabold uppercase text-live">
+                Delete team
+              </h2>
+              <p className="mt-1 text-sm text-ink/75">
+                Removes {team.name}, its roster and the friendlies it logged. Teams that played in a
+                tournament, or appear in another team’s results, can’t be deleted.
+              </p>
+              <ActionButton
+                action={deleteTeam.bind(null, team.id)}
+                confirm={`Delete ${team.name}? This can’t be undone.`}
+                pendingLabel="Deleting…"
+                className="mt-4 rounded-full bg-live px-5 py-2.5 text-sm font-bold text-white hover:bg-live/90"
+              >
+                Delete team
+              </ActionButton>
+            </section>
+          )}
         </div>
       </div>
     </div>
@@ -131,7 +245,7 @@ function RosterList({ title, rows }: { title: string; rows: RosterRow[] }) {
       ) : (
         <ul className="divide-y divide-ink/5 rounded-3xl bg-white ring-1 ring-ink/5">
           {rows.map((r) => (
-            <li key={r.id} className="flex items-center gap-3 p-3">
+            <li key={r.id} className="flex flex-wrap items-center gap-3 p-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink font-display text-lg font-extrabold italic text-white">
                 {r.role === 'player' ? (r.jersey_number ?? '–') : r.display_name[0]?.toUpperCase()}
               </span>
@@ -149,6 +263,7 @@ function RosterList({ title, rows }: { title: string; rows: RosterRow[] }) {
                     .join(' · ')}
                 </p>
               </div>
+              {r.role === 'player' && <RosterSpotEditor spot={r} />}
               <ActionButton
                 action={removeRosterSpot.bind(null, r.id)}
                 confirm={`Remove ${r.display_name}? Their past goals and cards stay on record.`}

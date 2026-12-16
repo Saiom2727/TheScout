@@ -16,6 +16,7 @@ export type TeamLite = {
   name: string
   short_name: string | null
   primary_color: string
+  logo_path?: string | null
 }
 
 export type MatchRow = {
@@ -32,6 +33,7 @@ export type MatchRow = {
   away_pens: number | null
   trust: TrustLevel
   locked_at: string | null
+  bracket_round?: number | null
   home: TeamLite
   away: TeamLite
   edition?: { slug: string; season_label: string; competition: { name: string } } | null

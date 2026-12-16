@@ -28,6 +28,18 @@ export const optionalText = (max: number) =>
     .optional()
     .transform((v) => (v ? v : undefined))
 
+/**
+ * Optional whole number from a form field: '' → undefined. (z.coerce alone
+ * turns '' into 0, which saved blank minutes as 0′ and blank shoot-outs as 0–0.)
+ */
+export const optionalInt = (min: number, max: number) =>
+  z
+    .union([
+      z.literal('').transform(() => undefined),
+      z.coerce.number().int(`Enter a whole number.`).min(min, `${min}–${max}`).max(max, `${min}–${max}`),
+    ])
+    .optional()
+
 export const hexColor = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, 'Pick a colour.')

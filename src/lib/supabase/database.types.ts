@@ -80,7 +80,9 @@ export type Database = {
       competition_editions: {
         Row: {
           bracket_size: number | null
+          champion_team_id: string | null
           competition_id: string
+          concluded_at: string | null
           created_at: string
           description: string | null
           ends_on: string | null
@@ -92,16 +94,21 @@ export type Database = {
           points_loss: number
           points_win: number
           primary_color: string
+          registration_open: boolean
           season_label: string
           slug: string
+          start_time: string | null
           starts_on: string | null
+          team_size: number | null
           timezone: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           bracket_size?: number | null
+          champion_team_id?: string | null
           competition_id: string
+          concluded_at?: string | null
           created_at?: string
           description?: string | null
           ends_on?: string | null
@@ -113,15 +120,20 @@ export type Database = {
           points_loss?: number
           points_win?: number
           primary_color?: string
+          registration_open?: boolean
           season_label: string
           slug: string
+          start_time?: string | null
           starts_on?: string | null
+          team_size?: number | null
           timezone?: string
           updated_at?: string
         }
         Update: {
           bracket_size?: number | null
+          champion_team_id?: string | null
           competition_id?: string
+          concluded_at?: string | null
           created_at?: string
           description?: string | null
           ends_on?: string | null
@@ -133,13 +145,23 @@ export type Database = {
           points_loss?: number
           points_win?: number
           primary_color?: string
+          registration_open?: boolean
           season_label?: string
           slug?: string
+          start_time?: string | null
           starts_on?: string | null
+          team_size?: number | null
           timezone?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: 'competition_editions_champion_team_id_fkey'
+            columns: ['champion_team_id']
+            isOneToOne: false
+            referencedRelation: 'teams'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'competition_editions_competition_id_fkey'
             columns: ['competition_id']
@@ -295,6 +317,43 @@ export type Database = {
         }
         Relationships: []
       }
+      edition_invite_links: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          edition_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          edition_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          edition_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'edition_invite_links_created_by_fkey'
+            columns: ['created_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'edition_invite_links_edition_id_fkey'
+            columns: ['edition_id']
+            isOneToOne: true
+            referencedRelation: 'competition_editions'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       entries: {
         Row: {
           created_at: string
@@ -398,6 +457,81 @@ export type Database = {
           },
         ]
       }
+      entry_requests: {
+        Row: {
+          contact_name: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          edition_id: string
+          id: string
+          note: string | null
+          phone: string
+          requested_by: string
+          status: string
+          team_id: string | null
+          team_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          contact_name: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          edition_id: string
+          id?: string
+          note?: string | null
+          phone: string
+          requested_by: string
+          status?: string
+          team_id?: string | null
+          team_name?: string | null
+        }
+        Update: {
+          contact_name?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          edition_id?: string
+          id?: string
+          note?: string | null
+          phone?: string
+          requested_by?: string
+          status?: string
+          team_id?: string | null
+          team_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'entry_requests_decided_by_fkey'
+            columns: ['decided_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'entry_requests_edition_id_fkey'
+            columns: ['edition_id']
+            isOneToOne: false
+            referencedRelation: 'competition_editions'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'entry_requests_requested_by_fkey'
+            columns: ['requested_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'entry_requests_team_id_fkey'
+            columns: ['team_id']
+            isOneToOne: false
+            referencedRelation: 'teams'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -442,6 +576,7 @@ export type Database = {
           match_id: string
           membership_id: string | null
           minute: number | null
+          replaces_event: string | null
           seq: number
           team_id: string
           type: Database['v2']['Enums']['event_type']
@@ -459,6 +594,7 @@ export type Database = {
           match_id: string
           membership_id?: string | null
           minute?: number | null
+          replaces_event?: string | null
           seq?: never
           team_id: string
           type: Database['v2']['Enums']['event_type']
@@ -475,6 +611,7 @@ export type Database = {
           match_id?: string
           membership_id?: string | null
           minute?: number | null
+          replaces_event?: string | null
           seq?: never
           team_id?: string
           type?: Database['v2']['Enums']['event_type']
@@ -512,6 +649,13 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'match_events_replaces_event_fkey'
+            columns: ['replaces_event']
+            isOneToOne: false
+            referencedRelation: 'match_events'
+            referencedColumns: ['id']
+          },
+          {
             foreignKeyName: 'match_events_team_id_fkey'
             columns: ['team_id']
             isOneToOne: false
@@ -534,6 +678,7 @@ export type Database = {
           away_team_id: string
           bracket_round: number | null
           bracket_slot: number | null
+          client_request_id: string | null
           created_at: string
           created_by: string | null
           dispute_reason: string | null
@@ -562,6 +707,7 @@ export type Database = {
           away_team_id: string
           bracket_round?: number | null
           bracket_slot?: number | null
+          client_request_id?: string | null
           created_at?: string
           created_by?: string | null
           dispute_reason?: string | null
@@ -589,6 +735,7 @@ export type Database = {
           away_team_id?: string
           bracket_round?: number | null
           bracket_slot?: number | null
+          client_request_id?: string | null
           created_at?: string
           created_by?: string | null
           dispute_reason?: string | null
@@ -1197,6 +1344,7 @@ export type Database = {
           created_by: string | null
           id: string
           kind: Database['v2']['Enums']['team_kind']
+          logo_path: string | null
           name: string
           org_id: string
           primary_color: string
@@ -1213,6 +1361,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           kind?: Database['v2']['Enums']['team_kind']
+          logo_path?: string | null
           name: string
           org_id: string
           primary_color?: string
@@ -1228,6 +1377,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           kind?: Database['v2']['Enums']['team_kind']
+          logo_path?: string | null
           name?: string
           org_id?: string
           primary_color?: string
@@ -1266,6 +1416,7 @@ export type Database = {
           away_team_id: string
           bracket_round: number | null
           bracket_slot: number | null
+          client_request_id: string | null
           created_at: string
           created_by: string | null
           dispute_reason: string | null
@@ -1338,7 +1489,9 @@ export type Database = {
         }
         Returns: {
           bracket_size: number | null
+          champion_team_id: string | null
           competition_id: string
+          concluded_at: string | null
           created_at: string
           description: string | null
           ends_on: string | null
@@ -1350,9 +1503,12 @@ export type Database = {
           points_loss: number
           points_win: number
           primary_color: string
+          registration_open: boolean
           season_label: string
           slug: string
+          start_time: string | null
           starts_on: string | null
+          team_size: number | null
           timezone: string
           updated_at: string
         }
@@ -1410,6 +1566,7 @@ export type Database = {
           created_by: string | null
           id: string
           kind: Database['v2']['Enums']['team_kind']
+          logo_path: string | null
           name: string
           org_id: string
           primary_color: string
@@ -1424,6 +1581,22 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      delete_friendly: { Args: { p_match: string }; Returns: undefined }
+      delete_team: { Args: { p_team: string }; Returns: undefined }
+      edition_for_invite: {
+        Args: { p_code: string }
+        Returns: {
+          concluded: boolean
+          edition_id: string
+          format: Database['v2']['Enums']['competition_format']
+          location: string
+          name: string
+          primary_color: string
+          season_label: string
+          slug: string
+          team_count: number
+        }[]
       }
       feed: {
         Args: { p_actor?: string; p_before?: string; p_limit?: number; p_post?: string; p_scope?: string }
@@ -1447,6 +1620,15 @@ export type Database = {
         }[]
       }
       generate_bracket: { Args: { p_edition: string; p_teams: string[] }; Returns: number }
+      grant_team_access: {
+        Args: {
+          p_handle: string
+          p_role: Database['v2']['Enums']['org_role']
+          p_step_down?: boolean
+          p_team: string
+        }
+        Returns: undefined
+      }
       health: { Args: Record<PropertyKey, never>; Returns: Json }
       invite_team_to_edition: {
         Args: { p_edition: string; p_group?: string; p_team: string }
@@ -1454,13 +1636,16 @@ export type Database = {
       }
       invite_to_team: {
         Args: {
+          p_captain?: boolean
           p_handle: string
           p_jersey?: number
+          p_position?: Database['v2']['Enums']['position']
           p_role?: Database['v2']['Enums']['membership_role']
           p_team: string
         }
         Returns: string
       }
+      join_edition_by_invite: { Args: { p_code: string; p_team: string }; Returns: string }
       leave_team: { Args: { p_membership: string }; Returns: undefined }
       lock_match: { Args: { p_lock: boolean; p_match: string }; Returns: undefined }
       log_event: {
@@ -1477,6 +1662,7 @@ export type Database = {
       }
       log_friendly: {
         Args: {
+          p_client_request_id?: string
           p_kickoff: string
           p_my_home: boolean
           p_my_score: number
@@ -1505,7 +1691,22 @@ export type Database = {
           unread: number
         }[]
       }
+      request_entry: {
+        Args: {
+          p_contact: string
+          p_edition: string
+          p_note?: string
+          p_phone: string
+          p_team?: string
+          p_team_name?: string
+        }
+        Returns: string
+      }
       request_roster_claim: { Args: { p_membership: string }; Returns: undefined }
+      resolve_entry_request: {
+        Args: { p_accept: boolean; p_group?: string; p_request: string }
+        Returns: undefined
+      }
       resolve_roster_claim: { Args: { p_approve: boolean; p_membership: string }; Returns: undefined }
       respond_entry_invite: { Args: { p_accept: boolean; p_invite: string }; Returns: undefined }
       respond_friendly: {
@@ -1518,11 +1719,17 @@ export type Database = {
         Args: { p_edition: string; p_handle: string; p_role: Database['v2']['Enums']['staff_role'] }
         Returns: undefined
       }
+      set_edition_concluded: {
+        Args: { p_champion?: string; p_concluded: boolean; p_edition: string }
+        Returns: undefined
+      }
+      set_edition_invite_link: { Args: { p_edition: string; p_enable: boolean }; Returns: string }
       set_org_member: {
         Args: { p_handle: string; p_org: string; p_role: Database['v2']['Enums']['org_role'] }
         Returns: undefined
       }
       start_direct_conversation: { Args: { p_other: string }; Returns: string }
+      team_on_scout: { Args: { p_team: string }; Returns: boolean }
       undo_last_event: { Args: { p_match: string }; Returns: string }
       void_event: { Args: { p_event: string }; Returns: undefined }
     }

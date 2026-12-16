@@ -79,6 +79,7 @@ reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1'); set local role authenticated;
 select throws_ok($$ insert into v2.match_events (match_id, team_id, type) select id, home_team_id, 'goal' from v2.matches $$,
   '42501', null, 'events cannot be written directly, only via RPC');
+update v2.matches set status = 'live';
 select lives_ok($$ select v2.log_event((select id from v2.matches), (select home_team_id from v2.matches), 'goal',
   (select id from v2.team_memberships where display_name = 'Striker Sam'),
   (select id from v2.team_memberships where display_name = 'Winger Will'), 12,

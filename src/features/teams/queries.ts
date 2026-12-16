@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { getMe } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
+import { matchWinner } from '@/lib/sports/standings'
 import type { EventRow, MatchRow } from '@/lib/sports/types'
 import { MATCH_SELECT } from '@/features/matches/match-card'
 
@@ -10,7 +11,7 @@ export const getTeamBySlug = cache(async (slug: string) => {
   const { data } = await supabase
     .from('teams')
     .select(
-      'id, org_id, slug, name, short_name, kind, sport, age_group, city, primary_color, org:organizations!inner(id, kind, actor:actors!organizations_actor_id_fkey!inner(id, handle, display_name))',
+      'id, org_id, slug, name, short_name, kind, sport, age_group, city, primary_color, logo_path, org:organizations!inner(id, kind, actor:actors!organizations_actor_id_fkey!inner(id, handle, display_name))',
     )
     .eq('slug', slug.toLowerCase())
     .maybeSingle()
@@ -20,7 +21,7 @@ export const getTeamBySlug = cache(async (slug: string) => {
 export const ROSTER_SELECT = `
   id, team_id, profile_id, claim_profile_id, display_name, role, staff_title, jersey_number, position,
   is_captain, status, started_on, ended_on,
-  person:profiles!team_memberships_profile_id_fkey(actor:actors!profiles_actor_id_fkey!inner(handle, avatar_color)),
+  person:profiles!team_memberships_profile_id_fkey(actor:actors!profiles_actor_id_fkey!inner(handle, avatar_color, avatar_path)),
   claimant:profiles!team_memberships_claim_profile_id_fkey(actor:actors!profiles_actor_id_fkey!inner(handle, display_name))
 ` as const
 
@@ -49,6 +50,36 @@ export const getTeamMatches = cache(async (teamId: string) => {
   return (data ?? []) as unknown as MatchRow[]
 })
 
+/**
+ * Won / drawn / lost over every finished match (not just the latest ones the
+ * fixture lists show). Any finished result counts, whatever its trust, except void.
+ */
+export const getTeamRecord = cache(async (teamId: string) => {
+  const supabase = await createClient()
+  const record = { W: 0, D: 0, L: 0 }
+  const PAGE = 1000 // PostgREST max_rows
+  for (let from = 0; ; from += PAGE) {
+    const { data } = await supabase
+      .from('matches')
+      .select('id, status, home_team_id, away_team_id, home_score, away_score, home_pens, away_pens')
+      .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
+      .eq('status', 'finished')
+      .neq('trust', 'void')
+      .order('id')
+      .range(from, from + PAGE - 1)
+    const rows = data ?? []
+    for (const m of rows) {
+      const w = matchWinner(m)
+      const side = m.home_team_id === teamId ? 'home' : 'away'
+      if (w === 'draw') record.D++
+      else if (w === side) record.W++
+      else record.L++
+    }
+    if (rows.length < PAGE) break
+  }
+  return record
+})
+
 export const EVENT_SELECT = `
   id, match_id, team_id, type, minute,
   scorer:team_memberships!match_events_membership_id_fkey(id, display_name, jersey_number, profile_id),
@@ -59,8 +90,9 @@ export const getTeamEvents = cache(async (teamId: string) => {
   const supabase = await createClient()
   const { data } = await supabase
     .from('match_events')
-    .select(EVENT_SELECT)
+    .select(`${EVENT_SELECT}, match:matches!inner(status)`)
     .eq('team_id', teamId)
+    .in('match.status', ['live', 'finished'])
     .is('voided_at', null)
     .limit(2000)
   return (data ?? []) as unknown as EventRow[]
@@ -94,7 +126,7 @@ export const getMyManagedTeams = cache(async () => {
   if (!ids.length) return []
   const { data } = await supabase
     .from('teams')
-    .select('id, slug, name, short_name, primary_color')
+    .select('id, slug, name, short_name, primary_color, logo_path, city, age_group')
     .in('org_id', ids)
     .order('name')
   return data ?? []
@@ -117,4 +149,23 @@ export const getOpenTeamInvites = cache(async (teamId: string) => {
     role: string
     person: { actor: { handle: string } } | null
   }[]
+})
+
+/** People who run the team (its organisation's members), and the viewer's own role. */
+export const getTeamAdmins = cache(async (orgId: string) => {
+  const me = await getMe()
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('organization_members')
+    .select(
+      'profile_id, role, profile:profiles!organization_members_profile_id_fkey!inner(actor:actors!profiles_actor_id_fkey!inner(handle, display_name, avatar_color))',
+    )
+    .eq('org_id', orgId)
+    .order('created_at')
+  const rows = (data ?? []) as unknown as {
+    profile_id: string
+    role: 'owner' | 'admin' | 'manager' | 'editor' | 'scorekeeper'
+    profile: { actor: { handle: string; display_name: string; avatar_color: string } }
+  }[]
+  return { admins: rows, myRole: rows.find((r) => r.profile_id === me?.id)?.role ?? null }
 })
