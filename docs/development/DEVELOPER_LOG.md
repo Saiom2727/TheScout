@@ -1075,3 +1075,86 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Tests run and outcomes**
 
 - `npm run check`: clean (Vitest 83/83, build OK). pgTAP and Playwright were not run locally; CI runs them on the push.
+
+## 2026-12-16: Supabase RLS warning investigated
+
+**Phase:** maintenance · **Branch:** `v2`
+
+**Implemented / changed**
+
+- No code or schema changes by this task. Investigated the `rls_disabled_in_public` email; findings are in [DATABASE_CHANGELOG.md](DATABASE_CHANGELOG.md).
+
+**Database changes**
+
+- None made by this task. `player_stats` was found with RLS on, changed outside the repository.
+
+**Tests run and outcomes**
+
+- `pg_class` / `pg_policies` query (run by the user in the SQL Editor): RLS is on for every `public` table.
+- Anonymous row counts through the Data API: the five registry tables checked are publicly readable; `player_stats` returns 0 rows.
+- `/auth/v1/settings`: sign-up open, `mailer_autoconfirm: true`.
+
+**Incomplete / known limitations / bugs**
+
+- KI-152 (registry tables writable by any signed-in user) and KI-153 (`player_stats` has no policies) are open.
+- The dashboard's Security Advisor hasn't been rerun.
+
+**Next steps**
+
+- Ask the co-developer what writes to the registry tables, then remove the open write policies.
+
+## 2026-12-16: Live Vercel site and demo migrations checked
+
+**Phase:** maintenance · **Branch:** `v2`
+
+**Implemented / changed**
+
+- Docs only: migrations 0013, 0014 and 0015 marked as applied to v2-demo; KI-144 resolved.
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `next build` and `next start` locally against the demo database: build passed; the main public pages loaded.
+- https://the-scout-two.vercel.app (signed out, view only): `/api/health` reports app and db ok; home, auth, discover, teams, tournaments, and one team, match, player and tournament page return 200; `/settings` redirects to log-in; an unknown path returns 404.
+- Migrations on v2-demo, one marker each: `matches.client_request_id` (0013), `teams.logo_path` and the edition columns (0014), trigger `team_memberships_guard_activation` (0015, query run by the user). All present.
+
+**Incomplete / known limitations / bugs**
+
+- Signing in, saving, live scoring and uploads were not tested on the live site.
+
+## 2026-12-16: Landing page redesign (real matches)
+
+**Phase:** pilot polish · **Branch:** `v2`
+
+**Implemented / changed**
+
+- The signed-out home page opens with a scoreboard showing a real match: a live one if there is one (it updates live), otherwise the latest verified or confirmed result with goals. Up to three more results below, then players / teams / hosts, then "Host a tournament" (through sign-up, back to the form).
+- Removed "V2 in development", "What's coming" and copy about social features that are switched off.
+- With no matches (or no database) the page shows without the scoreboard and results.
+- Match card: higher contrast for the losing side and the "Confirmed" badge. This card is shared, so it changes everywhere.
+- Install-dialog screenshots in `public/screenshots/` retaken (player names and the results list hidden).
+
+**Key files / modules**
+
+- `src/features/shell/landing.tsx`, `src/features/shell/featured.ts`, `src/features/share/scorers.ts` (`teamScorers`, now shared with the share card), `src/features/matches/match-card.tsx`, `src/app/globals.css` (`plate-flip`).
+
+**Decisions (and why)**
+
+- Matches whose names contain one of a few slurs are left off the front page, because the demo data has such a team. This isn't moderation: the names still show elsewhere (KI-154).
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx vitest run`: 89/89. `npx playwright test`: 55 passed, 2 skipped (before the last small change: the scoreboard hides equal penalty scores).
+- Screenshots at 1280, 390 and 320 px, light and dark: live match (local data), no data, and the demo database. No sideways scrolling.
+
+**Incomplete / known limitations / bugs**
+
+- Finished matches without a kick-off time, or with one in the future, don't appear on the landing page.
+- A score changing on the board during a live match was not tested.

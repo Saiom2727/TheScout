@@ -9,7 +9,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 | ----------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `prototype` | Existing project, `public` schema                              | No further changes to the prototype's tables (D-21)                                                                           |
 | `v2-local`  | Supabase CLI 3.4 + Docker (Postgres 17)                        | **Running** since 2026-11-27 (`npm run db:start`)                                                                             |
-| `v2-demo`   | **Same existing project**, `v2` schema + `v2-*` buckets (D-21) | **Live** since 2026-11-27; all migrations through `20261210120000` applied (checked 2026-12-11); `v2` exposed in the Data API |
+| `v2-demo`   | **Same existing project**, `v2` schema + `v2-*` buckets (D-21) | **Live** since 2026-11-27; all migrations through `20261215120000` applied (checked 2026-12-16); `v2` exposed in the Data API |
 | `final`     | New project for the final version                              | Later                                                                                                                         |
 
 **Entry format**
@@ -41,7 +41,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - Accepting a tournament invite is refused once the tournament is concluded; declining still works (DB-5).
   - `v2.resubmit_friendly` (replaced): the logging team's owners/admins/managers can resubmit, not only the person who logged it (DB-6).
 - **Destructive?** Data fix only: cancelled-invite rows change status from `removed` to `declined`.
-- **Applied:** v2-local ✓ 2026-12-15 · **v2-demo ☐** · final ☐
+- **Applied:** v2-local ✓ 2026-12-15 · v2-demo ✓ (confirmed 2026-12-16: trigger `team_memberships_guard_activation` present; date applied unknown) · final ☐
 - **Rollback:** restore the 0014 versions of the replaced functions/triggers; the invite status change is not reverted automatically.
 
 ### `20261214130000_tournament_details_team_logos.sql`
@@ -54,7 +54,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - Trigger `entry_requests_registration_open` (`private.registration_must_be_open()`): no join requests while registration is closed.
   - `v2.join_edition_by_invite` (replaced): refused while registration is closed.
 - **Destructive?** No. Additive only.
-- **Applied:** v2-local ✓ 2026-12-14 · **v2-demo ☐** (paste after 0013; KI-144) · final ☐
+- **Applied:** v2-local ✓ 2026-12-14 · v2-demo ✓ (confirmed 2026-12-16: new columns present; date applied unknown) · final ☐
 - **Rollback:** drop the triggers, functions and columns; restore the 0011 `join_edition_by_invite`.
 
 ### `20261214120000_match_integrity.sql`
@@ -74,7 +74,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - `v2.set_edition_concluded` (replaced): refused while a match is live.
   - Trigger `entries_guard` (`private.guard_entry_change()`): a team that has played can't be removed (its unplayed fixtures are deleted with it); no group change after playing in the group. Trigger `competition_editions_guard` (`private.guard_edition_change()`): no format change once fixtures exist. Check `competition_editions_points_order` (win ≥ draw ≥ loss), `NOT VALID` (new writes only).
 - **Destructive?** Data: duplicate non-voided MOTM events are voided (earliest kept). On v2-local there were none. Behaviour: cancelling/postponing a match now voids its events.
-- **Applied:** v2-local ✓ 2026-12-14 (pgTAP 284/284, new `08_match_integrity`: 62 tests) · **v2-demo ☐** (paste once, after 0012; KI-144) · final ☐
+- **Applied:** v2-local ✓ 2026-12-14 (pgTAP 284/284, new `08_match_integrity`: 62 tests) · v2-demo ✓ (confirmed 2026-12-16: `matches.client_request_id` present; date applied unknown) · final ☐
 - **Rollback:** forward-fix only. By hand: restore the 0007–0012 versions of the replaced functions, restore the 9-parameter `log_friendly`, drop the new triggers, helpers, index, constraint and column.
 
 ### `20261210120000_feedback_round_2.sql`
@@ -250,9 +250,17 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - **prototype ✓**: applied by the user; confirmed present on 2026-11-27, exact date and time unknown.
 - **Rollback:** drop the six tables, the functions and the `logos` policies/bucket. Not planned; the prototype's tables are left as they are.
 
+### RLS state of the `public` tables (observed 2026-12-16)
+
+- Supabase emailed an `rls_disabled_in_public` warning (issues as of 2026-12-12; it didn't name the table).
+- On 2026-12-16 a `pg_class` / `pg_policies` query run by the user showed RLS **on** for every `public` table.
+- `player_stats` is the likely cause of the warning: anonymous visitors could read its 4 rows on 2026-11-27 and see none now. It has RLS on, no policies, and still holds 4 rows. Who turned RLS on, and when, is unknown; there's no migration for it.
+- Open problems: KI-152 (registry tables writable by any signed-in user), KI-153.
+
 ### Registry tables (origin unknown; likely the co-developer's)
 
 - `clubs`, `competitions`, `seasons`, `player_claims`, `verification_records` exist in the prototype project with **no migration or code in this repository**.
+- A sixth table, `competition_player_records`, was first seen on 2026-12-16.
 - First observed 2026-11-27. Earliest `created_at` seen in the data: 2026-10-08.
 - Ownership pending (D-03).
 
