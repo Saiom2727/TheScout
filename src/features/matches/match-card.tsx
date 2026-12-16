@@ -15,7 +15,7 @@ export const MATCH_SELECT = `
 
 const TRUST: Record<TrustLevel, { label: string; cls: string; hint: string }> = {
   verified: { label: 'Verified', cls: 'bg-volt text-ink', hint: 'Locked by the organiser' },
-  confirmed: { label: 'Confirmed', cls: 'bg-success/15 text-success', hint: 'Confirmed by both sides' },
+  confirmed: { label: 'Confirmed', cls: 'bg-green-100 text-green-800', hint: 'Confirmed by both sides' },
   pending: { label: 'Pending', cls: 'bg-ink/5 text-ink/70', hint: 'Recorded, not yet locked or confirmed' },
   disputed: {
     label: 'Disputed',
@@ -73,7 +73,7 @@ function Line({
   bold: boolean
 }) {
   return (
-    <div className={cx('flex items-center gap-3', dim && 'opacity-55')}>
+    <div className="flex items-center gap-3">
       <TeamBadge
         name={team.name}
         shortName={team.short_name}
@@ -81,11 +81,22 @@ function Line({
         logoPath={team.logo_path}
         size="sm"
       />
-      <span className={cx('min-w-0 flex-1 truncate text-[15px]', bold ? 'font-bold' : 'font-medium')}>
+      <span
+        className={cx(
+          'min-w-0 flex-1 truncate text-[15px]',
+          bold ? 'font-bold' : 'font-medium',
+          dim && 'text-ink/65',
+        )}
+      >
         {team.name}
       </span>
       {score != null && (
-        <span className="shrink-0 font-display text-2xl font-extrabold tabular-nums leading-none">
+        <span
+          className={cx(
+            'shrink-0 font-display text-2xl font-extrabold tabular-nums leading-none',
+            dim && 'text-ink/65',
+          )}
+        >
           {pens != null && <span className="mr-1 align-middle text-xs font-bold text-ink/65">({pens})</span>}
           {score}
         </span>

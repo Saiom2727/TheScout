@@ -1,4 +1,6 @@
-/** Pure text helpers for the match share card (unit-tested; no canvas). */
+/** Pure text helpers for the match share card and landing scoreboard (unit-tested; no canvas). */
+import type { EventRow } from '@/lib/sports/types'
+
 /** At most `max` lines; when there are more, the last line says how many are hidden. */
 export function scorerLines(lines: string[], max: number): string[] {
   if (lines.length <= max) return lines
@@ -26,4 +28,24 @@ export function groupScorers(
     if (!times.length) return r.count > 1 ? `${r.label} ×${r.count}` : r.label
     return `${r.label} ${times.join(', ')}${unknown ? ` +${unknown}` : ''}`
   })
+}
+
+/** Scorer lines for one team; an own goal counts for the other side. */
+export function teamScorers(
+  events: Pick<EventRow, 'team_id' | 'type' | 'minute' | 'scorer'>[],
+  teamId: string,
+) {
+  return groupScorers(
+    events
+      .filter((e) =>
+        e.type === 'goal' || e.type === 'penalty_goal'
+          ? e.team_id === teamId
+          : e.type === 'own_goal' && e.team_id !== teamId,
+      )
+      .map((e) => ({
+        name: e.scorer?.display_name ?? null,
+        tag: e.type === 'own_goal' ? ' (OG)' : e.type === 'penalty_goal' ? ' (P)' : '',
+        minute: e.minute,
+      })),
+  )
 }

@@ -7,6 +7,12 @@ test('guest sees the landing page with sign-up call to action', async ({ page })
   expect(res?.headers()['content-security-policy']).toContain("frame-ancestors 'none'")
   await expect(page.getByRole('heading', { name: /every match/i })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Create your account' })).toBeVisible()
+  await expect(page.getByText(/in development/i)).toHaveCount(0)
+  // Hosting needs an account: the link keeps the way back to the form.
+  await expect(page.getByRole('link', { name: 'Host a tournament' })).toHaveAttribute(
+    'href',
+    '/sign-up?next=/tournaments/new',
+  )
 })
 
 test('sign up → signed in → account → log out', async ({ page }) => {

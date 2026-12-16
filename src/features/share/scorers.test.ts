@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { groupScorers, scorerLines } from './scorers'
+import type { EventType } from '@/lib/sports/types'
+import { groupScorers, scorerLines, teamScorers } from './scorers'
 
 describe('groupScorers', () => {
   it('keeps every goal: seven unknown goals become one line, not six', () => {
@@ -24,5 +25,25 @@ describe('scorerLines', () => {
   it('fits, or shows how many are hidden', () => {
     expect(scorerLines(['a', 'b'], 3)).toEqual(['a', 'b'])
     expect(scorerLines(['a', 'b', 'c', 'd', 'e'], 3)).toEqual(['a', 'b', '+3 more'])
+  })
+})
+
+describe('teamScorers', () => {
+  it('takes one side’s goals, credits own goals to the other side and ignores cards', () => {
+    const ev = (team_id: string, type: EventType, name: string, minute: number) => ({
+      team_id,
+      type,
+      minute,
+      scorer: { id: name, display_name: name, jersey_number: null, profile_id: null },
+    })
+    const events = [
+      ev('h', 'goal', 'Ana', 12),
+      ev('h', 'yellow_card', 'Bea', 20),
+      ev('h', 'own_goal', 'Bea', 30),
+      ev('a', 'penalty_goal', 'Cat', 70),
+      ev('a', 'penalty_miss', 'Cat', 80),
+    ]
+    expect(teamScorers(events, 'h')).toEqual(['Ana 12′'])
+    expect(teamScorers(events, 'a')).toEqual(['Bea (OG) 30′', 'Cat (P) 70′'])
   })
 })

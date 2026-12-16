@@ -7,7 +7,7 @@ import { env } from '@/lib/env'
 import { getMatch, getMatchEvents } from '@/features/matches/queries'
 import { ShareStudio } from '@/features/share/studio'
 import type { MatchCardData, TrustLabel } from '@/features/share/render'
-import { groupScorers } from '@/features/share/scorers'
+import { teamScorers } from '@/features/share/scorers'
 import { PageHeading } from '@/ui/misc'
 
 export const metadata: Metadata = { title: 'Share card' }
@@ -24,25 +24,7 @@ export default async function ShareMatchPage({ params }: { params: Promise<{ id:
   const [m, events] = await Promise.all([getMatch(id), getMatchEvents(id)])
   if (!m) notFound()
   // Every goal is on the card (grouped per scorer), so a 7–0 shows all 7.
-  const scorers = (teamId: string) =>
-    groupScorers(
-      events
-        .filter((e) =>
-          e.type === 'goal' || e.type === 'penalty_goal'
-            ? e.team_id === teamId
-            : e.type === 'own_goal' && e.team_id !== teamId,
-        )
-        .map((e) => ({
-          name: e.scorer?.display_name ?? null,
-          tag:
-            e.type === 'own_goal'
-              ? (' (OG)' as const)
-              : e.type === 'penalty_goal'
-                ? (' (P)' as const)
-                : ('' as const),
-          minute: e.minute,
-        })),
-    )
+  const scorers = (teamId: string) => teamScorers(events, teamId)
   const short = (t: { name: string; short_name: string | null }) =>
     t.short_name ?? t.name.slice(0, 3).toUpperCase()
   const data: MatchCardData = {

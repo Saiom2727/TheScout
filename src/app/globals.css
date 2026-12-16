@@ -100,11 +100,31 @@ body {
   animation: live-pulse 1.4s ease-in-out infinite;
 }
 
+/* Landing scoreboard: a number plate falls into place. Plays on load, and
+   again for a score that changes during a live match. */
+@keyframes plate-flip {
+  from {
+    transform: perspective(400px) rotateX(-92deg);
+  }
+  65% {
+    transform: perspective(400px) rotateX(14deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@utility plate-flip {
+  transform-origin: top;
+  animation: plate-flip 0.55s cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
