@@ -19,7 +19,8 @@ const barlow = Barlow_Condensed({
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
   title: { default: 'The Scout', template: '%s · The Scout' },
-  description: 'Football’s social network: teams, matches, verified stats and the people who play.',
+  description:
+    'Your football career on the record: every goal, match and trophy, verified and kept on your profile for good.',
   appleWebApp: { capable: true, title: 'The Scout', statusBarStyle: 'black-translucent' },
   icons: { apple: '/icons/180' },
 }

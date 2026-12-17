@@ -1158,3 +1158,33 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - Finished matches without a kick-off time, or with one in the future, don't appear on the landing page.
 - A score changing on the board during a live match was not tested.
+
+## 2026-12-17: Landing copy: sell the player's career record, not tournaments
+
+**Implemented / changed**
+
+- Signed-out home page now leads with the player's own record. Headline "Your career. On the record."; intro "Every goal. Every game. Yours forever. Get seen." (replaces "Run your tournament, score matches live from the touchline…").
+- The three cards are now "Your record", "Get found" (public profile, verified/confirmed stats, link to Discover) and "Your teams" (squads, friendlies, "Host a tournament" through sign-up). The bottom call to action is "Start your record today" / "From your next match on, it all counts." → "Create your profile" (`/sign-up`). Card text kept to one short line each.
+- Site meta description and PWA manifest description rewritten to match.
+
+**Key files / modules**
+
+- `src/features/shell/landing.tsx`, `src/app/layout.tsx`, `src/app/manifest.ts`, `tests/e2e/auth.spec.ts`.
+
+**Decisions (and why)**
+
+- The copy doesn't mention following or messaging, because `NEXT_PUBLIC_FEATURE_SOCIAL` is off. "Connecting" is described as being findable (public profile + Discover), which works today.
+- It doesn't mention a won/drawn/lost record, because the profile doesn't show one yet (match history only).
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit`, eslint, prettier: clean. `npx playwright test tests/e2e/auth.spec.ts -g "guest sees the landing"`: 1 passed.
+
+**Incomplete / known limitations / bugs**
+
+- Not checked visually at phone widths; the intro is longer than before.
+- The signed-in home still opens with "Your tournaments".

@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'The Scout',
     short_name: 'The Scout',
-    description: 'Local football: tournaments, live scores and verified stats.',
+    description: 'Your football career on the record: verified goals, matches and trophies.',
     start_url: '/',
     scope: '/',
     display: 'standalone',

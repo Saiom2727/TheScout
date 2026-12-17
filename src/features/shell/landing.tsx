@@ -12,22 +12,22 @@ import { isFrontPageSafe, pickFeatured } from './featured'
 
 const AUDIENCES = [
   {
-    title: 'Players',
-    body: 'Your goals, assists and appearances are counted from real matches, across every team you play for.',
+    title: 'Your record',
+    body: 'Every goal, assist and trophy, from every team you play for. Saved for life.',
+    href: '/sign-up',
+    link: 'Start your record',
+  },
+  {
+    title: 'Get found',
+    body: 'Verified stats, not big talk. Let captains and coaches see what you’ve really done.',
     href: '/discover',
     link: 'Find players',
   },
   {
-    title: 'Teams',
-    body: 'Build your squad and log friendlies. The other team confirms the score, so the result stands.',
-    href: '/teams',
-    link: 'Browse teams',
-  },
-  {
-    title: 'Hosts',
-    body: 'Generate the fixtures and score from your phone. The table and top scorers update themselves.',
-    href: '/tournaments',
-    link: 'See tournaments',
+    title: 'Your teams',
+    body: 'Run your squad, log friendlies, host tournaments. Every result lands on your record.',
+    href: '/sign-up?next=/tournaments/new',
+    link: 'Host a tournament',
   },
 ]
 
@@ -88,11 +88,11 @@ export async function Landing() {
         >
           <div>
             <h1 className="font-display text-6xl font-extrabold uppercase italic leading-[0.88] tracking-tight sm:text-8xl">
-              Every match. <br />
-              <span className="text-volt">Every player.</span>
+              Your career. <br />
+              <span className="text-volt">On the record.</span>
             </h1>
             <p className="mt-6 max-w-md text-lg text-white/75">
-              Run your tournament, score matches live from the touchline, and keep every goal on your profile.
+              Every goal. Every game. Yours forever. Get seen.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href="/sign-up" variant="volt" size="lg">
@@ -121,7 +121,7 @@ export async function Landing() {
           </section>
         )}
 
-        <section aria-label="Who it’s for" className="grid gap-8 md:grid-cols-3 md:gap-10">
+        <section aria-label="What you get" className="grid gap-8 md:grid-cols-3 md:gap-10">
           {AUDIENCES.map((a) => (
             <div key={a.title} className="border-t-4 border-ink pt-4">
               <h2 className="font-display text-3xl font-extrabold uppercase italic leading-none">
@@ -141,14 +141,12 @@ export async function Landing() {
         <section className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-volt p-6 sm:flex-row sm:items-center sm:p-10">
           <div>
             <h2 className="font-display text-4xl font-extrabold uppercase italic leading-none sm:text-5xl">
-              Running a tournament?
+              Start your record today
             </h2>
-            <p className="mt-3 max-w-md text-ink/80">
-              Set it up, send teams the invite link, and you’re ready for kick-off.
-            </p>
+            <p className="mt-3 max-w-md text-ink/80">From your next match on, it all counts.</p>
           </div>
-          <ButtonLink href="/sign-up?next=/tournaments/new" size="lg" className="shrink-0">
-            Host a tournament
+          <ButtonLink href="/sign-up" size="lg" className="shrink-0">
+            Create your profile
           </ButtonLink>
         </section>
       </div>
