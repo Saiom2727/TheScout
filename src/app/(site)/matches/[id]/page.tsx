@@ -80,12 +80,14 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
               </span>
             )}
           </div>
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-8">
-            <Side team={match.home} faded={winner === 'away'} />
+          {/* Two rows (badges + score, then names + status) in equal side columns,
+              so badges line up whatever the name lengths and the score sits dead centre. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 sm:gap-x-8">
+            <SideBadge team={match.home} faded={winner === 'away'} />
             <div className="text-center">
               {showScore ? (
                 <p
-                  className="flex items-center gap-2 font-display text-6xl font-extrabold italic tabular-nums leading-none sm:text-8xl"
+                  className="flex items-center justify-center gap-2 font-display text-6xl font-extrabold italic tabular-nums leading-none sm:text-8xl"
                   aria-label={`Score ${match.home_score} to ${match.away_score}`}
                 >
                   <span className={cx(winner === 'away' && 'text-white/45')}>{match.home_score}</span>
@@ -108,26 +110,26 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
                   Pens {match.home_pens}–{match.away_pens}
                 </p>
               )}
-              <div className="mt-3 flex justify-center">
-                {match.status === 'scheduled' ? (
-                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/85">
-                    <LocalTime iso={match.kickoff_at} mode="day" timeZone={match.timezone} />
-                  </span>
-                ) : match.status === 'finished' ? (
-                  <span className="rounded-full bg-volt px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink">
-                    Full time
-                  </span>
-                ) : null}
-                {match.status === 'finished' ? (
-                  <span className="ml-2">
-                    <TrustBadge trust={match.trust} />
-                  </span>
-                ) : (
-                  <StatusChip status={match.status} />
-                )}
-              </div>
             </div>
-            <Side team={match.away} faded={winner === 'home'} />
+            <SideBadge team={match.away} faded={winner === 'home'} />
+            <SideName team={match.home} faded={winner === 'away'} />
+            <div className="flex flex-col items-center gap-1.5 self-start sm:flex-row sm:justify-center sm:gap-2">
+              {match.status === 'scheduled' ? (
+                <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/85">
+                  <LocalTime iso={match.kickoff_at} mode="day" timeZone={match.timezone} />
+                </span>
+              ) : match.status === 'finished' ? (
+                <span className="whitespace-nowrap rounded-full bg-volt px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink">
+                  Full time
+                </span>
+              ) : null}
+              {match.status === 'finished' ? (
+                <TrustBadge trust={match.trust} />
+              ) : (
+                <StatusChip status={match.status} />
+              )}
+            </div>
+            <SideName team={match.away} faded={winner === 'home'} />
           </div>
           {match.status === 'finished' && (
             <p className="mt-6 flex justify-center">
@@ -172,11 +174,13 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
 
 const isUnknownGoal = (e: EventRow) => e.type === 'goal' && !e.scorer && !e.assist
 
-function Side({ team, faded }: { team: MatchRow['home']; faded: boolean }) {
+function SideBadge({ team, faded }: { team: MatchRow['home']; faded: boolean }) {
   return (
     <Link
       href={`/teams/${team.slug}`}
-      className={cx('flex flex-col items-center gap-3 text-center hover:opacity-90', faded && 'opacity-60')}
+      tabIndex={-1}
+      aria-hidden
+      className={cx('flex justify-center hover:opacity-90', faded && 'opacity-60')}
     >
       <TeamBadge
         name={team.name}
@@ -184,10 +188,22 @@ function Side({ team, faded }: { team: MatchRow['home']; faded: boolean }) {
         color={team.primary_color}
         logoPath={team.logo_path}
         size="xl"
+        className="size-[4.5rem] rounded-2xl text-2xl sm:size-24 sm:rounded-3xl sm:text-3xl"
       />
-      <span className="font-display text-lg font-extrabold uppercase leading-tight sm:text-2xl">
-        {team.name}
-      </span>
+    </Link>
+  )
+}
+
+function SideName({ team, faded }: { team: MatchRow['home']; faded: boolean }) {
+  return (
+    <Link
+      href={`/teams/${team.slug}`}
+      className={cx(
+        'self-start text-center font-display text-base font-extrabold uppercase leading-tight [overflow-wrap:anywhere] hover:opacity-90 sm:text-2xl',
+        faded && 'opacity-60',
+      )}
+    >
+      {team.name}
     </Link>
   )
 }

@@ -1269,3 +1269,29 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - Signed-in-only pages (manage screens, share studio) got the same fix but weren't measured.
+
+## 2026-12-18: Symmetric match header on mobile
+
+**Phase:** pilot readiness · **Branch:** `v2`
+
+**Implemented / changed**
+
+- Match page header (`/matches/[id]`) rebuilt as a two-row grid: badges and score, then names and status chips. The sides are `minmax(0,1fr)`, so they're always equal width.
+- Fixes on phones: the score is now centred (`justify-center` was missing); badges line up when one team name wraps and the other doesn't; FULL TIME / CONFIRMED stack under the score instead of side by side, so the middle column no longer squeezes the sides or wraps "FULL TIME"; badges are 72px on phones (96px from `sm`) so they fit their column; long unbroken team names wrap instead of overflowing.
+
+**Key files / modules**
+
+- `src/app/(site)/matches/[id]/page.tsx` (`Side` split into `SideBadge` and `SideName`; the badge link is `aria-hidden` and not focusable, so each team is one tab stop)
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- Screenshots at 360px (dark mode, `next dev`, demo DB) of four Fred Again.. FC matches: symmetric, page width 360.
+- `npx tsc --noEmit`, `npx eslint`, `npm test` (89 passed): clean.
+
+**Incomplete / known limitations / bugs**
+
+- Not checked with double-digit scores, where the wider score narrows the side columns.
