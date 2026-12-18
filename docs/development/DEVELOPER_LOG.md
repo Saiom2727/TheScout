@@ -1188,3 +1188,23 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - Not checked visually at phone widths; the intro is longer than before.
 - The signed-in home still opens with "Your tournaments".
+
+## 2026-12-18: Phone test checklist for the live site
+
+**Phase:** pilot readiness · **Branch:** `v2`
+
+**Implemented / changed**
+
+- Docs only: [PHONE_TEST_CHECKLIST.md](../v2/PHONE_TEST_CHECKLIST.md), a signed-in test of https://the-scout-two.vercel.app on one Android and one iPhone (auth emails and redirects, teams and invites, tournament, Tap-Pad live scoring, friendlies, share cards, install, offline, dark mode). Includes the Supabase Auth URL and Vercel env var checks still open from KI-105.
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- None. The checklist has not been run yet.
+
+**Incomplete / known limitations / bugs**
+
+- Opening the `v2` → `main` PR needs the GitHub web UI (`gh` is not installed here).
