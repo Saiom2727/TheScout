@@ -113,7 +113,7 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
         </section>
       )}
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex flex-col gap-8">
           <div>
             {players.length > 1 && <CaptainPicker players={players} />}

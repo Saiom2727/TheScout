@@ -93,7 +93,7 @@ export function CreateCompetitionForm({ orgs }: { orgs: { id: string; name: stri
       </div>
       <fieldset>
         <legend className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">Format</legend>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {FORMATS.map((f, i) => (
             <label key={f.value} className="cursor-pointer">
               <input
@@ -111,12 +111,12 @@ export function CreateCompetitionForm({ orgs }: { orgs: { id: string; name: stri
           ))}
         </div>
       </fieldset>
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <Field label="Starts" name="starts_on" type="date" errors={errors?.starts_on} />
         <Field label="Start time" name="start_time" type="time" errors={errors?.start_time} />
         <Field label="Ends" name="ends_on" type="date" errors={errors?.ends_on} />
       </div>
-      <div className="grid gap-5 sm:grid-cols-[1fr_180px]">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1fr)_180px]">
         <Field label="Venue" name="location" placeholder="Ground, turf or city" errors={errors?.location} />
         <TeamSizeSelect defaultValue={null} />
       </div>
@@ -455,7 +455,7 @@ export function EditionSettingsForm({
           </span>
         </span>
       </label>
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <Field
           label="Season"
           name="season_label"
@@ -477,7 +477,7 @@ export function EditionSettingsForm({
           errors={errors?.ends_on}
         />
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field
           label="Start time"
           name="start_time"
@@ -487,7 +487,7 @@ export function EditionSettingsForm({
         />
         <TeamSizeSelect defaultValue={edition.team_size} />
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field
           label="Venue"
           name="location"
@@ -986,7 +986,7 @@ export function RequestToJoinForm({
           errors={errors?.team_name}
         />
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field
           label="Contact name"
           name="contact_name"
@@ -1073,7 +1073,7 @@ function EntryRequestItem({ r, groups }: { r: RequestRow; groups: string[] | nul
           </a>
         )}
       </div>
-      <dl className="grid gap-1 text-sm sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
         <div>
           <dt className="inline font-semibold">Contact: </dt>
           <dd className="inline">{r.contact_name}</dd>

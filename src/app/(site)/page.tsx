@@ -43,7 +43,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const moreHref = posts.length === 20 && last ? `/?before=${encodeURIComponent(last.created_at)}` : null
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_320px]">
+    <div className="mx-auto grid grid-cols-1 w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       {!flags.social ? (
         <div className="flex flex-col gap-8">
           <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none">
@@ -82,7 +82,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <section>
             <h2 className="mb-3 font-display text-2xl font-extrabold uppercase">Your teams</h2>
             {myTeams.length ? (
-              <ul className="grid gap-2 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {myTeams.map((t) => (
                   <li key={t.id}>
                     <Link

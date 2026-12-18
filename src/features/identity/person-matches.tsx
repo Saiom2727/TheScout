@@ -62,7 +62,7 @@ function List({ items }: { items: { match: MatchRow; involvement?: MatchInvolvem
   const rest = items.slice(SHOWN)
   return (
     <>
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {first.map((it) => (
           <Item key={it.match.id} {...it} />
         ))}
@@ -72,7 +72,7 @@ function List({ items }: { items: { match: MatchRow; involvement?: MatchInvolvem
           <summary className="cursor-pointer text-sm font-bold text-ink/75 hover:text-ink">
             Show {rest.length} more
           </summary>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+          <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {rest.map((it) => (
               <Item key={it.match.id} {...it} />
             ))}

@@ -108,7 +108,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
 
       <EntryRequestsPanel requests={requests} groups={e.format === 'groups' ? groupLabels : null} />
 
-      <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <SectionTitle count={entries.length}>Teams</SectionTitle>
           {entries.length === 0 ? (
@@ -180,7 +180,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
       </section>
 
       {e.format === 'groups' && entries.length >= 4 && groupMatches.length === 0 && (
-        <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <p className="self-center text-sm text-ink/70">
             Put every team in a group with its Group box above, or draw the groups at random here. Moving a
             team later is fine until fixtures are generated.
@@ -189,7 +189,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
         </section>
       )}
 
-      <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <SectionTitle count={matches.length}>Fixtures</SectionTitle>
           {matches.length === 0 ? (
@@ -201,7 +201,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
               <p className="mb-3 text-sm text-ink/65">
                 Open a match to go live, log goals and cards, or set the result. Times are in {e.timezone}.
               </p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {matches.map((m) => (
                   <MatchCard key={m.id} match={m} />
                 ))}
@@ -278,7 +278,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <SectionTitle count={staff.length}>Organisers & scorekeepers</SectionTitle>
           <ul className="divide-y divide-ink/5 rounded-3xl bg-white ring-1 ring-ink/5">
@@ -308,7 +308,10 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[1fr_380px]" aria-label="Conclude tournament">
+      <section
+        className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]"
+        aria-label="Conclude tournament"
+      >
         <div>
           <SectionTitle>Conclude tournament</SectionTitle>
           <p className="text-sm text-ink/70">
@@ -343,7 +346,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <SectionTitle>Settings</SectionTitle>
           <EditionSettingsForm edition={e} />

@@ -29,7 +29,7 @@ export default async function StatsPage({ params }: { params: Promise<{ slug: st
   const cards = stats.filter((s) => s.yellow + s.red > 0).sort((a, b) => b.red - a.red || b.yellow - a.yellow)
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <Board title="Top scorers" rows={scorers} value={(r) => r.goals} unit="goals" teams={teams} highlight />
       <Board title="Assists" rows={assists} value={(r) => r.assists} unit="assists" teams={teams} />
       <Board

@@ -48,7 +48,7 @@ export default async function EditionMatchesPage({ params }: { params: Promise<{
   return (
     <div className="flex flex-col gap-10">
       {summary && <AwardsSummary {...summary} shareBase={`/share/tournament/${e.slug}`} />}
-      <div className="grid gap-10 lg:grid-cols-[1fr_300px]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex flex-col gap-10">
           <RoundBlock
             title={
@@ -95,7 +95,7 @@ function RoundBlock({ title, list }: { title: React.ReactNode; list: MatchRow[] 
         {byRound(list).map(([round, ms]) => (
           <div key={round}>
             <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-ink/65">{round}</h3>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {ms.map((m) => (
                 <MatchCard key={m.id} match={m} />
               ))}

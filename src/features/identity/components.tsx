@@ -94,7 +94,7 @@ export function OnboardingForm({
         errors={errors?.handle}
       />
       <RolePicker defaultRoles={['player']} errors={errors?.roles} />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field
           label="Date of birth"
           name="date_of_birth"
@@ -147,7 +147,7 @@ export function ProfileForm({
         errors={errors?.bio}
       />
       <RolePicker defaultRoles={defaults.roles} errors={errors?.roles} />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <PositionSelect defaultValue={defaults.position} />
         <ColorPicker name="avatar_color" label="Avatar colour" defaultValue={defaults.avatar_color} />
         <Field label="City" name="city" defaultValue={defaults.city ?? ''} errors={errors?.city} />

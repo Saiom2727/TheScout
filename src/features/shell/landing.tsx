@@ -83,7 +83,7 @@ export async function Landing() {
         <div
           className={cx(
             'mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 sm:py-20',
-            featured && 'lg:grid-cols-[1fr_27rem] lg:gap-14',
+            featured && 'lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-14',
           )}
         >
           <div>
@@ -121,7 +121,7 @@ export async function Landing() {
           </section>
         )}
 
-        <section aria-label="What you get" className="grid gap-8 md:grid-cols-3 md:gap-10">
+        <section aria-label="What you get" className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
           {AUDIENCES.map((a) => (
             <div key={a.title} className="border-t-4 border-ink pt-4">
               <h2 className="font-display text-3xl font-extrabold uppercase italic leading-none">

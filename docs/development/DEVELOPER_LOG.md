@@ -1239,3 +1239,33 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - None known. No `<select>` outside `Select` remains in `src/`.
+
+## 2026-12-18: Pages wider than the phone screen (horizontal scroll)
+
+**Phase:** pilot readiness · **Branch:** `v2`
+
+**Implemented / changed**
+
+- Fixed pages (team, player profile) that were wider than a phone and scrolled sideways, cutting off the left edge. Cause: CSS grids with columns only at a breakpoint (`lg:grid-cols-[1fr_360px]`, `sm:grid-cols-2`) fall back on phones to one implicit `auto` column, which grows to fit its widest unbreakable content. `MatchCard`'s single-line competition label ("SUNDAY SUPER LEAGUE 2026 · ROUND OF 16") is wide even when truncated, so it pushed the column, and the page, past the screen.
+- Every such grid now has `grid-cols-1` (`minmax(0, 1fr)`), so it is capped at the screen width and truncation works. Two-column desktop layouts changed `[1fr_…]` to `[minmax(0,1fr)_…]` for the same reason at `lg`.
+
+**Key files / modules**
+
+- 21 files: page layouts under `src/app/(site)/` and grids in `src/features/*` and `src/ui/skeleton.tsx`.
+
+**Decisions (and why)**
+
+- Fixed the grids rather than adding `overflow-x: hidden` to `body`, which would hide the symptom and clip content.
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- Headless Chromium at 360px against `next dev` (demo DB, signed out), measuring `document.documentElement.scrollWidth`. Before: `/teams/gay-bois` 437, `/teams/hyd-fc` 450, `/teams/ass-fc` 437, `/u/omgunjalmtt` 437. After: 360 on all of those plus `/`, `/teams`, `/tournaments`, `/discover`, `/org/gay_bois`, three tournament pages and their `/stats`.
+- `npx tsc --noEmit`, `npx eslint` on changed files, `npm test` (89 passed): clean.
+
+**Incomplete / known limitations / bugs**
+
+- Signed-in-only pages (manage screens, share studio) got the same fix but weren't measured.

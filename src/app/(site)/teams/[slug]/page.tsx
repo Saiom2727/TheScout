@@ -141,7 +141,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_360px]">
+      <div className="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-10">
           <section>
             <SectionTitle count={players.length}>Squad</SectionTitle>

@@ -72,7 +72,7 @@ export default async function DiscoverPage({
       rows = rows.filter((a) => a.profile?.person_roles.some((r) => r.role === role))
     if (tab === 'clubs') rows = rows.filter((a) => a.organization?.kind !== 'community')
     results = rows.length ? (
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((a) => {
           const city = a.profile?.city ?? a.organization?.city
           const position = a.profile?.primary_position
@@ -147,7 +147,7 @@ export default async function DiscoverPage({
     if (q) query = query.ilike('competition.name', `%${q}%`)
     const { data } = await query
     results = data?.length ? (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {data.map((e) => (
           <EditionCard key={e.id} e={e} teamCount={e.entries?.[0]?.count ?? 0} />
         ))}

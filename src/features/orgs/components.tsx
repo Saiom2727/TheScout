@@ -43,7 +43,7 @@ export function CreateOrgForm() {
           </option>
         ))}
       </SelectField>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field label="City" name="city" errors={errors?.city} />
         <Field label="Country" name="country" errors={errors?.country} />
       </div>
@@ -83,7 +83,7 @@ export function EditOrgForm({
         maxLength={300}
         errors={errors?.bio}
       />
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <Field label="City" name="city" defaultValue={org.city ?? ''} />
         <Field label="Country" name="country" defaultValue={org.country ?? ''} />
         <Field

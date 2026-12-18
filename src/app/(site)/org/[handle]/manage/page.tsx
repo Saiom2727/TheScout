@@ -29,7 +29,7 @@ export default async function ManageOrgPage({ params }: { params: Promise<{ hand
         <ChevronLeft className="size-4" aria-hidden /> Back to {org.actor.display_name}
       </Link>
       <PageHeading title="Manage" kicker={org.actor.display_name} />
-      <div className="grid gap-10 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
         <section>
           <SectionTitle>Details</SectionTitle>
           <EditOrgForm

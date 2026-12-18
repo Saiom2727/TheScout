@@ -327,7 +327,7 @@ function EventForm({
           errors={errors?.minute}
         />
       </div>
-      <div className={cx('grid gap-3', type === 'goal' && 'sm:grid-cols-2')}>
+      <div className={cx('grid grid-cols-1 gap-3', type === 'goal' && 'sm:grid-cols-2')}>
         <SelectField
           key={`p-${side}`}
           label={type === 'own_goal' ? `Player (${team.name})` : 'Player'}
@@ -389,7 +389,7 @@ function DetailsForm({ match }: { match: MatchRow }) {
     <ActionForm action={action} className="mt-4 flex flex-col gap-4">
       <input type="hidden" name="match_id" value={match.id} />
       <input type="hidden" name="timezone" value={match.timezone} />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field
           label={`Kick-off (${match.timezone})`}
           name="kickoff_local"

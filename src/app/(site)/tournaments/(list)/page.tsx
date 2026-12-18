@@ -64,7 +64,7 @@ export default async function TournamentsPage() {
             <SectionTitle>
               <span className="live-dot" /> Live now
             </SectionTitle>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {(live as unknown as MatchRow[]).map((m) => (
                 <MatchCard key={m.id} match={m} showCompetition />
               ))}
@@ -76,7 +76,7 @@ export default async function TournamentsPage() {
           .map(([title, l]) => (
             <section key={title}>
               <SectionTitle>{title}</SectionTitle>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {l.map((e) => (
                   <EditionCard key={e.id} e={e} teamCount={e.entries?.[0]?.count ?? 0} />
                 ))}
