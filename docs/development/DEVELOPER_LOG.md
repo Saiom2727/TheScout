@@ -1295,3 +1295,29 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - Not checked with double-digit scores, where the wider score narrows the side columns.
+
+## 2026-12-18: Share card pages couldn't be scrolled on phones
+
+**Phase:** pilot readiness · **Branch:** `v2`
+
+**Implemented / changed**
+
+- The share studio preview canvas (match, player and tournament-award share pages) always had `touch-action: none` so a photo can be dragged inside the card. On a phone the preview fills most of the screen, so swipes landing on it didn't scroll and the format/background/share controls below were hard to reach. `touch-none` now applies only when a photo is loaded (the only time dragging does anything).
+- Preview capped at 55vh on phones (70vh from `sm`), so the controls start closer to the fold and there's margin to scroll from when a photo is loaded.
+
+**Key files / modules**
+
+- `src/features/share/studio.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- Headless Chromium at 360×780 with touch, `/share/tournament/king-s-league-2026/golden-boot`, CDP touch swipe up starting on the preview. Before: `scrollY` 0. After: `scrollY` 445.
+- `npx tsc --noEmit`, `npx eslint`, `npm test` (89 passed): clean.
+
+**Incomplete / known limitations / bugs**
+
+- With a photo loaded, swipes on the preview still move the photo rather than the page (by design). The page scrolls from the margins around the preview.

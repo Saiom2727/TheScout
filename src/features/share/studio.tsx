@@ -113,8 +113,10 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
           role="img"
           aria-label={photo ? 'Share card preview. Drag to move the photo.' : 'Share card preview'}
           className={cx(
-            'h-auto max-h-[70vh] w-auto max-w-full touch-none rounded-xl shadow-xl',
-            photo && 'cursor-grab active:cursor-grabbing',
+            'h-auto max-h-[55vh] w-auto max-w-full rounded-xl shadow-xl sm:max-h-[70vh]',
+            // Only block touch scrolling when there's a photo to drag; otherwise the
+            // preview fills most of a phone screen and the page can't be scrolled.
+            photo && 'cursor-grab touch-none active:cursor-grabbing',
           )}
           style={{ aspectRatio: `${w} / ${h}` }}
           onPointerDown={onPointerDown}
