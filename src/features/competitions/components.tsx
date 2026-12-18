@@ -13,6 +13,7 @@ import {
   ColorPicker,
   Field,
   FormAlert,
+  Select,
   SelectField,
   SubmitButton,
   TextAreaField,
@@ -800,17 +801,17 @@ export function KnockoutStageForm({ editionId, groupSizes }: { editionId: string
       </p>
       <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-widest text-white/75">
         Teams through per group
-        <select
+        <Select
           value={perGroup}
           onChange={(e) => setPerGroup(Number(e.currentTarget.value))}
-          className="h-12 rounded-xl bg-white px-4 text-base font-medium normal-case tracking-normal text-ink"
+          className="h-12 rounded-xl bg-white pl-4 text-base font-medium normal-case tracking-normal text-ink"
         >
           {options.map((o) => (
             <option key={o.perGroup} value={o.perGroup}>
               Top {o.perGroup} ({o.teams} teams)
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <button
         type="button"
@@ -1091,10 +1092,11 @@ function EntryRequestItem({ r, groups }: { r: RequestRow; groups: string[] | nul
         {groups && (
           <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-widest text-ink/70">
             Group
-            <select
+            <Select
+              compact
               value={group}
               onChange={(e) => setGroup(e.currentTarget.value)}
-              className="h-10 rounded-xl border-2 border-ink/10 bg-white px-3 text-sm font-medium normal-case tracking-normal"
+              className="h-10 rounded-xl border-2 border-ink/10 bg-white pl-3 text-sm font-medium normal-case tracking-normal"
             >
               <option value="">Smallest group</option>
               {groups.map((g) => (
@@ -1102,7 +1104,7 @@ function EntryRequestItem({ r, groups }: { r: RequestRow; groups: string[] | nul
                   Group {g}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <button

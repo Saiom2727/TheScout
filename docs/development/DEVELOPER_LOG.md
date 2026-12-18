@@ -1208,3 +1208,34 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - Opening the `v2` → `main` PR needs the GitHub web UI (`gh` is not installed here).
+
+## 2026-12-18: Bigger dropdown arrows on mobile
+
+**Phase:** pilot readiness · **Branch:** `v2`
+
+**Implemented / changed**
+
+- New shared `Select` in `src/ui/form.tsx`: a native `<select>` with the browser arrow hidden (`appearance-none`) and our own chevron in a tinted tile inside the right edge (20px icon in a 36px tile; `compact` gives 16px in 28px for h-10 controls). On phones the native arrow was tiny and pinned to the far edge, so fields didn't read as tappable. The select still covers the whole box, so tapping anywhere opens the native picker. Right padding is applied after the caller's classes so `px-*` can't override it through tailwind-merge.
+- Used by `SelectField` (every form dropdown, e.g. "Team size") and the three hand-rolled selects: knockout "Teams through per group" and entry-request "Group" (`src/features/competitions/components.tsx`), and "Post as" (`src/features/social/components.tsx`). "Post as" also grows from ~30px to 40px tall.
+
+**Key files / modules**
+
+- `src/ui/form.tsx`, `src/features/competitions/components.tsx`, `src/features/social/components.tsx`
+
+**Decisions (and why)**
+
+- The prop is `compact`, not `size`, because `size` is already a native `<select>` attribute (the number of visible rows).
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit`, `npx eslint` on the three files, `npx prettier`: clean.
+- `npm test`: 12 files, 89 tests passed.
+- Not yet checked on a real phone.
+
+**Incomplete / known limitations / bugs**
+
+- None known. No `<select>` outside `Select` remains in `src/`.

@@ -4,7 +4,7 @@ import { confirmDialog } from '@/ui/confirm'
 import { IntentLink as Link } from '@/ui/link'
 import { useActionState, useEffect, useOptimistic, useRef, useState, useTransition } from 'react'
 import { Heart, MessageCircle, MoreHorizontal } from 'lucide-react'
-import { ActionForm, FormAlert, SubmitButton } from '@/ui/form'
+import { ActionForm, FormAlert, Select, SubmitButton } from '@/ui/form'
 import { cx } from '@/ui/cx'
 import { addComment, createPost, deleteComment, deletePost, editPost, setLike } from './actions'
 
@@ -43,14 +43,18 @@ export function Composer({
         {postAs.length > 0 && (
           <label className="mr-auto flex items-center gap-2 text-sm text-ink/70">
             Post as
-            <select name="as_actor" className="rounded-lg border border-ink/15 bg-white px-2 py-1 text-sm">
+            <Select
+              compact
+              name="as_actor"
+              className="h-10 rounded-lg border border-ink/15 bg-white pl-3 text-sm"
+            >
               <option value="">Me</option>
               {postAs.map((a) => (
                 <option key={a.actorId} value={a.actorId}>
                   {a.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         {state && !state.ok && !errors && <FormAlert state={state} />}

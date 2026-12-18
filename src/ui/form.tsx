@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useId, useRef, useState, useTransition } from 'react'
 import { useFormStatus } from 'react-dom'
-import { Loader2 } from 'lucide-react'
+import { ChevronDown, Loader2 } from 'lucide-react'
 import { buttonClasses, type ButtonSize, type ButtonVariant } from './button'
 import { cx } from './cx'
 import type { FormState } from '@/lib/result'
@@ -132,6 +132,43 @@ export function TextAreaField({
   )
 }
 
+/**
+ * Native <select> with our own chevron. The browser's arrow is tiny and pinned
+ * to the edge on phones, so the field didn't read as tappable; the select still
+ * covers the whole box, so tapping anywhere opens the native picker.
+ * Style the box via className; `compact` for h-10 controls.
+ */
+export function Select({
+  className,
+  compact = false,
+  children,
+  ...props
+}: React.SelectHTMLAttributes<HTMLSelectElement> & { compact?: boolean }) {
+  return (
+    <div className="relative">
+      <select
+        className={cx(
+          'w-full cursor-pointer appearance-none truncate',
+          className,
+          compact ? 'pr-10' : 'pr-12',
+        )}
+        {...props}
+      >
+        {children}
+      </select>
+      <span
+        aria-hidden
+        className={cx(
+          'pointer-events-none absolute right-1.5 flex items-center justify-center rounded-lg bg-ink/5 text-ink/70',
+          compact ? 'inset-y-1 w-7' : 'inset-y-1.5 w-9',
+        )}
+      >
+        <ChevronDown className={compact ? 'size-4' : 'size-5'} strokeWidth={2.5} />
+      </span>
+    </div>
+  )
+}
+
 export function SelectField({
   label,
   name,
@@ -144,14 +181,14 @@ export function SelectField({
   return (
     <FieldShell label={label} errors={errors} hint={hint}>
       {(a11y) => (
-        <select
+        <Select
           name={name}
           className={controlClasses(!!errors?.length, cx('h-12', className))}
           {...a11y}
           {...props}
         >
           {children}
-        </select>
+        </Select>
       )}
     </FieldShell>
   )
