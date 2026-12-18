@@ -163,6 +163,12 @@ export async function renderCard(
       ctx.beginPath()
       ctx.roundRect(x - 110, mid - 380, 220, 220, 44)
       ctx.fill()
+      // A badge in (nearly) the background colour would vanish: outline it.
+      if (Math.abs(luminance(team.color) - luminance(t.bg)) < 0.15) {
+        ctx.strokeStyle = t.muted
+        ctx.lineWidth = 6
+        ctx.stroke()
+      }
       ctx.fillStyle = luminance(team.color) > 0.4 ? '#0c0d10' : '#ffffff'
       ctx.font = D(96)
       ctx.textAlign = 'center'
@@ -173,24 +179,30 @@ export async function renderCard(
 
     ctx.fillStyle = t.fg
     ctx.textAlign = 'center'
-    ctx.font = D(300)
-    ctx.fillText(`${data.home.score}–${data.away.score}`, w / 2, mid + 80)
-    if (data.pens) {
-      ctx.font = S(40)
-      ctx.fillStyle = t.muted
-      ctx.fillText(`Pens ${data.pens}`, w / 2, mid + 140)
-    }
-    ctx.fillStyle = t.fg
+    const namesBaseline = mid - 100
     for (const [x, team] of [
       [w * 0.25, data.home],
       [w * 0.75, data.away],
     ] as const) {
       fitText(ctx, team.name.toUpperCase(), w * 0.42, (px) => D(px, false), 56)
-      ctx.fillText(team.name.toUpperCase(), x, mid - 110)
+      ctx.fillText(team.name.toUpperCase(), x, namesBaseline)
+    }
+    // Score: placed from its measured height so it always clears the names,
+    // and shrunk to fit the card width for long scores (e.g. 10–10).
+    const score = `${data.home.score}–${data.away.score}`
+    fitText(ctx, score, w - pad * 2, (px) => D(px), opts.format === 'story' ? 300 : 260)
+    const scoreBaseline = namesBaseline + 56 + ctx.measureText(score).actualBoundingBoxAscent
+    ctx.fillText(score, w / 2, scoreBaseline)
+    let below = scoreBaseline
+    if (data.pens) {
+      ctx.font = S(40)
+      ctx.fillStyle = t.muted
+      below += 70
+      ctx.fillText(`Pens ${data.pens}`, w / 2, below)
     }
     // Scorers: as many lines as fit above the footer; the rest become "+N more".
     ctx.fillStyle = t.muted
-    const top = mid + 230
+    const top = below + 90
     const bottom = h - pad - 170 - 40 // footer text + QR code
     const lineH = 48
     const fit = Math.max(1, Math.floor((bottom - top) / lineH) + 1)

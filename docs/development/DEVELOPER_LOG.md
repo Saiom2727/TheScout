@@ -1321,3 +1321,29 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - With a photo loaded, swipes on the preview still move the photo rather than the page (by design). The page scrolls from the margins around the preview.
+
+## 2026-12-18: Match share card: score overlapping team names
+
+**Phase:** pilot readiness · **Branch:** `v2`
+
+**Implemented / changed**
+
+- The score on the match share card (both Story and Feed) was drawn at 300px with its baseline 80px below the card's middle, so its top rose past the team names (baseline 110px above the middle) and overlapped them. It's now placed from its measured height (`actualBoundingBoxAscent`) 56px below the names, is shrunk to fit the card width for long scores, and is 260px in Feed. Pens and scorer lines follow from wherever the score ends.
+- Badges whose colour is close to the card background (e.g. near-black teams on the Ink template) now get an outline; before, only the floating letters showed.
+
+**Key files / modules**
+
+- `src/features/share/render.ts`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- Rendered the share canvas via headless Chromium for the two King's League 2026 semi-finals (TridentCF 1–0 Stoberi FC 2; BFC 0–0 Fire Fire, pens 4–3) in Feed and Story, and inspected the PNGs: no overlap, pens line clear, dark badges outlined.
+- `npx tsc --noEmit`, `npx eslint`, `npm test` (89 passed): clean.
+
+**Incomplete / known limitations / bugs**
+
+- Double-digit scores not rendered; the shrink-to-fit is untested on real data.
