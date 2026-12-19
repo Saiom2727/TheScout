@@ -1,7 +1,7 @@
 // The Scout service worker (blueprint W6): caches ONLY static assets and an
 // offline page. Pages, API and live data always go to the network, so a
 // cached score can never be shown.
-const CACHE = 'scout-static-v2'
+const CACHE = 'scout-static-v3'
 const OFFLINE = '/offline'
 
 self.addEventListener('install', (event) => {
@@ -48,6 +48,12 @@ self.addEventListener('fetch', (event) => {
     return
   }
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)))
+    // A single failed fetch is often a blip (connection reset, Wi-Fi ↔ mobile
+    // handover), not being offline. Retry once before showing the offline page.
+    event.respondWith(
+      fetch(request)
+        .catch(() => new Promise((r) => setTimeout(r, 400)).then(() => fetch(request)))
+        .catch(() => caches.match(OFFLINE)),
+    )
   }
 })

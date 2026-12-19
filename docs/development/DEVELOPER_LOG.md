@@ -1521,3 +1521,27 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 - `npx playwright test tests/e2e/profile-photo.spec.ts tests/e2e/team-logo.spec.ts`: 2 passed.
 - Same profile-photo test against the old component: failed (timed out on the slider), confirming the test catches the bug.
 - `npx tsc --noEmit`, `npx eslint` on the changed files: clean.
+
+## 2026-12-19: "No connection" page shown while online
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Cause**
+
+- In production the service worker answered every full page load with `fetch(request).catch(() => offline page)`. Any single failed fetch (connection reset, Wi-Fi ↔ mobile handover, a dropped HTTP/2 connection) showed "No connection", even with working internet. The page never recovered on its own: it needed a manual reload. In-app link clicks don't go through this path; only full loads and refreshes do.
+
+**Implemented / changed**
+
+- `public/sw.js`: a failed page load is retried once after 400 ms before falling back to the offline page. Cache renamed `scout-static-v3` so the new offline page is cached on update.
+- `src/app/offline/page.tsx`: a **Try again** button, and an automatic reload when the browser reports it's back online. Both reload the original URL. They use a plain inline script because the cached HTML may outlive its build's JS chunks.
+
+**Tests run and outcomes**
+
+- New `tests/e2e/service-worker.spec.ts` (production build, real service worker): one aborted page load → page loads normally; every load aborted → offline page at the original URL, and Try again recovers. 2 passed. The PWA basics test also passes.
+- The retry test against the old `sw.js`: failed (offline page shown after one aborted request), which reproduces the reported bug.
+- `npx tsc --noEmit`, eslint on changed files: clean.
+
+**Incomplete / known limitations / bugs**
+
+- Users who already have the old service worker get the fix the next time the browser checks for an update (on a page load), not instantly.
+- If the network fails twice in a row within 400 ms, the offline page still shows, but now it recovers by itself when the browser reports it's back online, or with Try again.
