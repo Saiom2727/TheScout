@@ -75,7 +75,7 @@ export default async function HomePage({
     <div className="mx-auto grid grid-cols-1 w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       {!flags.social ? (
         // One centred column, so the greeting, team strip and feed share a left edge.
-        <div className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-6">
+        <div className="mx-auto flex w-full min-w-0 max-w-[32rem] flex-col gap-6">
           {!before && (
             <>
               <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none">

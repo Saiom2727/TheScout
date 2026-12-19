@@ -1864,3 +1864,47 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 - Share card with a PNG tile logo not checked visually.
 - Logos uploaded before this change keep the old look until re-saved.
 - A photo used as a logo at a non-square aspect gets its edge colour (averaged) in the side bars until zoomed in to fill.
+
+## 2026-12-19: Feed photos: scrolling, captions, size
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User feedback (phone):
+  - Swiping the home page over a feed photo dragged the photo instead of scrolling the page.
+  - Photo captions looked bad.
+  - Feed photos were too big and lost quality.
+- Scrolling (`src/features/matches/photo-carousel.tsx`):
+  - The photo strip only scrolls sideways (`overflow-y: hidden`; before, `overflow-x: auto` made it `overflow-y: auto` too).
+  - A single photo is no longer a scroll container at all.
+  - Images have native drag and the long-press callout turned off (`draggable={false}`, `-webkit-user-drag: none`, `-webkit-touch-callout: none`, no selection). A long-press-then-move could otherwise pick the photo up.
+- Captions: the overlay used `from-ink/70` and `text-white`, which swap in dark mode. The result was a white fade with dark text over the photo. The caption of the current photo now sits under the photo in the page's own colours. The "2/3" counter and the arrows use `.theme-fixed`, so they stay dark and white in both themes. The current-photo dot used `bg-ink`, which the dark-mode rule pins to the light palette (dark on the dark card); it's now `bg-ink/90`.
+- Size:
+  - Feed photos are at most square (portrait photos were up to 4:5).
+  - The home column is `max-w-[32rem]` (was `max-w-xl`), so a desktop feed photo is about 490px wide, close to Instagram's 470px.
+  - The `srcset` gives the thumbnail's and full image's real widths, not "480w" and "1600w"; the stored sizes are long edges, so portrait widths were overstated.
+  - `sizes` follows the 32rem column and allows for object-cover enlarging a wide photo, so the browser picks the full image when the thumbnail would be upscaled.
+
+**Key files / modules**
+
+- `src/features/matches/photo-carousel.tsx`, `src/app/(site)/page.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npm run typecheck`, eslint on `src/features/matches` and the home page: clean.
+- Throwaway Playwright script, Pixel 7 emulation in Chrome, social-off `next dev` on the local stack, with a 3-photo post set up for the test.
+  - CDP touch swipes starting on the photo, straight up and diagonally (40px sideways over 240px up), scrolled the page by about 500px with the strip unmoved.
+  - That was also true before the change in this Chrome emulation, so the original drag wasn't reproduced. WebKit (iOS Safari) isn't installed here.
+  - Strip computed `overflow-y` is now `hidden` (was `auto`).
+- Screenshots, mobile dark and light and desktop dark: the caption is readable under the photo, the counter is dark with white text, the photo is 486×365 on desktop, and the active dot shows in dark mode.
+- `npx playwright test match-photos.spec.ts a11y.spec.ts`: 8 passed.
+
+**Incomplete / known limitations / bugs**
+
+- The original touch drag wasn't reproduced. The fixes cover its likely causes but are unconfirmed on a real phone, especially iOS Safari.
+- No committed e2e test for the home feed carousel.

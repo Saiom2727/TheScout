@@ -7,12 +7,16 @@ import { IntentLink as Link } from '@/ui/link'
 import { cx } from '@/ui/cx'
 import type { FeedPhoto } from './queries'
 
+/** Feed photos are at most this wide (the home feed column), as in sizes="…". */
+const SLOT = 'min(100vw, 32rem)'
+const THUMB_EDGE = 480 // long edge of the stored thumbnail (match-photos.tsx)
+
 /**
  * Swipeable photo strip for a feed post (Instagram-style): one photo at a time,
- * scroll-snap swiping, a counter and dots. Every slide shares the first photo's
- * shape, clamped between 4:5 portrait and 1.91:1 landscape so one tall photo
- * can't take over the feed. When the album holds more than is shown, the last
- * slide links to the full album on the match page.
+ * scroll-snap swiping, a counter and dots, and the photo's caption underneath.
+ * Every slide shares the first photo's shape, clamped between square and
+ * 1.91:1 landscape so a tall photo can't take over the feed. When the album
+ * holds more than is shown, the last slide links to the full album.
  */
 export function PhotoCarousel({
   photos,
@@ -29,9 +33,11 @@ export function PhotoCarousel({
   const [index, setIndex] = useState(0)
   const first = photos[0]
   if (!first) return null
-  const ratio = Math.min(1.91, Math.max(0.8, first.width / first.height))
+  const ratio = Math.min(1.91, Math.max(1, first.width / first.height))
   const more = total - photos.length
   const slides = photos.length + (more > 0 ? 1 : 0)
+  const caption = photos[Math.min(index, photos.length - 1)]?.caption
+  const anyCaption = index < photos.length && photos.some((p) => p.caption)
 
   const go = (i: number) => {
     const el = track.current
@@ -46,11 +52,21 @@ export function PhotoCarousel({
           const el = e.currentTarget
           setIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)))
         }}
-        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-2xl bg-ink/5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        // Only sideways scrolling here: a vertical swipe that starts on a photo
+        // scrolls the page. One photo: nothing to swipe at all.
+        className={cx(
+          'flex rounded-2xl bg-ink/5',
+          slides > 1
+            ? 'snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+            : 'overflow-hidden',
+        )}
         style={{ aspectRatio: ratio }}
       >
         {photos.map((p, i) => {
           const url = matchPhotoUrls(p.path)
+          // Real pixel widths, and how much object-cover enlarges a photo wider than the frame.
+          const thumbWidth = Math.round(p.width * Math.min(1, THUMB_EDGE / Math.max(p.width, p.height)))
+          const zoom = Math.max(1, p.width / p.height / ratio)
           return (
             <figure
               key={p.id}
@@ -60,18 +76,15 @@ export function PhotoCarousel({
               {/* eslint-disable-next-line @next/next/no-img-element -- public storage image, already resized */}
               <img
                 src={url.thumb}
-                srcSet={`${url.thumb} 480w, ${url.full} 1600w`}
-                sizes="(min-width: 640px) 640px, 100vw"
+                srcSet={`${url.thumb} ${thumbWidth}w, ${url.full} ${p.width}w`}
+                sizes={zoom > 1 ? `calc(${SLOT} * ${zoom.toFixed(2)})` : SLOT}
                 alt={p.caption ?? `Match photo ${i + 1}`}
                 loading="lazy"
                 decoding="async"
-                className="size-full object-cover"
+                // No native image drag (a long-press-then-move would drag the photo, not scroll).
+                draggable={false}
+                className="size-full select-none object-cover [-webkit-touch-callout:none] [-webkit-user-drag:none]"
               />
-              {p.caption && (
-                <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/70 to-transparent px-4 pb-3 pt-8 text-sm font-semibold text-white [overflow-wrap:anywhere]">
-                  {p.caption}
-                </figcaption>
-              )}
             </figure>
           )
         })}
@@ -91,7 +104,7 @@ export function PhotoCarousel({
 
       {slides > 1 && (
         <>
-          <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-ink/60 px-2.5 py-1 text-xs font-bold tabular-nums text-white">
+          <span className="theme-fixed pointer-events-none absolute right-3 top-3 rounded-full bg-ink/60 px-2.5 py-1 text-xs font-bold tabular-nums text-white">
             {Math.min(index, slides - 1) + 1}/{slides}
           </span>
           {index > 0 && (
@@ -99,7 +112,7 @@ export function PhotoCarousel({
               type="button"
               onClick={() => go(index - 1)}
               aria-label="Previous photo"
-              className="absolute left-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-ink shadow sm:grid sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+              className="theme-fixed absolute left-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-ink shadow sm:grid sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
             >
               <ChevronLeft className="size-5" aria-hidden />
             </button>
@@ -109,7 +122,7 @@ export function PhotoCarousel({
               type="button"
               onClick={() => go(index + 1)}
               aria-label="Next photo"
-              className="absolute right-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-ink shadow sm:grid sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+              className="theme-fixed absolute right-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-ink shadow sm:grid sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
             >
               <ChevronRight className="size-5" aria-hidden />
             </button>
@@ -120,12 +133,18 @@ export function PhotoCarousel({
                 key={i}
                 className={cx(
                   'size-1.5 rounded-full transition-colors',
-                  i === index ? 'bg-ink' : 'bg-ink/20',
+                  i === index ? 'bg-ink/90' : 'bg-ink/20',
                 )}
               />
             ))}
           </div>
         </>
+      )}
+      {/* Under the photo, in the page's own colours (an overlay washed out in dark mode). */}
+      {anyCaption && (
+        <p className="mt-2 min-h-5 px-2 text-sm text-ink/80 [overflow-wrap:anywhere]" aria-live="polite">
+          {caption}
+        </p>
       )}
     </div>
   )
