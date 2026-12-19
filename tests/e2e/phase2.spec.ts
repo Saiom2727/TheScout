@@ -130,3 +130,16 @@ test('competition invite: organiser invites another club’s team, its admin acc
   await expect(org.getByRole('list', { name: 'Open team invites' })).toHaveCount(0)
   await expect(org.getByRole('listitem').filter({ hasText: teamName })).toBeVisible()
 })
+
+test('invite picker suggests a handle typed with its underscore', async ({ browser }) => {
+  const admin = await freshPage(browser)
+  const player = await freshPage(browser)
+  await newUser(admin, 'Una Underscore')
+  const { handle } = await newUser(player, 'Pip Picker')
+  expect(handle).toContain('_')
+  await createTeam(admin, `Pickers ${rand()}`)
+  // Up to and just past the underscore, so the match depends on it.
+  const typed = handle.slice(0, handle.indexOf('_') + 3)
+  await admin.getByLabel('Player @handle').pressSequentially(`@${typed}`)
+  await expect(admin.getByRole('option', { name: /Pip Picker/ })).toBeVisible()
+})

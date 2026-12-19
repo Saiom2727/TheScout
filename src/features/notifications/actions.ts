@@ -36,12 +36,15 @@ export type Suggestion = {
   image?: string | null
 }
 
-/** Strip a leading @ and characters that would break a PostgREST filter. */
+/**
+ * Strip a leading @ and characters that would break a PostgREST filter.
+ * Underscores stay: handles use them, and in ILIKE `_` still matches itself.
+ */
 function searchTerm(q: string) {
   return q
     .trim()
     .replace(/^@/, '')
-    .replace(/[%_,()*\\]/g, '')
+    .replace(/[%,()*\\]/g, '')
 }
 
 export async function searchPeople(q: string): Promise<Suggestion[]> {

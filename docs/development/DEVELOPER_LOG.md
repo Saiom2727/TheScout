@@ -2006,3 +2006,29 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - Team and tournament suggestions have no e2e test; they were only type-checked.
 - Not checked by eye in a browser (no screenshots taken).
+
+## 2026-12-19: Invite pickers: handles with underscores (KI-163)
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- The handle and team pickers (team invites, staff, org admins, access, friendlies) stripped `_` from what was typed, so typing `sid_v4ry` searched for `sidv4ry` and found nobody by handle. `searchTerm` now keeps underscores, like the Discover search.
+
+**Key files / modules**
+
+- `src/features/notifications/actions.ts`, `tests/e2e/phase2.spec.ts`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit`, eslint: clean.
+- New e2e "invite picker suggests a handle typed with its underscore": failed with the old `searchTerm` (checked by stashing the fix), passes with the fix.
+- `npx playwright test phase2.spec.ts football.spec.ts`: 8 passed.
+
+**Incomplete / known limitations / bugs**
+
+- `_` in ILIKE also matches any single character, so a search for `a_b` also suggests `axb`. Harmless for suggestions.
