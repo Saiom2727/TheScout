@@ -1649,3 +1649,29 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - No automated test for the card images.
+
+## 2026-12-19: Tournament Stats boards: label the numbers
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User feedback: on a tournament's Stats tab the leader's big number (e.g. Sai Gunjal's 5 in King's League) sat unlabelled on the left, and the other rows showed bare numbers, so it wasn't clear they were goals.
+- The leader block now reads "Leader · name · team" with the number on the right and its unit ("Goals") under it. Each board gets a "Player … Goals / Assists / Cards" column header, so every number says what it counts.
+
+**Key files / modules**
+
+- `src/app/(site)/tournaments/[slug]/stats/page.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit`, `npm run lint`, `npm run build`: clean.
+- Production build + Chrome (Playwright) screenshot of `/tournaments/king-s-league-2026/stats` at 400px wide: leader "5 GOALS", header "PLAYER … GOALS", rows 1/1/1.
+
+**Incomplete / known limitations / bugs**
+
+- None known.

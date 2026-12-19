@@ -70,13 +70,26 @@ function Board({
       </h2>
       {highlight && leader && (
         <div className="flex items-center gap-4 bg-ink px-5 py-5 text-white">
-          <span className="font-display text-6xl font-extrabold italic leading-none text-volt tabular-nums">
-            {value(leader)}
-          </span>
-          <div className="min-w-0">
-            <Name r={leader} className="text-lg font-bold" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-volt">Leader</p>
+            <Name r={leader} className="block truncate text-lg font-bold" />
             <p className="text-xs uppercase tracking-wider text-white/75">{teams.get(leader.teamId)?.name}</p>
           </div>
+          <div className="shrink-0 text-right" aria-label={`${value(leader)} ${unit}`}>
+            <span className="block font-display text-6xl font-extrabold italic leading-none text-volt tabular-nums">
+              {value(leader)}
+            </span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/75">{unit}</span>
+          </div>
+        </div>
+      )}
+      {listed.length > 0 && (
+        <div
+          aria-hidden
+          className="flex items-center justify-between border-b border-ink/5 px-5 py-2 text-[10px] font-bold uppercase tracking-widest text-ink/65"
+        >
+          <span>Player</span>
+          <span>{unit}</span>
         </div>
       )}
       <ol>
