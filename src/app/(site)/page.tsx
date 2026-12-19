@@ -72,9 +72,9 @@ export default async function HomePage({
   const moreHref = posts.length === 20 && last ? `/?before=${encodeURIComponent(last.created_at)}` : null
 
   return (
-    <div className="mx-auto grid grid-cols-1 w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    // Feed and sidebar as one centred pair (32rem + 320px), not spread across the page.
+    <div className="mx-auto grid w-full max-w-[57rem] grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,32rem)_320px]">
       {!flags.social ? (
-        // One centred column, so the greeting, team strip and feed share a left edge.
         <div className="mx-auto flex w-full min-w-0 max-w-[32rem] flex-col gap-6">
           {!before && (
             <>
@@ -86,7 +86,7 @@ export default async function HomePage({
           )}
           <section aria-labelledby="latest-results" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="latest-results" className="font-display text-2xl font-extrabold uppercase">
+              <h2 id="latest-results" className="font-display text-xl font-extrabold uppercase">
                 Latest results
               </h2>
               {hasScope && (
@@ -154,7 +154,7 @@ export default async function HomePage({
           </section>
         </div>
       ) : (
-        <div className="flex flex-col gap-5">
+        <div className="mx-auto flex w-full min-w-0 max-w-[32rem] flex-col gap-5">
           <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none">Feed</h1>
           {!before && <Composer postAs={postAs} />}
           {posts.length ? (
@@ -173,7 +173,8 @@ export default async function HomePage({
         </div>
       )}
 
-      <aside className="flex flex-col gap-6">
+      {/* Below the feed on smaller screens: the same width as the feed. */}
+      <aside className="mx-auto flex w-full max-w-[32rem] flex-col gap-6 lg:max-w-none">
         {!flags.social && (
           <section>
             <h2 className="mb-3 font-display text-xl font-extrabold uppercase">Your tournaments</h2>
@@ -272,7 +273,9 @@ function TeamStrip({
         {teams.map((t) => (
           <li key={t.id} className="w-[4.5rem] shrink-0">
             <Link href={`/teams/${t.slug}`} className="flex flex-col items-center gap-1.5 text-center">
-              <span className="rounded-[1.1rem] p-0.5 ring-2 ring-volt">
+              {/* A block box: as an inline span, an image logo's baseline added
+                  descender space and made its ring taller than a monogram's. */}
+              <span className="flex rounded-[1.1rem] p-0.5 ring-2 ring-volt">
                 <TeamBadge
                   name={t.name}
                   shortName={t.short_name}

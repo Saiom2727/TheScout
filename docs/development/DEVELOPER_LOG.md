@@ -1944,3 +1944,32 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - The whole photo isn't kept: what's posted is the framed crop.
 - No committed e2e test for Adjust.
+
+## 2026-12-19: Home page: even team tiles, feed and sidebar as one centred pair
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User feedback (desktop screenshot): the home page looked cluttered and uneven, and the team with an uploaded logo (SFC) had a taller ring than the monogram teams.
+- Team strip: the yellow ring was an inline `<span>`. A monogram badge sits on the line by its text, but an image badge sits on the baseline, so the line, and the ring with it, gained descender space below image logos (ring 72×78 against about 68×68, label lower). The ring is now a block (`flex`) box: every tile is 68×68 and the labels line up. `TeamBadge` tile images are `block` too.
+- Layout: the feed column (32rem) was centred in a 1152px-wide area, while the sidebar hugged the right edge, so the feed floated in the middle. The page is now a `max-w-[57rem]` grid of `32rem + 320px`, centred: the feed and sidebar sit together 32px apart. Below `lg`, the sidebar is as wide as the feed. The social-on "Feed" column uses the same width.
+- Section headings: "Latest results" is now `text-xl`, like "Your tournaments" and "Live now".
+
+**Key files / modules**
+
+- `src/app/(site)/page.tsx`, `src/ui/team-badge.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npm run typecheck`, eslint on the home page and `src/ui`: clean.
+- Throwaway Playwright script against a social-off `next dev` on the local stack, in Chrome, dark mode, with a user whose teams have logos, legacy and new. Before: all image-logo rings measured 68×75 by the ring span, and the screenshot showed them taller than wide. After: every ring, logos and "New" alike, is 68×68 with labels at the same height, at 1420px and on Pixel 7. Desktop: the feed starts at x=278 and the sidebar at x=822 (a centred 864px pair). Screenshots checked at both sizes.
+- `npx playwright test feedback.spec.ts mobile.spec.ts a11y.spec.ts team-logo.spec.ts`: 14 passed.
+
+**Incomplete / known limitations / bugs**
+
+- The header still spans the full 72rem; the content below is narrower by design (as on Instagram).

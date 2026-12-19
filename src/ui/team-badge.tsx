@@ -39,7 +39,7 @@ export function TeamBadge({
       <span
         className={cx(SIZES[size], 'inline-block shrink-0 overflow-hidden ring-1 ring-ink/10', className)}
       >
-        <img src={src} alt={`${name} logo`} className="size-full object-cover" loading="lazy" />
+        <img src={src} alt={`${name} logo`} className="block size-full object-cover" loading="lazy" />
       </span>
     )
   }
