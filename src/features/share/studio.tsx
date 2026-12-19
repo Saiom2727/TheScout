@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Download, ImagePlus, Share2, Trash2 } from 'lucide-react'
 import { cx } from '@/ui/cx'
 import {
+  cardLogos,
   ensureFonts,
+  loadLogos,
   loadPhoto,
   renderCard,
   SIZES,
@@ -31,18 +33,37 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
   const [blob, setBlob] = useState<Blob | null>(null)
   const [status, setStatus] = useState<string | null>(null)
 
+  // Team logos, loaded once per card; null until they're in (or failed).
+  const [logos, setLogos] = useState<Map<string, ImageBitmap> | null>(null)
+  const logoKey = cardLogos(data).join('|')
   useEffect(() => {
     let cancelled = false
+    let loaded: Map<string, ImageBitmap> | null = null
+    void loadLogos(logoKey ? logoKey.split('|') : []).then((m) => {
+      loaded = m
+      if (cancelled) m.forEach((b) => b.close())
+      else setLogos(m)
+    })
+    return () => {
+      cancelled = true
+      loaded?.forEach((b) => b.close())
+    }
+  }, [logoKey])
+
+  useEffect(() => {
+    let cancelled = false
+    // Wait for the logos so the first PNG (the one Share sends) has them.
+    if (!logos) return
     void (async () => {
       await ensureFonts()
       if (cancelled || !canvasRef.current) return
-      await renderCard(canvasRef.current, data, { format, template, photo, photoX, photoY, zoom })
+      await renderCard(canvasRef.current, data, { format, template, photo, photoX, photoY, zoom, logos })
       canvasRef.current.toBlob((b) => !cancelled && setBlob(b), 'image/png')
     })()
     return () => {
       cancelled = true
     }
-  }, [data, format, template, photo, photoX, photoY, zoom])
+  }, [data, format, template, photo, photoX, photoY, zoom, logos])
 
   function resetPhoto(next: ImageBitmap | null) {
     photo?.close()

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { notFound } from 'next/navigation'
+import { avatarUrl } from '@/lib/avatar'
 import { env } from '@/lib/env'
 import { getPerson, getPersonCareerTotals, getPersonMemberships } from '@/features/identity/queries'
 import { ShareStudio } from '@/features/share/studio'
@@ -22,6 +23,13 @@ export default async function SharePlayerPage({ params }: { params: Promise<{ ha
     name: person.actor.display_name,
     handle: person.actor.handle,
     team: current?.team.name ?? null,
+    badge: current
+      ? {
+          short: current.team.short_name || current.team.name.slice(0, 3).toUpperCase(),
+          color: current.team.primary_color,
+          logo: avatarUrl(current.team.logo_path),
+        }
+      : null,
     stats: [
       { label: 'Goals', value: totals.goals },
       { label: 'Assists', value: totals.assists },

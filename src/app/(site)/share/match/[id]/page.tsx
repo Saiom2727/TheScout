@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
+import { avatarUrl } from '@/lib/avatar'
 import { env } from '@/lib/env'
 import { getMatch, getMatchEvents } from '@/features/matches/queries'
 import { ShareStudio } from '@/features/share/studio'
@@ -39,8 +40,20 @@ export default async function ShareMatchPage({ params }: { params: Promise<{ id:
           timeZone: m.timezone || 'UTC',
         }).format(new Date(m.kickoff_at))
       : '',
-    home: { name: m.home.name, short: short(m.home), color: m.home.primary_color, score: m.home_score },
-    away: { name: m.away.name, short: short(m.away), color: m.away.primary_color, score: m.away_score },
+    home: {
+      name: m.home.name,
+      short: short(m.home),
+      color: m.home.primary_color,
+      logo: avatarUrl(m.home.logo_path),
+      score: m.home_score,
+    },
+    away: {
+      name: m.away.name,
+      short: short(m.away),
+      color: m.away.primary_color,
+      logo: avatarUrl(m.away.logo_path),
+      score: m.away_score,
+    },
     pens: m.home_pens != null && m.away_pens != null ? `${m.home_pens}–${m.away_pens}` : null,
     scorers: { home: scorers(m.home.id), away: scorers(m.away.id) },
     trust: TRUST[m.trust] ?? 'Pending',

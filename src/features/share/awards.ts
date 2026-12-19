@@ -1,3 +1,4 @@
+import { avatarUrl } from '@/lib/avatar'
 import type { TournamentAwards } from '@/lib/sports/awards'
 import type { PlayerStatRow } from '@/lib/sports/standings'
 import type { TeamLite } from '@/lib/sports/types'
@@ -23,7 +24,8 @@ export type AwardSummary = {
 }
 
 const short = (t: TeamLite) => t.short_name || t.name.slice(0, 3).toUpperCase()
-const badge = (t: TeamLite | undefined) => (t ? { short: short(t), color: t.primary_color } : null)
+const badge = (t: TeamLite | undefined) =>
+  t ? { short: short(t), color: t.primary_color, logo: avatarUrl(t.logo_path) } : null
 
 function players(
   rows: PlayerStatRow[],

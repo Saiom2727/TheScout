@@ -1620,3 +1620,32 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - Suggestions don't hide people who are already on the roster / already admins; the server still rejects those with its usual error.
 - Approving from the team page still needs the claimant to be who they say; there's no proof step beyond the admin's judgement (as before).
+
+## 2026-12-19: Team logos on share cards
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- Share cards never drew uploaded team logos: every badge was a coloured monogram. Now the match card (both teams), the tournament award cards (team awards and single-player awards) and the player card (current team, new badge above the name) draw the logo on a white tile, kept whole like the on-site `TeamBadge`. Teams without a logo, or whose logo fails to load, keep the monogram.
+- Logos are fetched as blobs and turned into bitmaps (`loadLogos`), and the studio waits for them before the first render, so the PNG that Share sends includes them. Storage serves public files with `Access-Control-Allow-Origin: *` (checked with curl), so the canvas isn't tainted and export still works.
+
+**Key files / modules**
+
+- `src/features/share/render.ts` (`CardBadge`, `cardLogos`, `loadLogos`, `drawBadge`), `studio.tsx`, `awards.ts`
+- `src/app/(site)/share/match/[id]/page.tsx`, `src/app/(site)/share/player/[handle]/page.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit`, `npm run lint`, `npm test` (95 passed), `npm run build`: clean.
+- Production build (`next start`) + Chrome via Playwright on demo data: the match card for TridentCF v BFC and the player card for @saigunjal2727 rendered with TridentCF's logo and BFC's monogram, and `canvas.toDataURL()` exported both (so no tainted canvas).
+- The award cards weren't opened in a browser (same drawing code, data checked to include `logo_path`).
+- Side note: under `next dev`, headless Chrome reloads every page in a loop here (also `/teams`), so the check used a production build.
+
+**Incomplete / known limitations / bugs**
+
+- No automated test for the card images.

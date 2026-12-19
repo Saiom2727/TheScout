@@ -1,8 +1,10 @@
 /**
  * Share-card renderer (browser canvas). Exports exact-size PNGs:
  *   story 1080×1920 (9:16) · feed 1080×1350 (4:5).
- * Photos are drawn from a local File (never uploaded, never cross-origin,
- * so the canvas is never tainted). Fonts are awaited before drawing (W5).
+ * Photos are drawn from a local File (never uploaded). Team logos come from
+ * public storage, which sends `Access-Control-Allow-Origin: *`; they are
+ * fetched as blobs (see loadLogos), so the canvas is never tainted and can
+ * still be exported. Fonts are awaited before drawing (W5).
  */
 import QRCode from 'qrcode'
 import { scorerLines } from './scorers'
@@ -16,8 +18,8 @@ export type MatchCardData = {
   competition: string
   round: string | null
   date: string
-  home: { name: string; short: string; color: string; score: number }
-  away: { name: string; short: string; color: string; score: number }
+  home: { name: string; short: string; color: string; logo: string | null; score: number }
+  away: { name: string; short: string; color: string; logo: string | null; score: number }
   pens: string | null
   scorers: { home: string[]; away: string[] }
   trust: TrustLabel
@@ -29,6 +31,8 @@ export type PlayerCardData = {
   name: string
   handle: string
   team: string | null
+  /** The current team's badge, drawn above the name. */
+  badge: CardBadge | null
   stats: { label: string; value: number }[]
   filterLabel: string
   url: string
@@ -41,10 +45,13 @@ export type AwardCardData = {
   title: string
   headline: string
   sub: string | null
-  badge: { short: string; color: string } | null
+  badge: CardBadge | null
   stats: { label: string; value: number | string }[]
   url: string
 }
+
+/** A team badge: the uploaded logo when there is one, else a coloured monogram. */
+export type CardBadge = { short: string; color: string; logo: string | null }
 
 export type CardData = MatchCardData | PlayerCardData | AwardCardData
 
@@ -88,6 +95,77 @@ export async function loadPhoto(file: File): Promise<ImageBitmap> {
   return bmp
 }
 
+/** Logo URLs a card needs, so the studio can load them before drawing. */
+export function cardLogos(data: CardData): string[] {
+  const urls = data.kind === 'match' ? [data.home.logo, data.away.logo] : [data.badge?.logo ?? null]
+  return urls.filter((u): u is string => !!u)
+}
+
+/**
+ * Loads team logos as bitmaps. A logo that fails to load is left out, and the
+ * card falls back to the monogram for that team.
+ */
+export async function loadLogos(urls: string[]): Promise<Map<string, ImageBitmap>> {
+  const out = new Map<string, ImageBitmap>()
+  await Promise.all(
+    [...new Set(urls)].map(async (url) => {
+      try {
+        const res = await fetch(url, { mode: 'cors' })
+        if (!res.ok) return
+        out.set(url, await createImageBitmap(await res.blob()))
+      } catch {
+        /* monogram instead */
+      }
+    }),
+  )
+  return out
+}
+
+/**
+ * A team badge in a size×size box at (x, y): the logo on a white tile (kept
+ * whole, like the TeamBadge component), or the coloured monogram.
+ */
+function drawBadge(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  badge: CardBadge,
+  logos: Map<string, ImageBitmap>,
+  bg: string,
+  outline: string,
+  font: (px: number) => string,
+) {
+  const logo = badge.logo ? logos.get(badge.logo) : undefined
+  const radius = size * 0.2
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(x, y, size, size, radius)
+  ctx.fillStyle = logo ? '#ffffff' : badge.color
+  ctx.fill()
+  // A tile in (nearly) the background colour would vanish: outline it.
+  if (Math.abs(luminance(logo ? '#ffffff' : badge.color) - luminance(bg)) < 0.15) {
+    ctx.strokeStyle = outline
+    ctx.lineWidth = 6
+    ctx.stroke()
+  }
+  if (logo) {
+    const inner = size * 0.84
+    const scale = Math.min(inner / logo.width, inner / logo.height)
+    const dw = logo.width * scale
+    const dh = logo.height * scale
+    ctx.drawImage(logo, x + (size - dw) / 2, y + (size - dh) / 2, dw, dh)
+  } else {
+    const text = badge.short.slice(0, 4)
+    ctx.fillStyle = luminance(badge.color) > 0.4 ? '#0c0d10' : '#ffffff'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    fitText(ctx, text, size * 0.85, font, size * 0.44)
+    ctx.fillText(text, x + size / 2, y + size / 2 + size * 0.03)
+  }
+  ctx.restore()
+}
+
 function fitText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -116,6 +194,8 @@ export async function renderCard(
     photoY: number
     /** 1 = just covers the card; up to 3× closer. */
     zoom: number
+    /** Team logos loaded by loadLogos, keyed by URL. */
+    logos?: Map<string, ImageBitmap>
   },
 ) {
   const { w, h } = SIZES[opts.format]
@@ -127,6 +207,9 @@ export async function renderCard(
   const D = (px: number, italic = true) => `${italic ? 'italic ' : ''}800 ${px}px ${display}`
   const S = (px: number, weight = 600) => `${weight} ${px}px ${sans}`
   const pad = 72
+  const logos = opts.logos ?? new Map<string, ImageBitmap>()
+  const badgeAt = (x: number, y: number, size: number, b: CardBadge) =>
+    drawBadge(ctx, x, y, size, b, logos, t.bg, t.muted, (px) => D(px))
 
   // Background: template colour, or the user's photo (cover) under a dark gradient.
   ctx.fillStyle = t.bg
@@ -157,25 +240,9 @@ export async function renderCard(
     ctx.fillText([data.competition, data.round].filter(Boolean).join(' · ').toUpperCase(), pad, pad + 110)
 
     const mid = opts.format === 'story' ? h * 0.52 : h * 0.5
-    // Team monograms
-    const badge = (x: number, team: MatchCardData['home']) => {
-      ctx.fillStyle = team.color
-      ctx.beginPath()
-      ctx.roundRect(x - 110, mid - 380, 220, 220, 44)
-      ctx.fill()
-      // A badge in (nearly) the background colour would vanish: outline it.
-      if (Math.abs(luminance(team.color) - luminance(t.bg)) < 0.15) {
-        ctx.strokeStyle = t.muted
-        ctx.lineWidth = 6
-        ctx.stroke()
-      }
-      ctx.fillStyle = luminance(team.color) > 0.4 ? '#0c0d10' : '#ffffff'
-      ctx.font = D(96)
-      ctx.textAlign = 'center'
-      ctx.fillText(team.short.slice(0, 4), x, mid - 235)
-    }
-    badge(w * 0.25, data.home)
-    badge(w * 0.75, data.away)
+    // Team badges: logo, or monogram
+    badgeAt(w * 0.25 - 110, mid - 380, 220, data.home)
+    badgeAt(w * 0.75 - 110, mid - 380, 220, data.away)
 
     ctx.fillStyle = t.fg
     ctx.textAlign = 'center'
@@ -225,15 +292,7 @@ export async function renderCard(
     ctx.fillText(data.tournament.toUpperCase(), pad, pad + 110)
     let y = opts.format === 'story' ? h * 0.3 : h * 0.22
     if (data.badge) {
-      ctx.fillStyle = data.badge.color
-      ctx.beginPath()
-      ctx.roundRect(pad, y, 200, 200, 40)
-      ctx.fill()
-      ctx.fillStyle = luminance(data.badge.color) > 0.4 ? '#0c0d10' : '#ffffff'
-      ctx.textAlign = 'center'
-      fitText(ctx, data.badge.short.slice(0, 4), 170, (px) => D(px), 88)
-      ctx.fillText(data.badge.short.slice(0, 4), pad + 100, y + 132)
-      ctx.textAlign = 'left'
+      badgeAt(pad, y, 200, data.badge)
       y += 290
     } else {
       y += 120
@@ -274,6 +333,11 @@ export async function renderCard(
     drawFooter(ctx, w, h, pad, t, 'TOURNAMENT AWARDS', 'Pending', S, D, true)
   } else {
     const top = opts.format === 'story' ? h * 0.42 : h * 0.3
+    // Current team's badge above the name; smaller on the shorter feed card so it clears the header.
+    if (data.badge) {
+      const size = opts.format === 'story' ? 180 : 120
+      badgeAt(pad, top - 140 - size, size, data.badge)
+    }
     ctx.fillStyle = t.fg
     fitText(ctx, data.name.toUpperCase(), w - pad * 2, (px) => D(px), 150)
     ctx.fillText(data.name.toUpperCase(), pad, top)
