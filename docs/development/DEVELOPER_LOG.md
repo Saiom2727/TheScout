@@ -1676,3 +1676,38 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - None known.
+
+## 2026-12-19: Home: "Latest results" feed with photos
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- The home page (social flag off) is now a feed of finished results, newest first, like a social app's feed. It uses patterns social apps rely on to keep a feed from flooding:
+  - **Relevance sets the size.** A full post (big scoreline, named goalscorers, photos) goes to matches that have photos or involve the viewer's teams or tournaments. Everything else is a compact row in a **round-up**: one post per tournament session (matches finished within 12 h of each other), and one for other people's friendlies. This is the same idea as Strava grouping activities or "X and 4 others".
+  - **Photos as a swipeable carousel** (scroll-snap, counter "1/3", dots, arrows on desktop hover). Every slide uses the first photo's shape, clamped between 4:5 and 1.91:1 so one tall photo can't take over. Up to 10 photos are shown. If the album has more, a final "+N more" slide links to the album on the match page. Images load lazily, with a thumbnail/full `srcset`.
+  - **Collapsing:** scorers show 3 per side, then "+N more". Round-ups show 3 rows, then a native "Show N more results" toggle. Goals logged without a scorer are left out, since the score already covers them.
+  - **"You're all caught up" divider** before the first post older than 7 days. Paging uses "Show older results" (24 matches per page, cursor on `finalized_at`). Void results are hidden.
+  - **Everyone / My teams** filter (`?results=mine`). It appears only for someone who has teams (squad or org) or staffs a tournament.
+- "Your teams" is now a story-style strip of badges above the feed, with a "New" tile. "Your tournaments" moved to the sidebar. The social-on home page is unchanged.
+
+**Key files / modules**
+
+- `src/features/matches/results-feed.ts` (+ `.test.ts`): pure grouping and divider logic
+- `src/features/matches/queries.ts`: `getLatestResults`, `getMyFeedScope`
+- `src/features/matches/result-post.tsx`, `src/features/matches/photo-carousel.tsx`
+- `src/app/(site)/page.tsx`
+
+**Database changes**
+
+- None (reads `matches.finalized_at`, `match_photos`, `match_events`).
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit`, `npm run lint`: clean. `npm test`: 101 passed (6 new in `results-feed.test.ts`).
+- Throwaway Playwright script (not committed) against `next dev` with the social flag off and the local Supabase stack, in Chrome. It signed up, created two teams, logged a 3–2 friendly, added 3 photos (one with a caption), then checked the home page. The match showed as a full post with carousel "1/3", and Next moved it to "2/3". 15 other friendlies folded into one round-up, and "Show 12 more results" expanded it. "My teams" showed exactly 1 post. "Show older results" loaded a second page. Desktop and 412px mobile screenshots looked right.
+- `npm run test:e2e` (production build, social flag on, local Supabase): 60 passed, 2 skipped, 1 failed. The failure was `friendly-reminder.spec.ts:75`: the "Waiting for confirmation" list was still showing on the team page right after the opponent confirmed. That code isn't touched by this change. Rerunning the spec alone (`--repeat-each=3`) gave 6/6 passed, so it looks like a timing flake (KI-161).
+
+**Incomplete / known limitations / bugs**
+
+- See KI-160 (no committed e2e test, no `finalized_at` index, page breaks can split a round-up).

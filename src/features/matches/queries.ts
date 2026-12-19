@@ -140,3 +140,118 @@ export async function getMatchPhotoRights(
   const r = data as { can_add: boolean | null; can_moderate: boolean | null } | null
   return { canAdd: !!r?.can_add, canModerate: !!r?.can_moderate, meId: me.id }
 }
+
+export type FeedPhoto = Pick<MatchPhoto, 'id' | 'path' | 'caption' | 'width' | 'height'>
+export type FeedGoal = {
+  side: 'home' | 'away'
+  name: string
+  minute: number | null
+  og: boolean
+  pen: boolean
+}
+export type ResultMatch = MatchRow & {
+  finalized_at: string
+  photos: FeedPhoto[]
+  photoCount: number
+  goals: FeedGoal[]
+}
+
+/** Teams the viewer plays for or runs, and tournaments they staff: the "My teams" feed filter. */
+export const getMyFeedScope = cache(async () => {
+  const me = await getMe()
+  if (!me) return { teamIds: [] as string[], editionIds: [] as string[] }
+  const supabase = await createClient()
+  const [{ data: orgs }, { data: squads }, { data: staff }] = await Promise.all([
+    supabase.from('organization_members').select('org_id').eq('profile_id', me.id),
+    supabase.from('team_memberships').select('team_id').eq('profile_id', me.id).eq('status', 'active'),
+    supabase.from('competition_staff').select('edition_id').eq('profile_id', me.id),
+  ])
+  const orgIds = (orgs ?? []).map((o) => o.org_id)
+  const { data: orgTeams } = orgIds.length
+    ? await supabase.from('teams').select('id').in('org_id', orgIds)
+    : { data: [] as { id: string }[] }
+  return {
+    teamIds: [...new Set([...(squads ?? []).map((s) => s.team_id), ...(orgTeams ?? []).map((t) => t.id)])],
+    editionIds: (staff ?? []).map((s) => s.edition_id),
+  }
+})
+
+/**
+ * Latest finished results, newest first, with goalscorers and up to
+ * `photosPerMatch` photos each (plus the album size). `before` pages by
+ * finalized_at; `mine` limits to the viewer's teams and tournaments.
+ */
+export async function getLatestResults(opts: {
+  before?: string
+  mine?: boolean
+  limit: number
+  photosPerMatch?: number
+}): Promise<ResultMatch[]> {
+  const supabase = await createClient()
+  let q = supabase
+    .from('matches')
+    .select(`${MATCH_SELECT}, finalized_at`)
+    .eq('status', 'finished')
+    .neq('trust', 'void')
+    .not('finalized_at', 'is', null)
+    .order('finalized_at', { ascending: false })
+    .limit(opts.limit)
+  if (opts.before) q = q.lt('finalized_at', opts.before)
+  if (opts.mine) {
+    const { teamIds, editionIds } = await getMyFeedScope()
+    const ors = [
+      teamIds.length && `home_team_id.in.(${teamIds.join(',')})`,
+      teamIds.length && `away_team_id.in.(${teamIds.join(',')})`,
+      editionIds.length && `edition_id.in.(${editionIds.join(',')})`,
+    ].filter(Boolean)
+    if (!ors.length) return []
+    q = q.or(ors.join(','))
+  }
+  const { data } = await q
+  const matches = (data ?? []) as unknown as (MatchRow & { finalized_at: string })[]
+  if (!matches.length) return []
+  const ids = matches.map((m) => m.id)
+
+  const [{ data: photos }, { data: events }] = await Promise.all([
+    supabase
+      .from('match_photos')
+      .select('id, match_id, path, caption, width, height')
+      .in('match_id', ids)
+      .order('created_at'),
+    supabase
+      .from('match_events')
+      .select(
+        'match_id, team_id, type, minute, scorer:team_memberships!match_events_membership_id_fkey(display_name)',
+      )
+      .in('match_id', ids)
+      .in('type', ['goal', 'penalty_goal', 'own_goal'])
+      .is('voided_at', null)
+      .order('minute', { ascending: true, nullsFirst: false })
+      .order('created_at', { ascending: true }),
+  ])
+
+  const cap = opts.photosPerMatch ?? 10
+  return matches.map((m) => {
+    const album = (photos ?? []).filter((p) => p.match_id === m.id)
+    // Goals logged without a scorer add nothing to a feed post: the score says it.
+    const goals = (events ?? [])
+      .filter((e) => e.match_id === m.id && e.scorer)
+      .map((e): FeedGoal => {
+        const forTeam = e.type === 'own_goal' ? (e.team_id === m.home.id ? m.away.id : m.home.id) : e.team_id
+        const scorer = e.scorer as unknown as { display_name: string }
+        return {
+          side: forTeam === m.home.id ? 'home' : 'away',
+          name: scorer.display_name,
+          minute: e.minute,
+          og: e.type === 'own_goal',
+          pen: e.type === 'penalty_goal',
+        }
+      })
+    return {
+      ...m,
+      photos: album.slice(0, cap).map(({ match_id: _, ...p }) => p),
+      photoCount: album.length,
+      goals,
+    }
+  })
+}
