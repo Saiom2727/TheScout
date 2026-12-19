@@ -22,15 +22,40 @@ test('team logo: manager uploads it, it shows on the team page, then is removed'
 
   await page.goto(`${teamUrl}/manage`)
   await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0)
-  // A file picked before the page has hydrated is ignored, so pick again until it saves.
+  // A file picked before the page has hydrated is ignored, so pick again until the editor opens.
+  const editor = page.getByRole('dialog', { name: 'Adjust logo' })
   await expect(async () => {
     await page.getByText('Upload logo').locator('input[type=file]').setInputFiles({
       name: 'crest.png',
       mimeType: 'image/png',
       buffer: PNG,
     })
-    await expect(page.getByRole('status')).toHaveText('Logo updated.', { timeout: 3000 })
+    await expect(editor).toBeVisible({ timeout: 3000 })
   }).toPass({ timeout: 20_000 })
+  await editor.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('status')).toHaveText('Logo updated.')
+
+  /** Alpha of the saved logo's top-left pixel. */
+  const cornerAlpha = () =>
+    page.evaluate(async () => {
+      const src = document.querySelector<HTMLImageElement>('img[src*="/v2-avatars/"], img[src^="blob:"]')!.src
+      const bmp = await createImageBitmap(await (await fetch(src)).blob())
+      const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d')!
+      c.drawImage(bmp, 0, 0)
+      return c.getImageData(2, 2, 1, 1).data[3]
+    })
+  // Untouched, the whole wide logo is kept: the top edge is transparent letterbox.
+  expect(await cornerAlpha()).toBe(0)
+
+  // Adjust → zoom in until the logo fills the square → no transparent corner.
+  await page.getByRole('button', { name: 'Adjust' }).click()
+  await expect(editor.locator('img')).toBeVisible()
+  await editor.getByRole('application').focus()
+  for (let i = 0; i < 6; i++) await page.keyboard.press('+')
+  await editor.getByRole('button', { name: 'Save' }).click()
+  await expect(editor).toBeHidden()
+  await expect(page.getByRole('status')).toHaveText('Logo updated.')
+  expect(await cornerAlpha()).toBe(255)
 
   await page.goto(teamUrl)
   const img = page.getByRole('img', { name: `${name} logo` }).first()

@@ -1,0 +1,335 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Loader2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
+import { Avatar } from '@/ui/misc'
+import { TeamBadge } from '@/ui/team-badge'
+import { cx } from '@/ui/cx'
+import { clampCrop, type Crop, type Fit, INITIAL_CROP, layout, zoomAt, zoomRange } from './crop'
+
+/** The crop frame takes this share of the stage; the rest shows the image dimmed. */
+const FRAME = 0.8
+const INSET = (1 - FRAME) / 2
+
+/** Draw the cropped image onto a size×size canvas and encode it as WebP. */
+export async function renderCrop(bmp: ImageBitmap, fit: Fit, crop: Crop, size: number): Promise<Blob> {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('no canvas')
+  ctx.imageSmoothingQuality = 'high'
+  const r = layout(bmp.width, bmp.height, fit, crop)
+  ctx.drawImage(bmp, r.left * size, r.top * size, r.width * size, r.height * size)
+  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/webp', 0.85))
+  if (!blob) throw new Error('encode failed')
+  return blob
+}
+
+/**
+ * Modal editor for a profile photo or team logo: drag to position, zoom with
+ * the slider, wheel or pinch, and see live previews at real sizes. Calls
+ * `onConfirm` with the final `size`px square WebP; the parent uploads it.
+ */
+export function ImageCropper({
+  source,
+  fit,
+  size,
+  kind,
+  name,
+  color,
+  onCancel,
+  onConfirm,
+  onError,
+}: {
+  source: Blob
+  fit: Fit
+  size: number
+  kind: 'photo' | 'logo'
+  name: string
+  color: string
+  onCancel: () => void
+  onConfirm: (blob: Blob) => void
+  onError: (text: string) => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const [img, setImg] = useState<{ bmp: ImageBitmap; url: string } | null>(null)
+  const [crop, setCrop] = useState<Crop>(INITIAL_CROP)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+
+  useEffect(() => {
+    dialog.current?.showModal()
+  }, [])
+
+  // Decode the image (EXIF-rotated, so the <img> and the bitmap agree).
+  useEffect(() => {
+    let cancelled = false
+    let made: { bmp: ImageBitmap; url: string } | null = null
+    createImageBitmap(source, { imageOrientation: 'from-image' })
+      .then((bmp) => {
+        if (cancelled) return bmp.close()
+        made = { bmp, url: URL.createObjectURL(source) }
+        setImg(made)
+      })
+      .catch(() => !cancelled && onError('Couldn’t read that image. Try a JPG or PNG.'))
+    return () => {
+      cancelled = true
+      if (made) {
+        made.bmp.close()
+        URL.revokeObjectURL(made.url)
+      }
+    }
+  }, [source, onError])
+
+  // Small live preview, rendered with the same code as the upload (debounced).
+  useEffect(() => {
+    if (!img) return
+    let url: string | null = null
+    const t = setTimeout(() => {
+      renderCrop(img.bmp, fit, crop, 160)
+        .then((b) => {
+          url = URL.createObjectURL(b)
+          setPreviewUrl(url)
+        })
+        .catch(() => {})
+    }, 120)
+    return () => {
+      clearTimeout(t)
+      if (url) setTimeout(() => URL.revokeObjectURL(url!), 1000) // let the next preview load first
+    }
+  }, [img, fit, crop])
+
+  const w = img?.bmp.width ?? 1
+  const h = img?.bmp.height ?? 1
+  const range = zoomRange(w, h, fit)
+
+  /** Stage pixel → frame units relative to the frame centre. */
+  const toFrame = useCallback((clientX: number, clientY: number) => {
+    const r = stage.current!.getBoundingClientRect()
+    const f = r.width * FRAME
+    return { x: (clientX - r.left - r.width / 2) / f, y: (clientY - r.top - r.height / 2) / f }
+  }, [])
+
+  // Wheel zoom needs a non-passive listener to stop the page scrolling.
+  useEffect(() => {
+    const el = stage.current
+    if (!el || !img) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const p = toFrame(e.clientX, e.clientY)
+      setCrop((c) => zoomAt(w, h, fit, c, c.zoom * Math.exp(-e.deltaY * 0.0015), p.x, p.y))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [img, w, h, fit, toFrame])
+
+  function onPointerMove(e: React.PointerEvent) {
+    const map = pointers.current
+    const prev = map.get(e.pointerId)
+    if (!prev) return
+    const frameSize = stage.current!.getBoundingClientRect().width * FRAME
+    if (map.size === 1) {
+      const dx = (e.clientX - prev.x) / frameSize
+      const dy = (e.clientY - prev.y) / frameSize
+      setCrop((c) => clampCrop(w, h, fit, { ...c, x: c.x + dx, y: c.y + dy }))
+    } else if (map.size === 2) {
+      const other = [...map.entries()].find(([id]) => id !== e.pointerId)![1]
+      const before = Math.hypot(prev.x - other.x, prev.y - other.y)
+      const after = Math.hypot(e.clientX - other.x, e.clientY - other.y)
+      if (before > 0) {
+        const mid = toFrame((e.clientX + other.x) / 2, (e.clientY + other.y) / 2)
+        setCrop((c) => zoomAt(w, h, fit, c, (c.zoom * after) / before, mid.x, mid.y))
+      }
+    }
+    map.set(e.pointerId, { x: e.clientX, y: e.clientY })
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    const step = e.shiftKey ? 0.1 : 0.02
+    const move: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    }
+    const delta = move[e.key]
+    if (delta) {
+      e.preventDefault()
+      const [dx, dy] = delta
+      setCrop((c) => clampCrop(w, h, fit, { ...c, x: c.x + dx, y: c.y + dy }))
+    } else if (e.key === '+' || e.key === '=' || e.key === '-') {
+      e.preventDefault()
+      setCrop((c) => zoomAt(w, h, fit, c, c.zoom * (e.key === '-' ? 1 / 1.1 : 1.1)))
+    }
+  }
+
+  const r = img ? layout(w, h, fit, crop) : null
+  const pct = (v: number) => `${(INSET + v * FRAME) * 100}%`
+  // Log-scale slider so zooming feels even across the range.
+  const toSlider = (z: number) => Math.log(z / range.min) / Math.log(range.max / range.min)
+  const fromSlider = (s: number) => range.min * Math.pow(range.max / range.min, s)
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="cropper-title"
+      onCancel={(e) => {
+        e.preventDefault()
+        onCancel()
+      }}
+      className="m-auto w-[min(94vw,30rem)] rounded-3xl bg-white p-0 text-ink shadow-2xl backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
+    >
+      <div className="flex flex-col gap-4 p-5 sm:p-6">
+        <div>
+          <h2 id="cropper-title" className="font-display text-xl font-extrabold uppercase leading-tight">
+            {kind === 'logo' ? 'Adjust logo' : 'Adjust photo'}
+          </h2>
+          <p className="mt-1 text-sm text-ink/70">
+            Drag to move it. Zoom with the slider, scroll wheel or pinch.
+          </p>
+        </div>
+
+        <div
+          ref={stage}
+          tabIndex={0}
+          role="application"
+          aria-label={`${kind === 'logo' ? 'Logo' : 'Photo'} position. Arrow keys move it, plus and minus zoom.`}
+          onKeyDown={onKeyDown}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          }}
+          onPointerMove={onPointerMove}
+          onPointerUp={(e) => pointers.current.delete(e.pointerId)}
+          onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
+          className={cx(
+            'relative mx-auto aspect-square w-full max-w-80 cursor-grab touch-none select-none overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-volt/60 active:cursor-grabbing',
+            fit === 'contain'
+              ? 'bg-white bg-[repeating-conic-gradient(#0c0d1010_0_25%,transparent_0_50%)] bg-size-[20px_20px]'
+              : 'bg-ink',
+          )}
+        >
+          {img && r ? (
+            // eslint-disable-next-line @next/next/no-img-element -- local object URL
+            <img
+              src={img.url}
+              alt=""
+              draggable={false}
+              className="pointer-events-none absolute max-w-none"
+              style={{
+                left: pct(r.left),
+                top: pct(r.top),
+                width: `${r.width * FRAME * 100}%`,
+                height: `${r.height * FRAME * 100}%`,
+              }}
+            />
+          ) : (
+            <span className="absolute inset-0 grid place-items-center">
+              <Loader2 className="size-6 animate-spin text-ink/40" aria-hidden />
+            </span>
+          )}
+          {/* Crop frame: everything outside it is dimmed. */}
+          <span
+            aria-hidden
+            className={cx(
+              'pointer-events-none absolute shadow-[0_0_0_999px_rgb(12_13_16/0.55)] ring-2 ring-white',
+              kind === 'photo' ? 'rounded-full' : 'rounded-[25%]',
+            )}
+            style={{ inset: `${INSET * 100}%` }}
+          />
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-label="Zoom out"
+            disabled={!img}
+            onClick={() => setCrop((c) => zoomAt(w, h, fit, c, c.zoom / 1.2))}
+            className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-ink/5"
+          >
+            <ZoomOut className="size-5" aria-hidden />
+          </button>
+          <input
+            type="range"
+            aria-label="Zoom"
+            min={0}
+            max={1}
+            step={0.001}
+            disabled={!img}
+            value={toSlider(crop.zoom)}
+            onChange={(e) => setCrop((c) => zoomAt(w, h, fit, c, fromSlider(Number(e.currentTarget.value))))}
+            className="h-2 w-full cursor-pointer accent-ink"
+          />
+          <button
+            type="button"
+            aria-label="Zoom in"
+            disabled={!img}
+            onClick={() => setCrop((c) => zoomAt(w, h, fit, c, c.zoom * 1.2))}
+            className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-ink/5"
+          >
+            <ZoomIn className="size-5" aria-hidden />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink/5 p-3">
+          <span className="text-xs font-semibold uppercase tracking-wide text-ink/60">Preview</span>
+          <div className="flex items-end gap-3">
+            {kind === 'logo' ? (
+              <>
+                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="lg" />
+                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="md" />
+                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="sm" />
+              </>
+            ) : (
+              <>
+                <Avatar name={name} src={previewUrl} color={color} size="lg" />
+                <Avatar name={name} src={previewUrl} color={color} size="md" />
+                <Avatar name={name} src={previewUrl} color={color} size="sm" />
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            disabled={!img}
+            onClick={() => setCrop(INITIAL_CROP)}
+            className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-ink/75 hover:bg-ink/5"
+          >
+            <RotateCcw className="size-4" aria-hidden /> Reset
+          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="h-11 rounded-full px-5 text-sm font-bold text-ink/75 hover:bg-ink/5"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={!img || saving}
+              onClick={async () => {
+                if (!img) return
+                setSaving(true)
+                try {
+                  onConfirm(await renderCrop(img.bmp, fit, crop, size))
+                } catch {
+                  onError('Couldn’t process that image. Try a JPG or PNG.')
+                } finally {
+                  setSaving(false)
+                }
+              }}
+              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-bold text-white hover:bg-ink-2 disabled:opacity-50"
+            >
+              {saving && <Loader2 className="size-4 animate-spin" aria-hidden />} Save
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  )
+}

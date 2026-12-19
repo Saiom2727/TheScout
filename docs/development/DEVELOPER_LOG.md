@@ -1347,3 +1347,37 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - Double-digit scores not rendered; the shrink-to-fit is untested on real data.
+
+## 2026-12-19: Crop and zoom editor for profile photos and team logos
+
+**Phase:** pilot readiness · **Branch:** `v2`
+
+**Implemented / changed**
+
+- Picking a profile photo or team logo now opens an "Adjust photo" / "Adjust logo" dialog instead of auto-cropping. You can drag to position it, zoom with the slider, +/- buttons, mouse wheel or pinch, or use arrow keys and +/- when the stage has focus. The frame is a circle for photos and the badge's rounded square for logos, and the area outside it shows dimmed. Live previews use the real `Avatar` / `TeamBadge` components at lg/md/sm.
+- Photos (`cover`) always fill the frame (zoom 1–4×, panning stops at the edges). Logos (`contain`) start fully visible on a transparent square, as before. They can be shrunk to 0.3× for more padding or zoomed in until a wide crest fills the badge.
+- A new **Adjust** button re-opens the editor on the saved image. It is fetched back from storage, so it re-crops the 512px version, not the original.
+- Output is unchanged: a 512px square WebP made on the device, uploaded to `v2-avatars`.
+
+**Key files / modules**
+
+- `src/features/identity/crop.ts` (+ `crop.test.ts`): pure crop geometry (layout, clamping, zoom about a point).
+- `src/features/identity/image-cropper.tsx`: the dialog and `renderCrop`.
+- `src/features/identity/photo-upload.tsx`: opens the editor and adds Adjust; the old `toAvatarBlob` was removed.
+- `tests/e2e/profile-photo.spec.ts`, `tests/e2e/team-logo.spec.ts`: go through the editor. The logo spec checks that an untouched wide logo keeps a transparent corner and that Adjust + zoom-in fills it.
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx playwright test profile-photo team-logo`: 2 passed (local Supabase).
+- Temporary screenshot spec (not committed), desktop 1280 and Pixel 7: drag and zoom in the dialog work, no horizontal overflow (scrollWidth = viewport).
+- `npx tsc --noEmit`, `npx eslint .`, `npx prettier --check src tests`, `npm test` (95 passed): clean.
+
+**Incomplete / known limitations / bugs**
+
+- Pinch zoom was not tested on a real touch device; only mouse drag, buttons and keyboard ran in automated tests.
+- Adjust works from the stored 512px image, so zooming far into an already-cropped photo loses sharpness. Keeping originals would need a second stored file.
+- `TeamBadge` still adds 8% inner padding around logos, so a logo zoomed to fill the frame still sits slightly inside the badge. The previews show this accurately.

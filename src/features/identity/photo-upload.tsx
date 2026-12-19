@@ -1,45 +1,23 @@
 'use client'
 
-import { useRef, useState, useTransition } from 'react'
-import { Camera, Loader2, Trash2 } from 'lucide-react'
+import { useCallback, useRef, useState, useTransition } from 'react'
+import { Camera, Crop, Loader2, Trash2 } from 'lucide-react'
 import { AVATAR_BUCKET } from '@/lib/avatar'
 import { createClient } from '@/lib/supabase/client'
 import { Avatar } from '@/ui/misc'
 import type { ActionResult } from '@/lib/result'
 import { setAvatar } from './actions'
+import { ImageCropper } from './image-cropper'
 
 const SIZE = 512
 
 /**
- * Shrink to a 512px square WebP in the browser (no full-size upload).
- * `cover` centre-crops (photos); `contain` keeps the whole image on a
- * transparent square (logos and crests).
- */
-async function toAvatarBlob(file: File, fit: 'cover' | 'contain'): Promise<Blob> {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = SIZE
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('no canvas')
-  ctx.imageSmoothingQuality = 'high'
-  if (fit === 'contain') {
-    const scale = Math.min(SIZE / bmp.width, SIZE / bmp.height)
-    const w = bmp.width * scale
-    const h = bmp.height * scale
-    ctx.drawImage(bmp, (SIZE - w) / 2, (SIZE - h) / 2, w, h)
-  } else {
-    const side = Math.min(bmp.width, bmp.height)
-    ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, SIZE, SIZE)
-  }
-  bmp.close()
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.85))
-  if (!blob) throw new Error('encode failed')
-  return blob
-}
-
-/**
  * Upload a square photo into the uploader's own storage folder, then save it
  * with `save` (default: your profile photo). Also used for team pictures.
+ * Picking a file (or "Adjust" on the current one) opens a crop editor; the
+ * result is a 512px square WebP made on the device. `cover` photos always
+ * fill the frame; `contain` logos can also be shrunk onto a transparent
+ * square.
  */
 export function PhotoUpload({
   userId,
@@ -51,7 +29,7 @@ export function PhotoUpload({
   title = 'Profile photo',
   square = false,
   fit = 'cover',
-  hint = 'Square crop, resized on your device before upload.',
+  hint = 'Position and zoom it after picking; resized on your device before upload.',
 }: {
   userId: string
   name: string
@@ -68,14 +46,36 @@ export function PhotoUpload({
   const [preview, setPreview] = useState<string | null>(current)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState<Blob | null>(null)
   const [, start] = useTransition()
+  const noun = fileStem === 'team' ? 'logo' : 'photo'
 
-  async function upload(file: File) {
+  const cropError = useCallback((text: string) => {
+    setEditing(null)
+    setMessage({ ok: false, text })
+  }, [])
+
+  /** Re-open the editor on the image already saved. */
+  async function adjust() {
+    if (!preview) return
     setMessage(null)
-    if (!file.type.startsWith('image/')) return setMessage({ ok: false, text: 'Pick an image file.' })
     setBusy(true)
     try {
-      const blob = await toAvatarBlob(file, fit)
+      const res = await fetch(preview)
+      if (!res.ok) throw new Error(String(res.status))
+      setEditing(await res.blob())
+    } catch {
+      setMessage({ ok: false, text: `Couldn’t load the current ${noun}. Upload it again instead.` })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function upload(blob: Blob) {
+    setEditing(null)
+    setMessage(null)
+    setBusy(true)
+    try {
       const path = `${userId}/${fileStem}-${Date.now()}.webp`
       const supabase = createClient()
       const { error } = await supabase.storage
@@ -90,10 +90,9 @@ export function PhotoUpload({
       setPreview(URL.createObjectURL(blob))
       setMessage({ ok: true, text: fileStem === 'team' ? 'Logo updated.' : 'Photo updated.' })
     } catch {
-      setMessage({ ok: false, text: 'Couldn’t use that image. Try a JPG or PNG.' })
+      setMessage({ ok: false, text: 'Couldn’t upload that image. Try again.' })
     } finally {
       setBusy(false)
-      if (input.current) input.current.value = ''
     }
   }
 
@@ -124,9 +123,7 @@ export function PhotoUpload({
         <div className="flex flex-wrap gap-2">
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-bold text-white focus-within:ring-4 focus-within:ring-volt/60">
             <Camera className="size-4" aria-hidden />
-            {preview
-              ? `Change ${fileStem === 'team' ? 'logo' : 'photo'}`
-              : `Upload ${fileStem === 'team' ? 'logo' : 'photo'}`}
+            {preview ? `Change ${noun}` : `Upload ${noun}`}
             <input
               ref={input}
               type="file"
@@ -135,10 +132,25 @@ export function PhotoUpload({
               disabled={busy}
               onChange={(e) => {
                 const f = e.currentTarget.files?.[0]
-                if (f) void upload(f)
+                e.currentTarget.value = '' // so picking the same file again still fires
+                if (!f) return
+                if (!f.type.startsWith('image/'))
+                  return setMessage({ ok: false, text: 'Pick an image file.' })
+                setMessage(null)
+                setEditing(f)
               }}
             />
           </label>
+          {preview && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void adjust()}
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-ink/80 ring-1 ring-ink/15 hover:bg-ink/5"
+            >
+              <Crop className="size-4" aria-hidden /> Adjust
+            </button>
+          )}
           {preview && (
             <button
               type="button"
@@ -168,6 +180,19 @@ export function PhotoUpload({
           </p>
         )}
       </div>
+      {editing && (
+        <ImageCropper
+          source={editing}
+          fit={fit}
+          size={SIZE}
+          kind={noun}
+          name={name}
+          color={color}
+          onCancel={() => setEditing(null)}
+          onConfirm={(blob) => void upload(blob)}
+          onError={cropError}
+        />
+      )}
     </section>
   )
 }

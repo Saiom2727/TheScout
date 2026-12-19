@@ -15,7 +15,20 @@ test('profile photo: upload, shown on profile and in the header, then removed', 
     mimeType: 'image/png',
     buffer: PNG,
   })
+  // The crop editor opens; zoom in a little and save.
+  const editor = page.getByRole('dialog', { name: 'Adjust photo' })
+  await expect(editor).toBeVisible()
+  await editor.getByRole('button', { name: 'Zoom in' }).click()
+  await editor.getByRole('button', { name: 'Save' }).click()
+  await expect(editor).toBeHidden()
   await expect(page.getByRole('status')).toHaveText('Photo updated.')
+
+  // "Adjust" reopens the editor on the saved photo; cancelling changes nothing.
+  await page.getByRole('button', { name: 'Adjust' }).click()
+  await expect(editor).toBeVisible()
+  await expect(editor.locator('img')).toBeVisible()
+  await editor.getByRole('button', { name: 'Cancel' }).click()
+  await expect(editor).toBeHidden()
 
   await page.goto(`/u/${handle}`)
   const img = page.locator('header img[src*="/v2-avatars/"]').first()
