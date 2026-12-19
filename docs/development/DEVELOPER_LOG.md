@@ -2090,3 +2090,34 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - No committed test asserts the list's dark colours.
+
+## 2026-12-19: iOS install popup: step-by-step Add to Home Screen
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User report: on iPhone the "install" popup "does nothing". iOS has no install API for websites (no `beforeinstallprompt`); the only way is Share → Add to Home Screen, done by the person. The popup showed one line of text and no button, so it looked broken.
+- iPhone/iPad in a browser (Safari, and Chrome/Edge/Firefox on iOS 16.4+): the popup has a "Show me how" button that opens three steps with the Share and Add-to-Home-Screen icons.
+- In-app browsers (Instagram, Facebook, LinkedIn, Snapchat, TikTok, X, WeChat, LINE), which can't add to the Home Screen: the popup says to open the page in Safari first, and how.
+- iPadOS (reports itself as a Mac) now counts as iOS when the device has a touch screen.
+- Android/desktop Install button unchanged. Manifest, Apple touch icon and `appleWebApp` metadata were already in place.
+
+**Key files / modules**
+
+- `src/features/shell/pwa.tsx`, `tests/e2e/pwa-install.spec.ts` (new)
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit`, eslint: clean.
+- New `pwa-install.spec.ts` (Chromium with an iPhone Safari or Instagram user agent, 390×844): steps open, axe passes, dismissal persists across reload; Instagram shows the Safari message and no steps. 2 passed. Screenshot of the open steps checked.
+- `npx playwright test mobile a11y service-worker pwa-install`: all passed.
+
+**Incomplete / known limitations / bugs**
+
+- Not tried on a real iPhone or iPad: the tests fake the user agent in Chromium. Safari's Share button position differs by iOS version and settings (bottom bar, top bar, or behind •••); the wording covers both.
+- In-app browser detection is by user agent, so apps not on the list get the Safari steps.
