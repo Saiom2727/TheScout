@@ -28,6 +28,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: '#0c0d10',
   colorScheme: 'light dark',
+  // Lets iOS report the notch and home-indicator insets (env(safe-area-inset-*)),
+  // which the header, tab bar and full-screen tools pad by. Without it they are 0
+  // and the tab bar sits under the home indicator in the installed app.
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

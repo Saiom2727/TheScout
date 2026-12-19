@@ -227,7 +227,7 @@ export function TapPad({
           role="dialog"
           aria-modal="true"
           aria-label={choosingAssist ? 'Who assisted?' : 'Which player?'}
-          className="fixed inset-0 z-50 flex flex-col bg-ink/95 p-4"
+          className="fixed inset-0 z-50 flex flex-col bg-ink/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]"
         >
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display text-2xl font-extrabold uppercase">

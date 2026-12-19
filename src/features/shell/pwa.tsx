@@ -65,7 +65,7 @@ export function PwaSupport() {
     <div
       role="dialog"
       aria-label="Install The Scout"
-      className="fixed inset-x-3 bottom-24 z-50 rounded-2xl bg-ink p-4 text-white shadow-xl md:bottom-6 md:left-auto md:right-6 md:max-w-sm"
+      className="fixed inset-x-3 bottom-[calc(6rem_+_env(safe-area-inset-bottom))] z-50 rounded-2xl bg-ink p-4 text-white shadow-xl md:bottom-6 md:left-auto md:right-6 md:max-w-sm"
     >
       <div className="flex items-center gap-3">
         <Download className="size-5 shrink-0 text-volt" aria-hidden />

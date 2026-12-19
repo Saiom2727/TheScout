@@ -98,7 +98,7 @@ export function PersonMatches({
   const active = TABS.find((t) => t.key === tab)!
   const count = tab === 'involved' ? involved.length : squad.length
   return (
-    <section id="matches" className="scroll-mt-20">
+    <section id="matches" className="scroll-mt-[calc(5rem_+_env(safe-area-inset-top))]">
       <SectionTitle count={count}>Matches</SectionTitle>
       <nav aria-label="Match history" className="mb-2 flex flex-wrap gap-1.5">
         {TABS.map((t) => {

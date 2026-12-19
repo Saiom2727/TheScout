@@ -20,7 +20,7 @@ export async function SiteHeader() {
   const signedIn = !!viewer
   return (
     <>
-      <header className="sticky top-0 z-40 h-16 border-b border-ink/5 bg-paper/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 box-content h-16 border-b border-ink/5 bg-paper/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Logo />
           <DesktopNav signedIn={signedIn} unread={unread} />

@@ -5,7 +5,9 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
     <>
       <SiteHeader />
       {/* bottom padding leaves room for the mobile tab bar */}
-      <main className="flex flex-1 flex-col pb-24 md:pb-0">{children}</main>
+      <main className="flex flex-1 flex-col pb-[calc(6rem_+_env(safe-area-inset-bottom))] md:pb-0">
+        {children}
+      </main>
     </>
   )
 }

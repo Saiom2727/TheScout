@@ -2148,3 +2148,36 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - E2E tests not run locally for this change. CI skipped them on every run since `60c9ac8`, so any e2e failure from those commits would first show on the next run.
+
+## 2026-12-19: Installed iPhone app: tab bar above the home indicator
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User screenshot (iPhone, app added to the Home Screen): the Home/Cups/Teams/Discover labels sat under the home indicator. The tab bar already had `pb-[env(safe-area-inset-bottom)]`, but iOS reports the insets as 0 unless the viewport has `viewport-fit=cover`, which it didn't.
+- Root viewport now sets `viewportFit: 'cover'`. With it, the page also draws under the status bar (the app uses `black-translucent`), so:
+  - Sticky header: `pt-[env(safe-area-inset-top)]` with `box-content`, so its 64px row stays below the clock.
+  - Site `<main>` bottom padding, the install popup's position and the profile `#matches` scroll offset add the inset.
+  - Focus layout (scoring pad) pads the top; the scoring pad's full-screen player sheet pads top and bottom.
+- No change where the insets are 0 (desktop, Android, iPhone Safari tab without notch areas).
+
+**Key files / modules**
+
+- `src/app/layout.tsx`, `src/features/shell/header.tsx`, `src/app/(site)/layout.tsx`, `src/app/(focus)/layout.tsx`, `src/features/shell/pwa.tsx`, `src/features/matches/tap-pad.tsx`, `src/features/identity/person-matches.tsx`, `tests/e2e/mobile.spec.ts`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npm run typecheck`, `npm run lint`, `npm run format:check`: clean.
+- New `mobile.spec.ts` test: checks the viewport meta has `viewport-fit=cover`, then fakes iPhone insets (top 47px, bottom 34px) with `Emulation.setSafeAreaInsetsOverride`; the tab bar still reaches the bottom edge, its links end at least 34px above it, and the header logo sits below 47px. Passed.
+- Screenshot of `/teams` at 390×844, dark, same emulated insets: header below the status-bar area, tab labels clear of the bottom 34px.
+- `npx playwright test mobile pwa-install a11y dark-mode service-worker match-photos`: 22 passed.
+
+**Incomplete / known limitations / bugs**
+
+- Not checked on a real iPhone; the insets were emulated in Chrome. An already-installed Home Screen app may need to be closed and reopened to load the new page.
+- Light-mode status bar readability: KI-166.
