@@ -104,3 +104,39 @@ export const getActivePlayers = cache(async (teamId: string) => {
     .order('jersey_number', { ascending: true, nullsFirst: false })
   return data ?? []
 })
+
+export type MatchPhoto = {
+  id: string
+  path: string
+  caption: string | null
+  width: number
+  height: number
+  created_at: string
+  uploaded_by: string | null
+  uploader: { handle: string; display_name: string } | null
+}
+
+/** The match's photo album, oldest first, with who posted each one. */
+export async function getMatchPhotos(matchId: string): Promise<MatchPhoto[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('match_photos')
+    .select(
+      'id, path, caption, width, height, created_at, uploaded_by, profile:profiles!match_photos_uploaded_by_fkey(actor:actors!profiles_actor_id_fkey(handle, display_name))',
+    )
+    .eq('match_id', matchId)
+    .order('created_at')
+  return (data ?? []).map(({ profile, ...p }) => ({ ...p, uploader: profile?.actor ?? null }))
+}
+
+/** What the viewer may do with the match's photos (the DB enforces the same rules). */
+export async function getMatchPhotoRights(
+  matchId: string,
+): Promise<{ canAdd: boolean; canModerate: boolean; meId: string | null }> {
+  const me = await getMe()
+  if (!me) return { canAdd: false, canModerate: false, meId: null }
+  const supabase = await createClient()
+  const { data } = await supabase.rpc('match_photo_rights', { p_match: matchId }).single()
+  const r = data as { can_add: boolean | null; can_moderate: boolean | null } | null
+  return { canAdd: !!r?.can_add, canModerate: !!r?.can_moderate, meId: me.id }
+}

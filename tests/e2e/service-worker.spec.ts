@@ -6,7 +6,9 @@ async function withServiceWorker(page: Page) {
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
     if (!navigator.serviceWorker.controller) {
-      await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }))
+      await new Promise((r) =>
+        navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }),
+      )
     }
   })
 }
@@ -28,7 +30,10 @@ test('service worker: one failed page load is retried, not shown as offline', as
   expect(failures).toBe(2)
 })
 
-test('service worker: offline page shows when really offline, and Try again recovers', async ({ page, context }) => {
+test('service worker: offline page shows when really offline, and Try again recovers', async ({
+  page,
+  context,
+}) => {
   await withServiceWorker(page)
   await context.route(
     (url) => isNavigation(url.href),

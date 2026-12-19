@@ -29,6 +29,23 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261219150000_match_photos.sql`
+
+- **Date written:** 2026-12-19 · **Phase:** pilot readiness
+- **Summary:** feature. A photo album on each match.
+- **Objects:**
+  - `v2.match_photos` (new): `match_id` (cascade), `uploaded_by` (default `auth.uid()`, set null if the profile goes), `path` (unique, `<match>/<uploader>/<timestamp>.(webp|jpg)`, must sit under its own match), `caption` (≤ 140), `width`, `height`, `created_at`. RLS: public read; insert by squad and staff; delete by the uploader or a moderator.
+  - `private.match_photos_before_insert` trigger: the path's folder must be the uploader's; at most **30 per match** (serialised with an advisory lock per match).
+  - `private.can_add_match_photo(match)` (new): scorers, organisers, admins of either team, and active squad members of either team.
+  - `private.can_moderate_match_photos(match)` (new): scorers, organisers, and admins of either team.
+  - `private.match_photo_path_match(name)` (new): parses the match id from a storage path; returns null for a malformed one instead of raising a cast error.
+  - `v2.match_photo_rights(match)` (new, anon + authenticated): `(can_add, can_moderate)` for the UI.
+  - Bucket `v2-match-photos` (new): public read, 2 MB, WebP/JPEG. Storage policies: upload into your own folder of a match you can add to; read/delete your own files or as a moderator.
+- **Tests:** `supabase/tests/database/13_match_photos.test.sql` (17).
+- **Destructive?** No. Additive only.
+- **Applied:** v2-local ✓ 2026-12-19 · v2-demo ☐ · final ☐
+- **Rollback:** drop the table, its trigger function, the four functions, the three `v2 match photos` storage policies and the bucket (after emptying it).
+
 ### `20261219140000_friendly_confirmers.sql`
 
 - **Date written:** 2026-12-19 · **Phase:** pilot readiness

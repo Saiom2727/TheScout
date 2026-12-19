@@ -8,7 +8,15 @@ import { EVENT_LABELS, type EventRow, type MatchRow } from '@/lib/sports/types'
 import { deleteMatch, deleteMatchEvent } from '@/features/matches/actions'
 import { LiveRefresher, ScorekeeperPanel, UnknownPlayerPicker } from '@/features/matches/components'
 import { StatusChip, TrustBadge } from '@/features/matches/match-card'
-import { getActivePlayers, getMatch, getMatchEvents, getMatchPermission } from '@/features/matches/queries'
+import { MatchPhotos } from '@/features/matches/match-photos'
+import {
+  getActivePlayers,
+  getMatch,
+  getMatchEvents,
+  getMatchPermission,
+  getMatchPhotoRights,
+  getMatchPhotos,
+} from '@/features/matches/queries'
 import { confirmFriendly, remindFriendly, resubmitFriendly } from '@/features/notifications/actions'
 import { DisputeForm } from '@/features/notifications/components'
 import { getMyManagedTeams } from '@/features/teams/queries'
@@ -38,11 +46,13 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
       ? Promise.all([getActivePlayers(match.home.id), getActivePlayers(match.away.id)])
       : [[], []]
   const permissionP = getMatchPermission(match)
-  const [events, permission, [homePlayers, awayPlayers], friendly] = await Promise.all([
+  const [events, permission, [homePlayers, awayPlayers], friendly, photos, photoRights] = await Promise.all([
     getMatchEvents(id),
     permissionP,
     playersIfAllowed(permissionP),
     match.kind === 'friendly' && match.logged_by_team ? friendlyRole(match) : null,
+    getMatchPhotos(id),
+    getMatchPhotoRights(id),
   ])
 
   const winner = matchWinner(match)
@@ -173,6 +183,15 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           homePlayers={homePlayers}
           awayPlayers={awayPlayers}
         />
+        {(photos.length > 0 || photoRights.canAdd) && (
+          <MatchPhotos
+            matchId={match.id}
+            photos={photos}
+            canAdd={photoRights.canAdd}
+            canModerate={photoRights.canModerate}
+            meId={photoRights.meId}
+          />
+        )}
       </div>
     </div>
   )

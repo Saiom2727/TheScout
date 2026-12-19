@@ -1545,3 +1545,44 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - Users who already have the old service worker get the fix the next time the browser checks for an update (on a page load), not instantly.
 - If the network fails twice in a row within 400 ms, the offline page still shows, but now it recovers by itself when the browser reports it's back online, or with Try again.
+
+## 2026-12-19: Match photos
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- A **Photos** section on the match page: a grid of thumbnails that open in a full-size viewer (previous/next buttons and arrow keys, caption, who posted it and when).
+- **Adding (decided 2026-12-19):** active squad members of either team, the match's scorers and organisers, and admins of either team, at any time. You can pick several at once and give each an optional caption (≤ 140 chars). A match holds at most 30.
+- **Removing:** the uploader, or a moderator (organisers/scorers of the match, admins of either team).
+- Photos are resized on the device: ≤ 1600px for the viewer plus a ≤ 480px thumbnail for the grid, WebP, or JPEG where the browser can't encode WebP (older Safari). The files go straight to storage; a server action then saves the rows, and removes the uploaded files again if that fails.
+- The section is hidden for people who can't add photos when there are none.
+
+**Key files / modules**
+
+- `supabase/migrations/20261219150000_match_photos.sql` (see DATABASE_CHANGELOG), `supabase/tests/database/13_match_photos.test.sql`
+- `src/features/matches/match-photos.tsx` (grid, picker + captions, viewer), `actions.ts` (`addMatchPhotos`, `deleteMatchPhoto`), `queries.ts` (`getMatchPhotos`, `getMatchPhotoRights`), `src/lib/match-photos.ts`
+- `src/app/(site)/matches/[id]/page.tsx`, `src/lib/supabase/database.types.ts` (regenerated)
+- `tests/e2e/match-photos.spec.ts`
+
+**Decisions (and why)**
+
+- A separate thumbnail file per photo: image transformations are off locally and a paid feature on hosted Supabase, and 30 full-size photos would be several MB on a phone.
+- Storage paths are `<match>/<uploader>/<timestamp>`, so storage policies can check both the match and the uploader from the name alone.
+
+**Database changes**
+
+- Migration `20261219150000_match_photos.sql` (applied to: v2-local).
+
+**Tests run and outcomes**
+
+- `supabase test db`: 05–13 ok, including the new 13 (17 checks: rights, adding, folder rule, path under the match, storage upload rules, malformed path, public read, delete rules, 30 limit). 01–04 fail on leftover local data, as before.
+- `npx playwright test`: 61 passed, 2 skipped. The new test adds two photos with a caption, views them, removes one, and checks that a signed-in fan sees the album with no add or remove. It runs axe on the page with photos.
+- After the e2e run, the local bucket held exactly the files of the remaining photo (2 objects, 0 orphans), so removing a photo deletes its files.
+- `npx tsc --noEmit`, `npx eslint .`, `npm test` (95 passed): clean.
+
+**Incomplete / known limitations / bugs**
+
+- Not on the demo yet (KI-159). Deleting a match leaves its photo files in storage (KI-158).
+- No reporting/flagging of photos beyond moderators removing them, and no notifications when photos are added.
+- The JPEG fallback path for browsers without WebP encoding wasn't exercised (tests run in Chrome).

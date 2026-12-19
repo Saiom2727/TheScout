@@ -3,11 +3,13 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
+import { getMe } from '@/lib/auth/viewer'
 import { reportError } from '@/lib/errors'
 import { dbErrorMessage, formFields, invalid, optionalInt, optionalText } from '@/lib/forms'
 import { fail, ok, type ActionResult } from '@/lib/result'
 import { createClient } from '@/lib/supabase/server'
 import { zonedLocalToUtc } from '@/lib/time'
+import { MATCH_PHOTO_BUCKET, MAX_CAPTION, MAX_MATCH_PHOTOS, thumbPath } from '@/lib/match-photos'
 
 type State = ActionResult | null
 
@@ -229,4 +231,76 @@ export async function deleteMatch(matchId: string, backTo: string): Promise<Acti
   if (!data?.length) return fail('Only organisers can delete a match.')
   revalidatePath('/', 'layout')
   redirect(/^\/(?![/\\])/.test(backTo) ? backTo : '/tournaments')
+}
+
+const photoInput = z.object({
+  path: z.string(),
+  caption: optionalText(MAX_CAPTION),
+  width: z.number().int().min(1).max(4096),
+  height: z.number().int().min(1).max(4096),
+})
+
+/**
+ * Save photos the browser already uploaded to storage (full + thumbnail
+ * each). If the rows can't be saved, the uploaded files are removed again.
+ */
+export async function addMatchPhotos(
+  matchId: string,
+  photos: z.input<typeof photoInput>[],
+): Promise<ActionResult> {
+  const me = await getMe()
+  if (!me) return fail('Sign in first.')
+  const parsed = z.array(photoInput).min(1).max(MAX_MATCH_PHOTOS).safeParse(photos)
+  if (!z.uuid().safeParse(matchId).success || !parsed.success)
+    return fail('That upload didn’t work. Try again.')
+  const own = new RegExp(`^${matchId}/${me.id}/\\d{10,16}\\.(webp|jpg)$`)
+  const supabase = await createClient()
+  const files = parsed.data.flatMap((p) => [p.path, thumbPath(p.path)])
+  if (!parsed.data.every((p) => own.test(p.path))) {
+    await supabase.storage
+      .from(MATCH_PHOTO_BUCKET)
+      .remove(files.filter((f) => f.startsWith(`${matchId}/${me.id}/`)))
+    return fail('That upload didn’t work. Try again.')
+  }
+  const { error } = await supabase.from('match_photos').insert(
+    parsed.data.map((p) => ({
+      match_id: matchId,
+      path: p.path,
+      caption: p.caption ?? null,
+      width: p.width,
+      height: p.height,
+    })),
+  )
+  if (error) {
+    await supabase.storage.from(MATCH_PHOTO_BUCKET).remove(files)
+    if (error.code !== 'P0001' && error.code !== '42501')
+      reportError(error, { where: 'matches.addMatchPhotos', code: error.code ?? 'none' })
+    return fail(
+      error.code === '42501' ? 'Only the two squads and match staff can add photos.' : dbErrorMessage(error),
+    )
+  }
+  revalidatePath(`/matches/${matchId}`)
+  const n = parsed.data.length
+  return ok(undefined, n === 1 ? 'Photo added.' : `${n} photos added.`)
+}
+
+/** Remove a photo (its uploader, or a match/team admin) and its files. */
+export async function deleteMatchPhoto(photoId: string, matchId: string): Promise<ActionResult> {
+  if (!z.uuid().safeParse(photoId).success) return fail('Photo not found.')
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('match_photos')
+    .delete()
+    .eq('id', photoId)
+    .eq('match_id', matchId)
+    .select('path')
+  if (error) return fail(dbErrorMessage(error))
+  const row = data?.[0]
+  if (!row) return fail('Only whoever posted it or a match admin can remove this photo.')
+  const { error: storageError } = await supabase.storage
+    .from(MATCH_PHOTO_BUCKET)
+    .remove([row.path, thumbPath(row.path)])
+  if (storageError) reportError(storageError, { where: 'matches.deleteMatchPhoto', code: 'storage' })
+  revalidatePath(`/matches/${matchId}`)
+  return ok(undefined, 'Photo removed.')
 }

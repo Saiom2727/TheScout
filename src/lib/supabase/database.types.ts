@@ -671,6 +671,55 @@ export type Database = {
           },
         ]
       }
+      match_photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          height: number
+          id: string
+          match_id: string
+          path: string
+          uploaded_by: string | null
+          width: number
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          height: number
+          id?: string
+          match_id: string
+          path: string
+          uploaded_by?: string | null
+          width: number
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          height?: number
+          id?: string
+          match_id?: string
+          path?: string
+          uploaded_by?: string | null
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'match_photos_match_id_fkey'
+            columns: ['match_id']
+            isOneToOne: false
+            referencedRelation: 'matches'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'match_photos_uploaded_by_fkey'
+            columns: ['uploaded_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       matches: {
         Row: {
           away_pens: number | null
@@ -1678,6 +1727,7 @@ export type Database = {
         Returns: string
       }
       mark_notifications_read: { Args: Record<PropertyKey, never>; Returns: undefined }
+      match_photo_rights: { Args: { p_match: string }; Returns: Record<string, unknown> }
       min_signup_age: { Args: Record<PropertyKey, never>; Returns: number }
       my_conversations: {
         Args: Record<PropertyKey, never>
