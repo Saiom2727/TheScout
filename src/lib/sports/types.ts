@@ -2,6 +2,9 @@ import type { Database } from '@/lib/supabase/database.types'
 
 type Enums = Database['v2']['Enums']
 export type MatchStatus = Enums['match_status']
+
+/** A match has been played (or is being played): its score, shoot-out and events are public. */
+export const isPlayed = (status: MatchStatus) => status === 'live' || status === 'finished'
 export type TrustLevel = Enums['trust_level']
 export type EventType = Enums['event_type']
 export type CompetitionFormat = Enums['competition_format']

@@ -1766,3 +1766,35 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - Still no committed e2e test for the social-off home feed (KI-160).
+
+## 2026-12-19: Match events stay hidden until kick-off
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User feedback (screenshot, demo site): a visitor could see goals and "Pens 0–0" on a match that was still scheduled. The match page showed every non-voided event whatever the match status.
+- New `isPlayed(status)` helper (`live` or `finished`) in `src/lib/sports/types.ts`.
+- Match page: when the match isn't live or finished, events are only loaded for the match's scorers or organisers (`getMatchPermission`). Visitors see "Kick-off hasn't happened yet. Goals and cards show here once the match is live." Postponed and cancelled matches get their own message. If staff can see events on an unplayed match, a note says they're hidden from everyone else, so the events can be cleaned up. The shoot-out line now only shows when the score does.
+- Share card (`/share/match/[id]`) redirects to the match page unless the match is live or finished.
+- Photos are unchanged: they can be posted before kick-off by design.
+- Stats (team, tournament, player) already counted live/finished matches only, so they needed no change.
+
+**Key files / modules**
+
+- `src/app/(site)/matches/[id]/page.tsx`, `src/app/(site)/share/match/[id]/page.tsx`, `src/lib/sports/types.ts`
+
+**Database changes**
+
+- None. The `match_events` public read policy is unchanged (KI-162).
+
+**Tests run and outcomes**
+
+- `npm run typecheck`, eslint on the changed folders, `prettier --check` on the changed files: clean. `npm test`: 101 passed.
+- Manual check against the local stack (`next dev` on the local Supabase). One finished match with 3 events was set to `scheduled` with triggers off, to copy the demo data. As a signed-out visitor, its page showed the kick-off message and no event list, and `/share/match/<id>` returned 307 to the match page. A finished match still showed its event list. The match was then set back to `finished`.
+
+**Incomplete / known limitations / bugs**
+
+- The scorer's view of an unplayed match with events (the note above the list) was not checked in a browser. That needs a signed-in scorer.
+- No committed e2e test for this.
+- KI-162: the DB still returns those events to direct API reads, and the demo data still has the stale rows.

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { BellRing, ChevronLeft, MapPin } from 'lucide-react'
 import { z } from 'zod'
 import { matchWinner } from '@/lib/sports/standings'
-import { EVENT_LABELS, type EventRow, type MatchRow } from '@/lib/sports/types'
+import { EVENT_LABELS, isPlayed, type EventRow, type MatchRow } from '@/lib/sports/types'
 import { deleteMatch, deleteMatchEvent } from '@/features/matches/actions'
 import { LiveRefresher, ScorekeeperPanel, UnknownPlayerPicker } from '@/features/matches/components'
 import { StatusChip, TrustBadge } from '@/features/matches/match-card'
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!z.uuid().safeParse(id).success) return { title: 'Match' }
   const m = await getMatch(id)
   if (!m) return { title: 'Match' }
-  const score = m.status === 'live' || m.status === 'finished' ? ` ${m.home_score}–${m.away_score} ` : ' vs '
+  const score = isPlayed(m.status) ? ` ${m.home_score}–${m.away_score} ` : ' vs '
   return { title: `${m.home.name}${score}${m.away.name}` }
 }
 
@@ -46,8 +46,12 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
       ? Promise.all([getActivePlayers(match.home.id), getActivePlayers(match.away.id)])
       : [[], []]
   const permissionP = getMatchPermission(match)
+  // Events and the shoot-out go public at kick-off. Before that (or once
+  // postponed/cancelled) only the match's scorers see any, e.g. to clean up a
+  // goal logged by mistake.
+  const played = isPlayed(match.status)
   const [events, permission, [homePlayers, awayPlayers], friendly, photos, photoRights] = await Promise.all([
-    getMatchEvents(id),
+    played ? getMatchEvents(id) : permissionP.then((p) => (p ? getMatchEvents(id) : [])),
     permissionP,
     playersIfAllowed(permissionP),
     match.kind === 'friendly' && match.logged_by_team ? friendlyRole(match) : null,
@@ -56,7 +60,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   ])
 
   const winner = matchWinner(match)
-  const showScore = match.status === 'live' || match.status === 'finished'
+  const showScore = played
   const backHref = match.edition ? `/tournaments/${match.edition.slug}` : '/tournaments'
 
   return (
@@ -115,7 +119,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
                   )}
                 </p>
               )}
-              {match.home_pens != null && match.away_pens != null && (
+              {showScore && match.home_pens != null && match.away_pens != null && (
                 <p className="mt-1 text-sm font-semibold text-white/80">
                   Pens {match.home_pens}–{match.away_pens}
                 </p>
@@ -271,9 +275,20 @@ function Timeline({
   return (
     <section className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
       <h2 className="mb-4 font-display text-2xl font-extrabold uppercase">Match events</h2>
+      {!isPlayed(match.status) && events.length > 0 && (
+        <p className="mb-3 rounded-2xl bg-live/10 p-3 text-sm">
+          Only scorekeepers can see these: the match isn’t live, so they stay hidden from everyone else.
+        </p>
+      )}
       {events.length === 0 ? (
         <p className="py-4 text-center text-sm text-ink/65">
-          {match.status === 'scheduled' ? 'Kick-off hasn’t happened yet.' : 'No goals or cards logged.'}
+          {match.status === 'scheduled'
+            ? 'Kick-off hasn’t happened yet. Goals and cards show here once the match is live.'
+            : match.status === 'postponed'
+              ? 'This match was postponed.'
+              : match.status === 'cancelled'
+                ? 'This match was cancelled.'
+                : 'No goals or cards logged.'}
         </p>
       ) : (
         <ol className="relative flex flex-col gap-1">

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { z } from 'zod'
 import { avatarUrl } from '@/lib/avatar'
+import { isPlayed } from '@/lib/sports/types'
 import { env } from '@/lib/env'
 import { getMatch, getMatchEvents } from '@/features/matches/queries'
 import { ShareStudio } from '@/features/share/studio'
@@ -22,8 +23,11 @@ const TRUST: Record<string, TrustLabel> = {
 export default async function ShareMatchPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!z.uuid().safeParse(id).success) notFound()
-  const [m, events] = await Promise.all([getMatch(id), getMatchEvents(id)])
+  const m = await getMatch(id)
   if (!m) notFound()
+  // Nothing to share before kick-off (or for a postponed/cancelled match).
+  if (!isPlayed(m.status)) redirect(`/matches/${m.id}`)
+  const events = await getMatchEvents(id)
   // Every goal is on the card (grouped per scorer), so a 7–0 shows all 7.
   const scorers = (teamId: string) => teamScorers(events, teamId)
   const short = (t: { name: string; short_name: string | null }) =>
