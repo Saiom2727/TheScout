@@ -1502,3 +1502,22 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - To get ASS FC vs HYD FC confirmed on the demo, someone other than @omgunjalmtt must be given admin access to HYD FC (or the result can be left pending / deleted).
 - Notifications remain in-app only (KI-157).
+
+## 2026-12-19: Fix crash when using the crop editor's zoom slider
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- The zoom slider in the photo/logo crop editor crashed the app on first use. Its `onChange` read `e.currentTarget.value` inside the `setCrop` updater. React runs that updater later, and by then `currentTarget` is `null`, so it threw. The value is now read before calling `setCrop`. The wheel, drag, pinch and key handlers already read the event first, so they were unaffected.
+
+**Key files / modules**
+
+- `src/features/identity/image-cropper.tsx`
+- `tests/e2e/profile-photo.spec.ts`: now drives the slider (fill + arrow key).
+
+**Tests run and outcomes**
+
+- `npx playwright test tests/e2e/profile-photo.spec.ts tests/e2e/team-logo.spec.ts`: 2 passed.
+- Same profile-photo test against the old component: failed (timed out on the slider), confirming the test catches the bug.
+- `npx tsc --noEmit`, `npx eslint` on the changed files: clean.

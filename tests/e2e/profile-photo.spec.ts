@@ -19,6 +19,11 @@ test('profile photo: upload, shown on profile and in the header, then removed', 
   const editor = page.getByRole('dialog', { name: 'Adjust photo' })
   await expect(editor).toBeVisible()
   await editor.getByRole('button', { name: 'Zoom in' }).click()
+  // The slider used to crash the app (event read after React released it).
+  const slider = editor.getByRole('slider', { name: 'Zoom' })
+  await slider.fill('0.5')
+  await slider.press('ArrowRight')
+  await expect(editor).toBeVisible()
   await editor.getByRole('button', { name: 'Save' }).click()
   await expect(editor).toBeHidden()
   await expect(page.getByRole('status')).toHaveText('Photo updated.')

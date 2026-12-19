@@ -259,7 +259,11 @@ export function ImageCropper({
             step={0.001}
             disabled={!img}
             value={toSlider(crop.zoom)}
-            onChange={(e) => setCrop((c) => zoomAt(w, h, fit, c, fromSlider(Number(e.currentTarget.value))))}
+            onChange={(e) => {
+              // Read the value now: React clears currentTarget before the updater runs.
+              const zoom = fromSlider(Number(e.currentTarget.value))
+              setCrop((c) => zoomAt(w, h, fit, c, zoom))
+            }}
             className="h-2 w-full cursor-pointer accent-ink"
           />
           <button
