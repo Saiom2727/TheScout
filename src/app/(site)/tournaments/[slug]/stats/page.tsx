@@ -31,7 +31,7 @@ export default async function StatsPage({ params }: { params: Promise<{ slug: st
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <Board title="Top scorers" rows={scorers} value={(r) => r.goals} unit="goals" teams={teams} highlight />
-      <Board title="Assists" rows={assists} value={(r) => r.assists} unit="assists" teams={teams} />
+      <Board title="Assists" rows={assists} value={(r) => r.assists} unit="assists" teams={teams} highlight />
       <Board
         title="Discipline"
         rows={cards}

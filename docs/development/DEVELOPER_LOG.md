@@ -1671,6 +1671,7 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - `npx tsc --noEmit`, `npm run lint`, `npm run build`: clean.
 - Production build + Chrome (Playwright) screenshot of `/tournaments/king-s-league-2026/stats` at 400px wide: leader "5 GOALS", header "PLAYER … GOALS", rows 1/1/1.
+- Follow-up (same day): the Assists board got the same leader block. Screenshot: "Leader #52 Uttiyo · TridentCF · 2 ASSISTS", header "PLAYER … ASSISTS". `npx tsc --noEmit`, eslint and `npm run build` clean.
 
 **Incomplete / known limitations / bugs**
 
