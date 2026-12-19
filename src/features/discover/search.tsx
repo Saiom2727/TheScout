@@ -14,7 +14,17 @@ const NOUN: Record<DiscoverScope, string> = { people: 'people', teams: 'teams', 
  * tab; picking one opens it, and Enter with nothing picked runs the full
  * search (a plain GET of the surrounding form).
  */
-export function DiscoverSearch({ scope, defaultValue }: { scope: DiscoverScope; defaultValue: string }) {
+export function DiscoverSearch({
+  scope,
+  defaultValue,
+  id = 'discover-q',
+  placeholder = `Search ${NOUN[scope]}`,
+}: {
+  scope: DiscoverScope
+  defaultValue: string
+  id?: string
+  placeholder?: string
+}) {
   const router = useRouter()
   const listId = useId()
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -64,14 +74,14 @@ export function DiscoverSearch({ scope, defaultValue }: { scope: DiscoverScope; 
 
   return (
     <div className="relative w-full max-w-md">
-      <label htmlFor="discover-q" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         Search {NOUN[scope]}
       </label>
       <input
-        id="discover-q"
+        id={id}
         name="q"
         defaultValue={defaultValue}
-        placeholder={`Search ${NOUN[scope]}`}
+        placeholder={placeholder}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={showList}

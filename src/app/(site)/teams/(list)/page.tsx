@@ -5,6 +5,7 @@ import { getMe } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
 import { getMyManagedTeams } from '@/features/teams/queries'
 import { activePlayersOnly, TEAM_CARD_SELECT, TeamCard, type TeamCardData } from '@/features/teams/team-card'
+import { DiscoverSearch } from '@/features/discover/search'
 import { ButtonLink } from '@/ui/button'
 import { EmptyState, SectionTitle } from '@/ui/misc'
 
@@ -20,7 +21,7 @@ export default async function TeamsPage({
   searchParams: Promise<{ q?: string; all?: string }>
 }) {
   const { q, all } = await searchParams
-  const term = q?.trim().replace(/[%_,()]/g, '')
+  const term = q?.trim().replace(/[%,()*\\]/g, '')
   const me = await getMe()
   const mine = me ? await getMyManagedTeams() : []
   const browsing = !me || !mine.length || !!term || all === '1'
@@ -43,10 +44,11 @@ export default async function TeamsPage({
 
   return (
     <div>
-      <section className="relative overflow-hidden bg-ink text-white">
+      {/* Only the stripes clip: the search suggestions hang below the header. */}
+      <section className="relative bg-ink text-white">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          className="pointer-events-none absolute inset-0 overflow-hidden opacity-[0.07]"
           style={{
             backgroundImage: 'repeating-linear-gradient(115deg, #fff 0 18px, transparent 18px 64px)',
           }}
@@ -117,15 +119,11 @@ export default async function TeamsPage({
 function SearchForm({ q }: { q?: string }) {
   return (
     <form className="mt-5 w-full" role="search">
-      <label htmlFor="team-search" className="sr-only">
-        Search teams
-      </label>
-      <input
+      <DiscoverSearch
+        scope="teams"
+        defaultValue={q ?? ''}
         id="team-search"
-        name="q"
-        defaultValue={q}
         placeholder="Search by team name"
-        className="h-12 w-full max-w-md rounded-xl bg-white px-4 text-[#0c0d10] outline-none ring-2 ring-transparent placeholder:text-[#0c0d10]/55 focus:ring-volt"
       />
     </form>
   )

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { acceptDialogs, expectAccessible, freshPage, newUser, rand } from './helpers'
+import { acceptDialogs, expectAccessible, expectListNotClipped, freshPage, newUser, rand } from './helpers'
 
 async function createTeam(page: Page, name: string) {
   await page.goto('/teams/new')
@@ -142,4 +142,43 @@ test('invite picker suggests a handle typed with its underscore', async ({ brows
   const typed = handle.slice(0, handle.indexOf('_') + 3)
   await admin.getByLabel('Player @handle').pressSequentially(`@${typed}`)
   await expect(admin.getByRole('option', { name: /Pip Picker/ })).toBeVisible()
+})
+
+test('teams page search suggests teams while typing', async ({ page }) => {
+  await newUser(page, 'Tia Teams')
+  const name = `Suggesters ${rand()}`
+  const url = await createTeam(page, name)
+  await page.goto('/teams')
+  await page.getByRole('combobox', { name: 'Search teams' }).pressSequentially(name.slice(0, 12))
+  const option = page.getByRole('option', { name })
+  await expect(option).toBeVisible()
+  await expectListNotClipped(page)
+  await option.click()
+  await expect(page).toHaveURL(url)
+})
+
+test('tournaments page search: suggestions while typing, Enter filters the list', async ({ page }) => {
+  await newUser(page, 'Tom Tourney')
+  const name = `Searchable Cup ${rand()}`
+  await page.goto('/tournaments/new')
+  await page.getByLabel('Competition name').fill(name)
+  await page.getByRole('button', { name: /Create & add teams/ }).click()
+  await expect(page).toHaveURL(/\/tournaments\/[a-z0-9-]+\/manage$/)
+  const url = page.url().replace(/\/manage$/, '')
+
+  await page.goto('/tournaments')
+  const box = page.getByRole('combobox', { name: 'Search tournaments' })
+  await box.pressSequentially(name)
+  const option = page.getByRole('option', { name: new RegExp(name) })
+  await expect(option).toBeVisible()
+  await expectListNotClipped(page)
+  await box.press('Enter')
+  await expect(page).toHaveURL(/\/tournaments\?q=/)
+  await expect(page.getByText(`Results for “${name}”`)).toBeVisible()
+  await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(1)
+
+  await box.fill('')
+  await box.pressSequentially(name.slice(0, 14))
+  await page.getByRole('option', { name: new RegExp(name) }).click()
+  await expect(page).toHaveURL(url)
 })

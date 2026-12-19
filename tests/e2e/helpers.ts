@@ -95,3 +95,19 @@ export async function freshPage(browser: Browser) {
   const context = await browser.newContext()
   return context.newPage()
 }
+
+/**
+ * The open suggestion list is drawn on top, not cut off by a parent's
+ * overflow: the topmost element at the centre of its last row is in the list.
+ */
+export async function expectListNotClipped(page: Page) {
+  const list = page.getByRole('listbox')
+  const last = list.locator('li').last()
+  await expect(last).toBeVisible()
+  const onTop = await last.evaluate((li) => {
+    const r = li.getBoundingClientRect()
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return !!hit && li.closest('[role=listbox]')!.contains(hit)
+  })
+  expect(onTop, 'last suggestion row is covered or clipped').toBe(true)
+}

@@ -3,6 +3,7 @@ import {
   acceptDialogs,
   freshPage,
   expectAccessible,
+  expectListNotClipped,
   newUser,
   signUp,
   uniqueEmail,
@@ -151,6 +152,7 @@ test('discover search suggests matches while typing', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Search people' }).pressSequentially(handle.slice(0, 8))
   const option = page.getByRole('option', { name: /Sid Suggest/ })
   await expect(option).toBeVisible()
+  await expectListNotClipped(page)
   await option.click()
   await expect(page).toHaveURL(new RegExp(`/u/${handle}$`))
 })

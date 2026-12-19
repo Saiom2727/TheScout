@@ -150,12 +150,12 @@ export default async function DiscoverPage({
 
   return (
     <div>
-      <section className="relative overflow-hidden bg-ink text-white">
-        {/* centre circle of a pitch, cropped by the bottom edge */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-72 left-1/2 size-[36rem] -translate-x-1/2 rounded-full border-[3px] border-white/[0.07]"
-        />
+      <section className="relative bg-ink text-white">
+        {/* centre circle of a pitch, cropped by the bottom edge. Only this
+            layer clips: the search suggestions must hang below the header. */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -bottom-72 left-1/2 size-[36rem] -translate-x-1/2 rounded-full border-[3px] border-white/[0.07]" />
+        </div>
         <div className="relative mx-auto max-w-6xl px-4 pb-6 pt-10 sm:px-6">
           <h1 className="font-display text-5xl font-extrabold uppercase italic leading-[0.9] tracking-tight sm:text-6xl">
             Discover

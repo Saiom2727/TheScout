@@ -2032,3 +2032,34 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - `_` in ILIKE also matches any single character, so a search for `a_b` also suggests `axb`. Harmless for suggestions.
+
+## 2026-12-19: Search suggestions on the Teams and Tournaments pages; suggestion list no longer clipped
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User feedback: the Teams page (top menu) showed no suggestions while typing, and the Tournaments page had no search box.
+- Teams page: its search box is now the same `DiscoverSearch` combobox as Discover (scope `teams`). Enter with nothing highlighted still filters the page as before. The full search no longer strips `_` from the term.
+- Tournaments page: new search box under the intro, with suggestions. Enter loads `/tournaments?q=…`, which shows one "Results for “…”" section (and hides "Live now"), or "No tournaments found".
+- Bug: the dark page headers on Discover, Teams and Tournaments had `overflow-hidden` for their decoration, which also cut the suggestion list off at the header's bottom edge (about 1.5 rows showed on Discover). Only the decoration layer clips now.
+- `DiscoverSearch` takes optional `id` and `placeholder`.
+
+**Key files / modules**
+
+- `src/app/(site)/teams/(list)/page.tsx`, `src/app/(site)/tournaments/(list)/page.tsx`, `src/app/(site)/discover/page.tsx`, `src/features/discover/search.tsx`, `tests/e2e/helpers.ts` (`expectListNotClipped`), `tests/e2e/phase2.spec.ts`, `tests/e2e/identity-social.spec.ts`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit`, eslint on the changed pages, features and tests: clean.
+- New e2e "teams page search suggests teams while typing" and "tournaments page search: suggestions while typing, Enter filters the list": pass. With `overflow-hidden` put back on the Teams header, the Teams test fails on `expectListNotClipped`. The Discover test doesn't catch clipping: its one-result list fits inside the header.
+- Screenshots (local stack, 1280px, light mode) of Discover → Teams, the Teams page and the Tournaments page with the list open: the full list hangs below the header.
+- `npx playwright test a11y mobile dark-mode football identity-social phase2`: 31 passed.
+
+**Incomplete / known limitations / bugs**
+
+- Not checked on a phone-sized screen by eye (mobile.spec passed).
