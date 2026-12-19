@@ -40,7 +40,10 @@ select is_empty(
         'private.can_score_match(uuid)',
         'private.can_manage_match(uuid)',
         'private.can_post_as(uuid)',
-        'private.is_conversation_member(uuid)'
+        'private.is_conversation_member(uuid)',
+        'private.can_add_match_photo(uuid)',
+        'private.can_moderate_match_photos(uuid)',
+        'private.match_photo_path_match(text)'
       )
   $$,
   'no private function is executable by anon/authenticated unless allow-listed'

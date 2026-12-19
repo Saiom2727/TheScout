@@ -42,6 +42,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
   - `v2.match_photo_rights(match)` (new, anon + authenticated): `(can_add, can_moderate)` for the UI.
   - Bucket `v2-match-photos` (new): public read, 2 MB, WebP/JPEG. Storage policies: upload into your own folder of a match you can add to; read/delete your own files or as a moderator.
 - **Tests:** `supabase/tests/database/13_match_photos.test.sql` (17).
+  - Follow-up (2026-12-19, no schema change): `can_add_match_photo`, `can_moderate_match_photos` and `match_photo_path_match` are executable by `authenticated` (the RLS and storage policies call them), so they were added to the private-function allow-list in `00_foundations.test.sql`. Without that, `npm run test:db` failed test 9 on every CI run from `60c9ac8` (KI-164).
 - **Destructive?** No. Additive only.
 - **Applied:** v2-local ✓ 2026-12-19 · v2-demo ☐ · final ☐
 - **Rollback:** drop the table, its trigger function, the four functions, the three `v2 match photos` storage policies and the bucket (after emptying it).

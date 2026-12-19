@@ -2121,3 +2121,30 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - Not tried on a real iPhone or iPad: the tests fake the user agent in Chromium. Safari's Share button position differs by iOS version and settings (bottom bar, top bar, or behind •••); the wording covers both.
 - In-app browser detection is by user agent, so apps not on the list get the Safari steps.
+
+## 2026-12-19: CI fix: allow-list the match-photo helpers in the private-function guard
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- The CI job "Database tests and end-to-end tests" had failed on every push to `v2` since `60c9ac8` (match photos). Cause: pgTAP test 9 in `00_foundations.test.sql` fails if any `private` function is executable by `anon`/`authenticated` without being on its allow-list. Migration `20261219150000_match_photos.sql` grants `authenticated` execute on `private.can_add_match_photo(uuid)`, `private.can_moderate_match_photos(uuid)` and `private.match_photo_path_match(text)`, which weren't listed.
+- The grants are intended (the `match_photos` and storage policies call these helpers as the signed-in user; anon has no execute), so the three were added to the allow-list. No migration change.
+
+**Key files / modules**
+
+- `supabase/tests/database/00_foundations.test.sql`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npm run test:db` before the fix: test 9 failed, listing exactly those three functions (same step that fails in CI; found via the GitHub API run/job listing).
+- `npx supabase test db` after the fix: PASS (14 files).
+- `npm run db:types` then `git diff -- src/lib/supabase/database.types.ts`: no diff, so the CI types step should pass.
+
+**Incomplete / known limitations / bugs**
+
+- E2E tests not run locally for this change. CI skipped them on every run since `60c9ac8`, so any e2e failure from those commits would first show on the next run.
