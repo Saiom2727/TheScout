@@ -55,8 +55,8 @@ function PostHeader({
   )
 }
 
-/** "Name 12', Name 40' (P)" per side, collapsed after a few. */
-function Scorers({ goals, align }: { goals: FeedGoal[]; align: 'left' | 'right' }) {
+/** One side's scorers, "⚽ Name 12', 40'", under that team's name; collapsed after a few. */
+function Scorers({ goals }: { goals: FeedGoal[] }) {
   if (!goals.length) return null
   // One entry per player: "Name 12', 40'"
   const byName = new Map<string, FeedGoal[]>()
@@ -68,11 +68,10 @@ function Scorers({ goals, align }: { goals: FeedGoal[]; align: 'left' | 'right' 
   const shown = people.slice(0, SCORERS_SHOWN)
   const rest = people.length - shown.length
   return (
-    <ul
-      className={cx('flex flex-col gap-0.5 text-xs text-ink/70', align === 'right' && 'items-end text-right')}
-    >
+    <ul className="flex w-full flex-col items-center gap-0.5 text-xs text-ink/70">
       {shown.map(([name, gs]) => (
         <li key={name} className="max-w-full truncate">
+          <span aria-hidden>⚽ </span>
           <span className="font-semibold text-ink">{name}</span>{' '}
           {gs
             .map((g) => (g.minute != null ? `${g.minute}'` : '') + (g.pen ? ' (P)' : ''))
@@ -83,6 +82,18 @@ function Scorers({ goals, align }: { goals: FeedGoal[]; align: 'left' | 'right' 
       {rest > 0 && <li>+{rest} more</li>}
     </ul>
   )
+}
+
+/** " Goals for Home: A, B (OG). Goals for Away: C." for the match link's accessible name. */
+function scorersLabel(match: ResultMatch) {
+  return (['home', 'away'] as const)
+    .map((side) => {
+      const gs = match.goals.filter((g) => g.side === side)
+      return gs.length
+        ? ` Goals for ${match[side].name}: ${gs.map((g) => g.name + (g.og ? ' (own goal)' : '')).join(', ')}.`
+        : ''
+    })
+    .join('')
 }
 
 function Scoreboard({ match }: { match: ResultMatch }) {
@@ -109,6 +120,7 @@ function Scoreboard({ match }: { match: ResultMatch }) {
         >
           {team.name}
         </span>
+        <Scorers goals={match.goals.filter((g) => g.side === s)} />
       </div>
     )
   }
@@ -116,11 +128,12 @@ function Scoreboard({ match }: { match: ResultMatch }) {
     <div className="px-4 sm:px-5">
       <Link
         href={`/matches/${match.id}`}
-        aria-label={`${match.home.name} ${match.home_score}, ${match.away.name} ${match.away_score}. Open match`}
-        className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-2xl py-3 hover:bg-ink/[0.02]"
+        aria-label={`${match.home.name} ${match.home_score}, ${match.away.name} ${match.away_score}.${scorersLabel(match)} Open match`}
+        className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 rounded-2xl py-3 hover:bg-ink/[0.02]"
       >
         {side('home')}
-        <div className="flex flex-col items-center gap-1">
+        {/* Same height as the badges, so the score stays level with them whatever sits below. */}
+        <div className="flex h-16 flex-col items-center justify-center gap-1">
           <span className="font-display text-5xl font-extrabold tabular-nums leading-none">
             {match.home_score}
             <span className="mx-1 text-ink/30">–</span>
@@ -136,12 +149,6 @@ function Scoreboard({ match }: { match: ResultMatch }) {
         </div>
         {side('away')}
       </Link>
-      {match.goals.length > 0 && (
-        <div className="grid grid-cols-2 gap-6 border-t border-ink/5 pt-3">
-          <Scorers goals={match.goals.filter((g) => g.side === 'home')} align="left" />
-          <Scorers goals={match.goals.filter((g) => g.side === 'away')} align="right" />
-        </div>
-      )}
     </div>
   )
 }

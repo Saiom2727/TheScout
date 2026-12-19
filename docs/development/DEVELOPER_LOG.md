@@ -1739,3 +1739,30 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - `ActionButton` with no `pendingLabel` has no accessible name while pending (spinner only). This is the product-side root of the test race; not changed here.
+
+## 2026-12-19: Results feed: scorers under the team they scored for
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User feedback (phone screenshot): in a 0–1 result the away team's scorer showed on the left, under the home team, which read as if they'd scored for the home side. The two scorer lists sat in a two-column grid. With no home scorers, the home list rendered nothing, so the away list moved into the first (left) column.
+- Each team's scorers are now listed inside that team's own column, under its badge and name, with a ⚽ marker on each line. An empty side can no longer shift the other side across. The scoreboard is top-aligned, and the score block matches the badge height, so it stays level whatever sits below.
+- The match link's accessible name now includes the scorers ("Goals for Bolton Boys: Om G."). Before, its `aria-label` hid them from screen readers.
+
+**Key files / modules**
+
+- `src/features/matches/result-post.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit`, eslint on `src/features/matches`: clean. `npm test`: all passed.
+- Throwaway Playwright script against a social-off `next dev` and the local stack, in Chrome. It logged a 0–1 friendly as the away team and had "Om G" (#9) score for the away side. The feed post put "Om G" in the away column, not the home column. Screenshot checked at 390px in dark mode.
+
+**Incomplete / known limitations / bugs**
+
+- Still no committed e2e test for the social-off home feed (KI-160).
