@@ -1711,3 +1711,31 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - See KI-160 (no committed e2e test, no `finalized_at` index, page breaks can split a round-up).
+
+## 2026-12-19: Fix flaky friendly-reminder e2e test (KI-161)
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- **Cause:** after clicking "Confirm result", the test waited for that button to be gone. While a server action runs, `ActionButton` replaces its label with a spinner, and this button has no `pendingLabel`, so no button is named "Confirm result" during the request. The wait therefore passed before the confirm was saved, and the logging side could reload too early and still see "Waiting for confirmation".
+- **Fix:** wait for the whole "Confirm result" section to disappear. That only happens after the server re-renders the page with the confirm saved. `profile-matches.spec.ts` had the same race (it opened the profile straight after the click) and got the same fix.
+- The reminder test now has a 60s timeout (it took 29.4s in a full run, close to the 30s default; under `--repeat-each=5` it hit the limit).
+
+**Key files / modules**
+
+- `tests/e2e/friendly-reminder.spec.ts`, `tests/e2e/profile-matches.spec.ts`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx playwright test friendly-reminder.spec.ts profile-matches.spec.ts --repeat-each=5`: 15 passed. An earlier run with only the race fix had 4 failures, all "Test timeout of 30000ms exceeded", which led to the 60s budget.
+- `npm run test:e2e`: 61 passed, 2 skipped.
+- `eslint tests/e2e`, `prettier --check tests/e2e`: clean.
+
+**Incomplete / known limitations / bugs**
+
+- `ActionButton` with no `pendingLabel` has no accessible name while pending (spinner only). This is the product-side root of the test race; not changed here.

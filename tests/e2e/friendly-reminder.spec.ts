@@ -26,6 +26,8 @@ async function createTeam(page: Page, name: string) {
 }
 
 test('friendly: the logging team reminds the opponent to confirm, once a day', async ({ browser }) => {
+  // Two sign-ups, two teams, a friendly, a reminder and a confirm: ~20s alone, near 30s in a busy run.
+  test.setTimeout(60_000)
   const home = await freshPage(browser)
   const away = await freshPage(browser)
   acceptDialogs(home)
@@ -68,7 +70,9 @@ test('friendly: the logging team reminds the opponent to confirm, once a day', a
   await expect(away.getByText(/Reminder from .*please confirm or dispute the/)).toBeVisible()
   await away.goto(`/matches/${matchId}`)
   await away.getByRole('button', { name: 'Confirm result' }).click()
-  await expect(away.getByRole('button', { name: 'Confirm result' })).toHaveCount(0)
+  // Wait for the whole section to go (the server re-render after the confirm is saved):
+  // the button alone loses its name to a spinner while the action is still in flight.
+  await expect(away.getByRole('region', { name: 'Confirm result' })).toHaveCount(0)
 
   // Confirmed: nothing left to remind.
   await home.reload()

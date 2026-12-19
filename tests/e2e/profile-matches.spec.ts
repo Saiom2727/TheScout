@@ -100,7 +100,8 @@ test('profile match history: Involved and Team while in squad tabs', async ({ br
   await expect(admin.getByText(/no unknown goals left/)).toBeVisible()
   await player.goto(confirmedUrl)
   await player.getByRole('button', { name: 'Confirm result' }).click()
-  await expect(player.getByRole('button', { name: 'Confirm result' })).toHaveCount(0)
+  // The section goes once the confirm is saved (the button alone turns into a spinner first).
+  await expect(player.getByRole('region', { name: 'Confirm result' })).toHaveCount(0)
   await player.goto(`/u/${handle}`)
   await expect(goals).toHaveText('1')
 
