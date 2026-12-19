@@ -1619,6 +1619,7 @@ export type Database = {
           posted_by: string
         }[]
       }
+      friendly_next_reminder: { Args: { p_match: string }; Returns: string }
       generate_bracket: { Args: { p_edition: string; p_teams: string[] }; Returns: number }
       grant_team_access: {
         Args: {
@@ -1691,6 +1692,7 @@ export type Database = {
           unread: number
         }[]
       }
+      remind_friendly: { Args: { p_match: string }; Returns: string }
       request_entry: {
         Args: {
           p_contact: string

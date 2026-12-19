@@ -1417,3 +1417,54 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 - An own goal is named from the conceding team's roster (the team the event belongs to). You can't turn an unknown goal into an opponent's own goal here.
 - Unknown goals created together (e.g. from a friendly's score) share a `created_at`, so their order among themselves isn't fixed, before and after this change.
 - KI-155 (axe target-size on the status buttons, mobile) found while testing.
+
+## 2026-12-19: KI-155 checked: not a bug
+
+**Phase:** pilot readiness · **Branch:** `v2`
+
+**Implemented / changed**
+
+- No code change. Investigated the axe `target-size` failure on the scorekeeper status buttons (mobile).
+
+**Tests run and outcomes**
+
+- Temporary Pixel 7 probe (deleted afterwards) on a fresh friendly. axe with `wcag22aa` passed with the page at the top, with the status buttons centred, with them scrolled under the header, and at the bottom.
+- Sweep of `target-size` every 24px of scroll from 0 to 1200: one hit, at scrollY 840. There the 4th button ("Postponed") was at top ≈ 20px, almost all behind the 64px sticky header. Visible buttons are 36px tall with 8px gaps.
+
+**Incomplete / known limitations / bugs**
+
+- KI-155 closed as not a bug. Future mobile axe runs (KI-107) should avoid content under the sticky header and bottom tab bar.
+
+## 2026-12-19: Friendly reminders; profile stats = verified + confirmed only
+
+**Phase:** pilot readiness · **Branch:** `v2`
+
+**Implemented / changed**
+
+- **How confirmations reach the other team (unchanged, documented):** logging or resubmitting a friendly against a team on The Scout sends a `friendly_confirm` notification to that team's admins. They see it on the bell, in the inbox, and in the inbox's "to confirm" list, then confirm or dispute on the match page. In-app only (KI-157).
+- **Reminder button:** on a pending friendly, the logging team's admins see "Waiting for X to confirm. Their admins got a notification." with **Send reminder** once 24h have passed since the last ask, or "Next reminder possible <time>" before that. The reminder shows in the other team's inbox as "Reminder from …: please confirm or dispute the friendly result." The limits are enforced in the DB (see DATABASE_CHANGELOG 0017).
+- **Profile stats:** the Verified / Confirmed / Pending tabs are gone. Goals, assists and cards on the profile header, the "Match record" box and the player share card now count only verified tournament results plus friendlies confirmed by the other team. The `?stats=` URL parameter was removed. The "Involved" match list still shows every match, with trust chips.
+
+**Key files / modules**
+
+- `supabase/migrations/20261219130000_friendly_reminders.sql`, `supabase/tests/database/11_friendly_reminders.test.sql`
+- `src/features/notifications/actions.ts` (`remindFriendly`), `src/app/(site)/notifications/page.tsx` (reminder text), `src/app/(site)/matches/[id]/page.tsx` (button)
+- `src/features/identity/queries.ts` (`getPersonCareerTotals` → one total; `StatBucket` / `defaultBucket` removed), `src/app/(site)/u/[handle]/page.tsx`, `src/app/(site)/share/player/[handle]/page.tsx`, `src/features/identity/person-matches.tsx`
+- `tests/e2e/friendly-reminder.spec.ts` (new), `tests/e2e/profile-matches.spec.ts` (updated)
+
+**Database changes**
+
+- Migration 0017 (new functions + one notification kind). Local only; not on the demo yet.
+
+**Tests run and outcomes**
+
+- `supabase test db`: `11_friendly_reminders` 11/11 ok. 01–04 still fail on leftover local e2e data, as before.
+- `npx playwright test`: 57 passed, 2 skipped (existing `fixme`s). This includes the new reminder spec, which fakes the 24h by backdating `audit.match_log` through `docker exec` psql, and the profile spec, where a pending goal shows 0 and the same player's goal shows 1 after the opponent confirms.
+- `npx tsc --noEmit`, `npx eslint .`, `npx prettier --check`, `npm test` (95 passed): clean.
+
+**Incomplete / known limitations / bugs**
+
+- KI-156: unlocked tournament results and friendlies against teams not on The Scout don't count towards profile stats.
+- KI-157: reminders are in-app only.
+- After sending, the only feedback is the button changing to "Next reminder possible …" (no toast).
+- The reminder e2e needs Docker access to the local Supabase DB container (fine locally and in CI's `supabase start`).

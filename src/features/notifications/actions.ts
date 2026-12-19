@@ -214,6 +214,14 @@ export async function confirmFriendly(matchId: string): Promise<ActionResult> {
   return done('Result confirmed.')
 }
 
+/** Logging team: nudge the opponent's admins to confirm (at most once a day; enforced in the DB). */
+export async function remindFriendly(matchId: string): Promise<ActionResult> {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('remind_friendly', { p_match: matchId })
+  if (error) return fail(dbErrorMessage(error))
+  return done('Reminder sent.')
+}
+
 export async function disputeFriendly(_: State, formData: FormData): Promise<State> {
   const parsed = z
     .object({ match_id: z.uuid(), reason: z.string().trim().min(3, 'Say what’s wrong.').max(280) })

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ChevronLeft, MapPin } from 'lucide-react'
+import { BellRing, ChevronLeft, MapPin } from 'lucide-react'
 import { z } from 'zod'
 import { matchWinner } from '@/lib/sports/standings'
 import { EVENT_LABELS, type EventRow, type MatchRow } from '@/lib/sports/types'
@@ -9,7 +9,7 @@ import { deleteMatch, deleteMatchEvent } from '@/features/matches/actions'
 import { LiveRefresher, ScorekeeperPanel, UnknownPlayerPicker } from '@/features/matches/components'
 import { StatusChip, TrustBadge } from '@/features/matches/match-card'
 import { getActivePlayers, getMatch, getMatchEvents, getMatchPermission } from '@/features/matches/queries'
-import { confirmFriendly, resubmitFriendly } from '@/features/notifications/actions'
+import { confirmFriendly, remindFriendly, resubmitFriendly } from '@/features/notifications/actions'
 import { DisputeForm } from '@/features/notifications/components'
 import { getMyManagedTeams } from '@/features/teams/queries'
 import { getMe } from '@/lib/auth/viewer'
@@ -347,12 +347,24 @@ async function friendlyRole(match: FriendlyMatch) {
   const supabase = await createClient()
   // Teams nobody runs on The Scout can't confirm, so they aren't asked to.
   const { data: onScout } = await supabase.rpc('team_on_scout', { p_team: opp.id })
-  const base = { opponent: opp.name, opponentOnScout: onScout !== false }
+  const base = {
+    opponent: opp.name,
+    opponentOnScout: onScout !== false,
+    nextReminder: null,
+    canRemind: false,
+  }
   if (!me) return { ...base, isLogger: false, canAnswer: false }
   const managed = await getMyManagedTeams()
   const isLogger = match.created_by === me.id || managed.some((t) => t.id === match.logged_by_team)
   const canAnswer = !isLogger && managed.some((t) => t.id === opp.id)
-  return { ...base, isLogger, canAnswer }
+  // Logging team, still waiting: when can they nudge the opponent again?
+  let nextReminder: string | null = null
+  if (isLogger && match.trust === 'pending' && base.opponentOnScout) {
+    const { data } = await supabase.rpc('friendly_next_reminder', { p_match: match.id })
+    nextReminder = data ?? null
+  }
+  const canRemind = !!nextReminder && new Date(nextReminder).getTime() <= Date.now()
+  return { ...base, isLogger, canAnswer, nextReminder, canRemind }
 }
 
 function FriendlyPanel(props: {
@@ -361,6 +373,8 @@ function FriendlyPanel(props: {
   opponentOnScout: boolean
   isLogger: boolean
   canAnswer: boolean
+  nextReminder: string | null
+  canRemind: boolean
 }) {
   const { match, isLogger } = props
   const status = <FriendlyStatus {...props} />
@@ -389,12 +403,16 @@ function FriendlyStatus({
   opponentOnScout,
   isLogger,
   canAnswer,
+  nextReminder,
+  canRemind,
 }: {
   match: FriendlyMatch
   opponent: string
   opponentOnScout: boolean
   isLogger: boolean
   canAnswer: boolean
+  nextReminder: string | null
+  canRemind: boolean
 }) {
   if (match.trust === 'pending' && canAnswer)
     return (
@@ -424,9 +442,29 @@ function FriendlyStatus({
     )
   if (match.trust === 'pending' && isLogger)
     return (
-      <p className="rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/5">
-        Waiting for <b>{opponent}</b> to confirm.
-      </p>
+      <section
+        aria-label="Waiting for confirmation"
+        className="flex flex-col gap-3 rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/5 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <p>
+          Waiting for <b>{opponent}</b> to confirm. Their admins got a notification.
+        </p>
+        {canRemind ? (
+          <ActionButton
+            action={remindFriendly.bind(null, match.id)}
+            pendingLabel="Sending…"
+            className="shrink-0 self-start rounded-full bg-ink px-5 py-2 text-sm font-bold text-white sm:self-auto"
+          >
+            <BellRing className="size-4" aria-hidden /> Send reminder
+          </ActionButton>
+        ) : (
+          nextReminder && (
+            <p className="shrink-0 text-xs text-ink/65">
+              Next reminder possible <LocalTime iso={nextReminder} />
+            </p>
+          )
+        )}
+      </section>
     )
   if (match.trust === 'disputed')
     return (

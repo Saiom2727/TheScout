@@ -70,9 +70,39 @@ test('profile match history: Involved and Team while in squad tabs', async ({ br
   await expect(section.getByRole('list', { name: 'Their part' })).toHaveCount(0)
   await player.screenshot({ path: 'test-results/profile-matches-squad.png', fullPage: true })
 
-  // The trust tabs keep the chosen match tab.
-  await player.getByRole('link', { name: 'Pending', exact: true }).click()
-  await expect(player).toHaveURL(/stats=pending.*matches=squad/)
+  // Stats count verified + confirmed results only: her goal in a pending friendly doesn't count yet.
+  const record = player
+    .locator('section')
+    .filter({ has: player.getByRole('heading', { name: 'Match record' }) })
+  const goals = record
+    .locator('div')
+    .filter({ hasText: /^\d+Goals$/ })
+    .locator('dd')
+  await expect(goals).toHaveText('0')
+  await expect(player.getByRole('navigation', { name: 'Stats by trust' })).toHaveCount(0)
+  await expect(player.getByText('Verified tournament results and confirmed friendlies only.')).toBeVisible()
+
+  // A friendly against a team on The Scout that its admin (here: Hana's own side team) confirms does count.
+  await player.goto('/teams/new')
+  await player.getByLabel('Team name').fill(`Side Team ${rand()}`)
+  await player.getByRole('button', { name: /Create team/ }).click()
+  await expect(player).toHaveURL(/\/teams\/[a-z0-9-]+\/manage$/)
+  const sideSlug = player.url().match(/\/teams\/([a-z0-9-]+)\/manage$/)![1]!
+  await admin.goto('/friendlies/new')
+  await admin.getByLabel('Opponent team').fill(sideSlug)
+  await admin.getByLabel('Your goals').fill('1')
+  await admin.getByLabel('Their goals').fill('0')
+  await admin.getByRole('button', { name: 'Log result' }).click()
+  await expect(admin.getByLabel('Score 1 to 0')).toBeVisible()
+  const confirmedUrl = admin.url()
+  await admin.getByLabel('Player', { exact: true }).selectOption({ label: '#7 Hana History' })
+  await admin.getByRole('button', { name: 'Log goal' }).click()
+  await expect(admin.getByText(/no unknown goals left/)).toBeVisible()
+  await player.goto(confirmedUrl)
+  await player.getByRole('button', { name: 'Confirm result' }).click()
+  await expect(player.getByRole('button', { name: 'Confirm result' })).toHaveCount(0)
+  await player.goto(`/u/${handle}`)
+  await expect(goals).toHaveText('1')
 
   await admin.context().close()
   await player.context().close()

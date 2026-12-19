@@ -189,6 +189,12 @@ function describe(n: NotificationRow): React.ReactNode {
           {who} logged a {match('friendly result')}. Please confirm it.
         </>
       )
+    case 'friendly_reminder':
+      return (
+        <>
+          Reminder from {who}: please confirm or dispute the {match('friendly result')}.
+        </>
+      )
     case 'friendly_confirmed':
       return <>Your {match('friendly result')} was confirmed.</>
     case 'friendly_disputed':

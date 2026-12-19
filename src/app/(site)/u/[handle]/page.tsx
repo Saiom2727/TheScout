@@ -11,9 +11,7 @@ import { FollowButton } from '@/features/identity/components'
 import {
   getFollowCounts,
   getPerson,
-  defaultBucket,
   getPersonCareerTotals,
-  type StatBucket,
   getPersonMemberships,
   getPersonInvolvedMatches,
   getPersonSquadMatches,
@@ -39,21 +37,15 @@ export async function generateMetadata({
   return { title: person ? `${person.actor.display_name} (@${person.actor.handle})` : 'Not found' }
 }
 
-const BUCKETS: { key: StatBucket; label: string; hint: string }[] = [
-  { key: 'verified', label: 'Verified', hint: 'Locked by a tournament organiser' },
-  { key: 'confirmed', label: 'Confirmed', hint: 'Friendlies confirmed by both teams' },
-  { key: 'pending', label: 'Pending', hint: 'Not yet locked or confirmed' },
-]
-
 export default async function PersonPage({
   params,
   searchParams,
 }: {
   params: Promise<{ handle: string }>
-  searchParams: Promise<{ stats?: string; saved?: string; matches?: string }>
+  searchParams: Promise<{ saved?: string; matches?: string }>
 }) {
   const { handle } = await params
-  const { stats, saved, matches } = await searchParams
+  const { saved, matches } = await searchParams
   const [person, me] = await Promise.all([getPerson(handle), getMe()])
   if (!person) notFound()
   const { actor, profile, roles } = person
@@ -66,7 +58,7 @@ export default async function PersonPage({
     getFeed({ scope: 'actor', actorId: actor.id }),
   ])
   const playerSpots = memberships.filter((m) => m.role === 'player')
-  const [byTrust, teamTitles, involved, squad] = await Promise.all([
+  const [totals, teamTitles, involved, squad] = await Promise.all([
     getPersonCareerTotals(playerSpots.map((m) => m.id)),
     getTitles([...new Set(playerSpots.map((m) => m.team.id))]),
     getPersonInvolvedMatches(playerSpots.map((m) => m.id)),
@@ -90,8 +82,6 @@ export default async function PersonPage({
     )
   })
   const teamNames = new Map(playerSpots.map((m) => [m.team.id, m.team.name]))
-  const bucket = BUCKETS.find((b) => b.key === stats)?.key ?? defaultBucket(byTrust)
-  const totals = byTrust[bucket]
   // Near-black default colour → use the brand volt so the banner still has life.
   const tint = luminance(actor.avatar_color) < 0.01 ? '#c6f432' : actor.avatar_color
   const current = memberships.filter((m) => m.status === 'active')
@@ -192,27 +182,9 @@ export default async function PersonPage({
                   </div>
                 ))}
               </dl>
-              <nav
-                aria-label="Stats by trust"
-                className="flex self-start rounded-xl bg-ink/5 p-1 sm:self-auto"
-              >
-                {BUCKETS.map((b) => (
-                  <Link
-                    key={b.key}
-                    href={`/u/${actor.handle}?stats=${b.key}${matches === 'involved' || matches === 'squad' ? `&matches=${matches}` : ''}`}
-                    scroll={false}
-                    title={b.hint}
-                    aria-current={b.key === bucket ? 'true' : undefined}
-                    className={
-                      b.key === bucket
-                        ? 'rounded-lg bg-ink px-3.5 py-2 text-sm font-semibold text-white'
-                        : 'rounded-lg px-3.5 py-2 text-sm font-semibold text-ink/65 hover:text-ink'
-                    }
-                  >
-                    {b.label}
-                  </Link>
-                ))}
-              </nav>
+              <p className="text-xs text-ink/65 sm:max-w-56 sm:text-right">
+                Verified tournament results and confirmed friendlies only.
+              </p>
             </div>
           </div>
         </div>
@@ -220,13 +192,7 @@ export default async function PersonPage({
 
       <div className="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-10">
-          <PersonMatches
-            handle={actor.handle}
-            tab={matchesTab}
-            stats={BUCKETS.some((b) => b.key === stats) ? stats : undefined}
-            involved={involved}
-            squad={squad}
-          />
+          <PersonMatches handle={actor.handle} tab={matchesTab} involved={involved} squad={squad} />
           {flags.social && (
             <section>
               <SectionTitle count={posts.length}>Posts</SectionTitle>
@@ -294,8 +260,8 @@ export default async function PersonPage({
               ))}
             </dl>
             <p className="mt-3 text-xs text-ink/65">
-              From matches logged on The Scout, counted separately for Verified, Confirmed and Pending
-              results.
+              From verified tournament results and friendlies confirmed by both teams. Results still waiting
+              for confirmation don’t count yet.
             </p>
           </section>
         </aside>

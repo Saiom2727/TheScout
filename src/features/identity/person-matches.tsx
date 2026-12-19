@@ -87,13 +87,11 @@ function List({ items }: { items: { match: MatchRow; involvement?: MatchInvolvem
 export function PersonMatches({
   handle,
   tab,
-  stats,
   involved,
   squad,
 }: {
   handle: string
   tab: MatchesTab
-  stats?: string
   involved: { match: MatchRow; involvement: MatchInvolvement }[]
   squad: MatchRow[]
 }) {
@@ -104,7 +102,7 @@ export function PersonMatches({
       <SectionTitle count={count}>Matches</SectionTitle>
       <nav aria-label="Match history" className="mb-2 flex flex-wrap gap-1.5">
         {TABS.map((t) => {
-          const q = new URLSearchParams({ ...(stats ? { stats } : {}), matches: t.key })
+          const q = new URLSearchParams({ matches: t.key })
           return (
             <Link
               key={t.key}

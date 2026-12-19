@@ -29,6 +29,20 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261219130000_friendly_reminders.sql`
+
+- **Date written:** 2026-12-19 · **Phase:** pilot readiness
+- **Summary:** the team that logged a friendly can remind the other team's admins to confirm it, at most once a day.
+- **Objects:**
+  - `v2.notifications.kind` check: adds `friendly_reminder` (constraint recreated with all existing kinds).
+  - `private.friendly_next_ask(match)` (new): last ask + 24h. Logging, resubmitting and reminding all count as an ask, read from `audit.match_log`. Null unless it's a pending, logged friendly.
+  - `v2.friendly_next_reminder(match)` (new, `authenticated`): the same time, but only for admins of the logging team (null for anyone else). The match page uses it to show the button.
+  - `v2.remind_friendly(match)` (new, `authenticated`). Refused unless the caller manages the logging team, the result is still `pending`, the other team has admins on The Scout, and 24h have passed since the last ask. On success it notifies the other team's admins (`friendly_reminder`), logs `friendly_reminded` in `audit.match_log`, and returns the next allowed time. A per-match advisory lock stops two admins sending together.
+- **Tests:** `supabase/tests/database/11_friendly_reminders.test.sql` (11).
+- **Destructive?** No. New functions; the check constraint only gains a value.
+- **Applied:** v2-local ✓ 2026-12-19 · v2-demo ☐ (needed, together with `20261219120000_set_event_player.sql`) · final ☐
+- **Rollback:** drop the three functions; recreate the 0014 constraint without `friendly_reminder` (delete any `friendly_reminder` notifications first).
+
 ### `20261219120000_set_event_player.sql`
 
 - **Date written:** 2026-12-19 · **Phase:** pilot readiness
