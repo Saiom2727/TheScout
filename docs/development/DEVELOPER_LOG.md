@@ -2072,7 +2072,7 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - User request: the search suggestion lists (Discover, Teams, Tournaments) should be dark in dark mode. They sit inside the dark page headers, which keep the light palette by design (`.bg-ink` scope reset in `globals.css`), so the list stayed white.
 - New `.theme-follow` class in `globals.css`: inside such a scope it puts the dark palette back (dark mode only). The suggestion list uses it, with `text-ink` instead of a fixed near-black.
-- The search input itself stays white, as before.
+- Follow-up (same day): the search input is dark too (`theme-follow`, `text-ink`), with a faint `ring-ink/15` edge so it shows on the dark header, and the lime ring on focus. Checked by dark and light screenshots of the Teams header, idle and open; light mode unchanged.
 
 **Key files / modules**
 
