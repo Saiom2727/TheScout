@@ -113,7 +113,7 @@ export function DiscoverSearch({
           id={listId}
           role="listbox"
           aria-label={`Matching ${NOUN[scope]}`}
-          className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded-2xl bg-white p-1 text-[#0c0d10] shadow-xl ring-1 ring-ink/10"
+          className="theme-follow absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded-2xl bg-white p-1 text-ink shadow-xl ring-1 ring-ink/10"
         >
           {options.map((o, i) => (
             <li

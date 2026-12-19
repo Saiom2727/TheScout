@@ -2063,3 +2063,30 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - Not checked on a phone-sized screen by eye (mobile.spec passed).
+
+## 2026-12-19: Search suggestions follow dark mode
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User request: the search suggestion lists (Discover, Teams, Tournaments) should be dark in dark mode. They sit inside the dark page headers, which keep the light palette by design (`.bg-ink` scope reset in `globals.css`), so the list stayed white.
+- New `.theme-follow` class in `globals.css`: inside such a scope it puts the dark palette back (dark mode only). The suggestion list uses it, with `text-ink` instead of a fixed near-black.
+- The search input itself stays white, as before.
+
+**Key files / modules**
+
+- `src/app/globals.css`, `src/features/discover/search.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- Dark-mode screenshots (throwaway Playwright script, local stack, 1280px) of Discover, Teams and Tournaments with the list open: dark surface `#17191f`, light text, readable sub-lines.
+- `npx playwright test dark-mode a11y phase2 identity-social`: 27 passed.
+
+**Incomplete / known limitations / bugs**
+
+- No committed test asserts the list's dark colours.

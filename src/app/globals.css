@@ -59,6 +59,17 @@
   --color-live: #b42318;
   --color-success: #15803d;
 }
+/* Back to the dark palette inside such a scope, for pieces that float over
+   the page rather than belong to the panel (search suggestions in a hero). */
+:where(.dark) :where(.theme-follow) {
+  color-scheme: dark;
+  --color-ink: #eceef2;
+  --color-ink-2: #cfd3da;
+  --color-paper: #0b0c0f;
+  --color-white: #17191f;
+  --color-live: #ff8f80;
+  --color-success: #4ade80;
+}
 /* Lime surfaces have no text class of their own in places: keep them ink. */
 :where(.dark) :where(.bg-volt) {
   color: var(--color-ink);
