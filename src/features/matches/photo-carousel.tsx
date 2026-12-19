@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Images } from 'lucide-react'
-import { matchPhotoUrls } from '@/lib/match-photos'
+import { feedFrameRatio, matchPhotoUrls } from '@/lib/match-photos'
 import { IntentLink as Link } from '@/ui/link'
 import { cx } from '@/ui/cx'
 import type { FeedPhoto } from './queries'
@@ -33,7 +33,7 @@ export function PhotoCarousel({
   const [index, setIndex] = useState(0)
   const first = photos[0]
   if (!first) return null
-  const ratio = Math.min(1.91, Math.max(1, first.width / first.height))
+  const ratio = feedFrameRatio(first.width, first.height)
   const more = total - photos.length
   const slides = photos.length + (more > 0 ? 1 : 0)
   const caption = photos[Math.min(index, photos.length - 1)]?.caption

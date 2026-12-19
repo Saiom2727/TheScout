@@ -1,8 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Crop as CropIcon, ImagePlus, Loader2, Trash2, X } from 'lucide-react'
+import { type Crop, imageSize, INITIAL_CROP } from '@/features/identity/crop'
+import { drawCrop, frameSize, ImageCropper } from '@/features/identity/image-cropper'
 import {
+  feedFrameRatio,
   MATCH_PHOTO_BUCKET,
   MAX_CAPTION,
   MAX_MATCH_PHOTOS,
@@ -19,7 +22,21 @@ const FULL_EDGE = 1600
 const THUMB_EDGE = 480
 const MAX_BYTES = 2 * 1024 * 1024
 
-type Staged = { file: File; preview: string; caption: string }
+/**
+ * A picked photo; its size is known once the preview has loaded. `crop` is set
+ * once it's been adjusted, for the frame shape `cropAspect` (a different frame
+ * starts it over), with a small rendered `cropPreview`.
+ */
+type Staged = {
+  file: File
+  preview: string
+  caption: string
+  width?: number
+  height?: number
+  crop?: Crop
+  cropAspect?: number
+  cropPreview?: string
+}
 type Encoded = { blob: Blob; thumb: Blob; ext: 'webp' | 'jpg'; width: number; height: number }
 
 /** Draw `bmp` scaled to fit `edge`, as `type`. Null if the browser can't encode that type. */
@@ -36,13 +53,24 @@ async function encode(bmp: ImageBitmap, edge: number, type: string): Promise<Blo
   return blob && blob.type === type ? blob : null
 }
 
-/** Resize on the device: a ≤1600px photo and a ≤480px thumbnail, WebP (JPEG where WebP can't be made). */
-async function prepare(file: File): Promise<Encoded> {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+/**
+ * On the device: crop to the feed frame (`aspect`, as `crop` places it), then
+ * a ≤1600px photo and a ≤480px thumbnail, WebP (JPEG where WebP can't be made).
+ */
+async function prepare(file: File, aspect: number, crop: Crop): Promise<Encoded> {
+  const src = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  let bmp: ImageBitmap
   try {
-    const scale = Math.min(1, FULL_EDGE / Math.max(bmp.width, bmp.height))
-    const width = Math.max(1, Math.round(bmp.width * scale))
-    const height = Math.max(1, Math.round(bmp.height * scale))
+    // The frame's long edge in source pixels: never upscaled.
+    const units = imageSize(src.width, src.height, 'cover', crop.zoom, aspect)
+    const long = Math.round((src.width / units.width) * Math.max(aspect, 1))
+    const out = frameSize(Math.min(FULL_EDGE, long), aspect)
+    bmp = await createImageBitmap(drawCrop(src, 'cover', crop, out, undefined, aspect))
+  } finally {
+    src.close()
+  }
+  try {
+    const { width, height } = bmp
     for (const [type, ext] of [
       ['image/webp', 'webp'],
       ['image/jpeg', 'jpg'],
@@ -95,9 +123,16 @@ export function MatchPhotos({
   }
 
   function closeStaging() {
-    staged?.forEach((s) => URL.revokeObjectURL(s.preview))
+    staged?.forEach((s) => {
+      URL.revokeObjectURL(s.preview)
+      if (s.cropPreview) URL.revokeObjectURL(s.cropPreview)
+    })
     setStaged(null)
   }
+
+  /** Update one picked photo, from the latest list (several can change at once). */
+  const update = (preview: string, change: (s: Staged) => Staged) =>
+    setStaged((all) => all && all.map((x) => (x.preview === preview ? change(x) : x)))
 
   return (
     <section aria-labelledby="match-photos" className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
@@ -172,6 +207,14 @@ export function MatchPhotos({
         <StagingDialog
           matchId={matchId}
           staged={staged}
+          albumFirst={photos[0] ?? null}
+          onSize={(preview, width, height) => update(preview, (x) => ({ ...x, width, height }))}
+          onCrop={(preview, crop, cropAspect, cropPreview) =>
+            update(preview, (x) => {
+              if (x.cropPreview) URL.revokeObjectURL(x.cropPreview)
+              return { ...x, crop, cropAspect, cropPreview }
+            })
+          }
           onChange={setStaged}
           onClose={closeStaging}
           onDone={(text) => {
@@ -202,12 +245,19 @@ export function MatchPhotos({
 function StagingDialog({
   matchId,
   staged,
+  albumFirst,
+  onSize,
+  onCrop,
   onChange,
   onClose,
   onDone,
 }: {
   matchId: string
   staged: Staged[]
+  /** The album's first photo: it sets the feed frame for the others. */
+  albumFirst: { width: number; height: number } | null
+  onSize: (preview: string, width: number, height: number) => void
+  onCrop: (preview: string, crop: Crop, aspect: number, cropPreview: string) => void
   onChange: (s: Staged[]) => void
   onClose: () => void
   onDone: (text: string) => void
@@ -215,7 +265,15 @@ function StagingDialog({
   const dialog = useRef<HTMLDialogElement>(null)
   const [progress, setProgress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [adjusting, setAdjusting] = useState<string | null>(null) // preview URL of the photo being adjusted
   useEffect(() => dialog.current?.showModal(), [])
+
+  // The feed frame these photos are cropped to (see PhotoCarousel). Until it's
+  // known (previews still loading), nothing can be posted.
+  const frameFrom = albumFirst ?? staged[0]
+  const frame =
+    frameFrom?.width && frameFrom.height ? feedFrameRatio(frameFrom.width, frameFrom.height) : null
+  const editing = adjusting ? staged.find((s) => s.preview === adjusting) : undefined
 
   async function post() {
     setError(null)
@@ -229,7 +287,8 @@ function StagingDialog({
         setProgress(`Uploading ${i + 1} of ${staged.length}…`)
         let img: Encoded
         try {
-          img = await prepare(s.file)
+          const crop = s.crop && s.cropAspect === frame ? s.crop : INITIAL_CROP
+          img = await prepare(s.file, frame!, crop)
         } catch {
           throw new Error(`Couldn’t read “${s.file.name}”. Try a JPG or PNG.`)
         }
@@ -276,14 +335,23 @@ function StagingDialog({
       className="m-auto w-[min(94vw,36rem)] rounded-3xl bg-white p-0 text-ink shadow-2xl backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
     >
       <div className="flex max-h-[90dvh] flex-col gap-4 p-5 sm:p-6">
-        <h2 id="staging-title" className="font-display text-xl font-extrabold uppercase">
-          Add {staged.length === 1 ? 'photo' : `${staged.length} photos`}
-        </h2>
+        <div>
+          <h2 id="staging-title" className="font-display text-xl font-extrabold uppercase">
+            Add {staged.length === 1 ? 'photo' : `${staged.length} photos`}
+          </h2>
+          <p className="mt-1 text-sm text-ink/70">
+            Each photo is posted as framed here, the way the feed shows it. Adjust one to move or zoom it.
+          </p>
+        </div>
         <ul className="-mx-1 flex flex-col gap-3 overflow-y-auto px-1">
           {staged.map((s, i) => (
             <li key={s.preview} className="flex items-start gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
-              <img src={s.preview} alt="" className="size-20 shrink-0 rounded-xl bg-ink/5 object-cover" />
+              <FeedPreview
+                staged={s}
+                frame={frame}
+                onSize={(width, height) => onSize(s.preview, width, height)}
+                onAdjust={busy || !frame ? undefined : () => setAdjusting(s.preview)}
+              />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <label className="text-xs font-semibold text-ink/65" htmlFor={`caption-${i}`}>
                   Caption (optional)
@@ -306,6 +374,7 @@ function StagingDialog({
                 aria-label={`Don’t add ${s.file.name}`}
                 onClick={() => {
                   URL.revokeObjectURL(s.preview)
+                  if (s.cropPreview) URL.revokeObjectURL(s.cropPreview)
                   const rest = staged.filter((_, j) => j !== i)
                   if (rest.length) onChange(rest)
                   else onClose()
@@ -338,7 +407,7 @@ function StagingDialog({
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !frame}
             onClick={() => void post()}
             className="inline-flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-bold text-white hover:bg-ink-2 disabled:opacity-50"
           >
@@ -347,7 +416,92 @@ function StagingDialog({
           </button>
         </div>
       </div>
+      {editing && frame && (
+        <ImageCropper
+          source={editing.file}
+          fit="cover"
+          size={480}
+          kind="post"
+          name=""
+          color="#0c0d10"
+          aspect={frame}
+          initialCrop={editing.cropAspect === frame ? editing.crop : undefined}
+          onCancel={() => setAdjusting(null)}
+          onConfirm={(blob, crop) => {
+            onCrop(editing.preview, crop, frame, URL.createObjectURL(blob))
+            setAdjusting(null)
+          }}
+          onError={(text) => {
+            setAdjusting(null)
+            setError(text)
+          }}
+        />
+      )}
     </dialog>
+  )
+}
+
+/**
+ * A picked photo as the feed will show it, in the feed frame: as adjusted, or
+ * centred. Notes when the centred crop cuts off a noticeable part.
+ */
+function FeedPreview({
+  staged,
+  frame,
+  onSize,
+  onAdjust,
+}: {
+  staged: Staged
+  frame: number | null
+  onSize: (width: number, height: number) => void
+  onAdjust?: () => void
+}) {
+  const own = staged.width && staged.height ? staged.width / staged.height : null
+  // Share of the photo that stays visible: the frame and the photo's own shape differ.
+  const kept = own && frame ? Math.min(own, frame) / Math.max(own, frame) : 1
+  const adjusted = !!staged.cropPreview && staged.cropAspect === frame
+  return (
+    <div className="flex w-32 shrink-0 flex-col gap-1">
+      <div
+        className="relative w-full overflow-hidden rounded-xl bg-ink/5"
+        style={{ aspectRatio: frame ?? 1 }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- local preview (also tells us its size) */}
+        <img
+          src={staged.preview}
+          alt=""
+          className="size-full object-cover"
+          onLoad={(e) => {
+            const { naturalWidth: w, naturalHeight: h } = e.currentTarget
+            if (w && h && (w !== staged.width || h !== staged.height)) onSize(w, h)
+          }}
+        />
+        {adjusted && (
+          // eslint-disable-next-line @next/next/no-img-element -- local preview of the adjusted crop
+          <img src={staged.cropPreview} alt="" className="absolute inset-0 size-full object-cover" />
+        )}
+      </div>
+      <button
+        type="button"
+        disabled={!onAdjust}
+        onClick={onAdjust}
+        aria-label={`Adjust ${staged.file.name}`}
+        className="inline-flex h-8 items-center justify-center gap-1 rounded-full text-xs font-semibold ring-1 ring-ink/15 hover:bg-ink/5 disabled:opacity-50"
+      >
+        <CropIcon className="size-3.5" aria-hidden /> Adjust
+      </button>
+      {adjusted ? (
+        <span className="text-[11px] leading-tight text-ink/65">Adjusted</span>
+      ) : (
+        own &&
+        frame &&
+        kept < 0.9 && (
+          <span className="text-[11px] leading-tight text-ink/65">
+            {own < frame ? 'Top and bottom' : 'Sides'} trimmed in the feed
+          </span>
+        )
+      )}
+    </div>
   )
 }
 

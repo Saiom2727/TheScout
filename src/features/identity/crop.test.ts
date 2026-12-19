@@ -35,4 +35,16 @@ describe('crop geometry', () => {
     expect(after.x).toBeCloseTo(before.x)
     expect(after.y).toBeCloseTo(before.y)
   })
+
+  it('wide frame: a square photo covers its width, and only pans up and down', () => {
+    // 2:1 frame: the square photo is 2 frame-heights tall, as wide as the frame.
+    expect(layout(100, 100, 'cover', INITIAL_CROP, 2)).toEqual({ left: 0, top: -0.5, width: 1, height: 2 })
+    expect(clampCrop(100, 100, 'cover', { zoom: 1, x: 3, y: 3 }, 2)).toEqual({ zoom: 1, x: 0, y: 0.5 })
+  })
+
+  it('wide frame: zoomAt keeps the point under the cursor fixed', () => {
+    const c = zoomAt(400, 300, 'cover', INITIAL_CROP, 2, 0.4, 0.2, 1.5)
+    expect((0.4 - c.x) / c.zoom).toBeCloseTo(0.4)
+    expect((0.2 - c.y) / c.zoom).toBeCloseTo(0.2)
+  })
 })

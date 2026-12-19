@@ -14,3 +14,12 @@ export function matchPhotoUrls(path: string): { full: string; thumb: string } {
 export function thumbPath(path: string): string {
   return path.replace(/\.(webp|jpg)$/, '-thumb.$1')
 }
+
+/**
+ * Shape (width ÷ height) of a match's photos in the home feed: the album's first
+ * photo, between square and 1.91:1 landscape. Every photo is cropped (centred)
+ * to it.
+ */
+export function feedFrameRatio(width: number, height: number): number {
+  return Math.min(1.91, Math.max(1, width / Math.max(1, height)))
+}

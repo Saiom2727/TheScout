@@ -10,7 +10,6 @@ import { analyseLogo, LOGO_FILL, logoBackground, type LogoAnalysis, type LogoBac
 
 /** The crop frame takes this share of the stage; the rest shows the image dimmed. */
 const FRAME = 0.8
-const INSET = (1 - FRAME) / 2
 
 /**
  * Draw the cropped image onto a size×size canvas and encode it: a photo as
@@ -22,23 +21,45 @@ export async function renderCrop(
   crop: Crop,
   size: number,
   background?: string,
+  aspect = 1,
 ): Promise<Blob> {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('no canvas')
-  ctx.imageSmoothingQuality = 'high'
-  if (background) {
-    ctx.fillStyle = background
-    ctx.fillRect(0, 0, size, size)
-  }
-  const r = layout(bmp.width, bmp.height, fit, crop)
-  ctx.drawImage(bmp, r.left * size, r.top * size, r.width * size, r.height * size)
+  const canvas = drawCrop(bmp, fit, crop, frameSize(size, aspect), background, aspect)
   const blob = await new Promise<Blob | null>((res) =>
     background ? canvas.toBlob(res, 'image/png') : canvas.toBlob(res, 'image/webp', 0.85),
   )
   if (!blob) throw new Error('encode failed')
   return blob
+}
+
+/** Pixel size of a frame of this aspect whose long edge is `size`. */
+export function frameSize(size: number, aspect: number): { width: number; height: number } {
+  return aspect >= 1
+    ? { width: size, height: Math.max(1, Math.round(size / aspect)) }
+    : { width: Math.max(1, Math.round(size * aspect)), height: size }
+}
+
+/** The cropped image drawn onto a canvas of `out` pixels (the frame), over `background` if given. */
+export function drawCrop(
+  bmp: ImageBitmap,
+  fit: Fit,
+  crop: Crop,
+  out: { width: number; height: number },
+  background?: string,
+  aspect = 1,
+): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = out.width
+  canvas.height = out.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('no canvas')
+  ctx.imageSmoothingQuality = 'high'
+  if (background) {
+    ctx.fillStyle = background
+    ctx.fillRect(0, 0, out.width, out.height)
+  }
+  const r = layout(bmp.width, bmp.height, fit, crop, aspect)
+  ctx.drawImage(bmp, r.left * out.width, r.top * out.height, r.width * out.width, r.height * out.height)
+  return canvas
 }
 
 /**
@@ -99,18 +120,26 @@ export function ImageCropper({
   kind,
   name,
   color,
+  aspect = 1,
+  initialCrop,
   onCancel,
   onConfirm,
   onError,
 }: {
   source: Blob
   fit: Fit
+  /** Long edge of the result, in pixels. */
   size: number
-  kind: 'photo' | 'logo'
+  /** photo: profile photo (round frame); logo: team logo; post: a match photo in the feed frame. */
+  kind: 'photo' | 'logo' | 'post'
   name: string
   color: string
+  /** Frame width ÷ height (match photos: the feed frame). */
+  aspect?: number
+  /** Where to start (re-adjusting a match photo). */
+  initialCrop?: Crop
   onCancel: () => void
-  onConfirm: (blob: Blob) => void
+  onConfirm: (blob: Blob, crop: Crop) => void
   onError: (text: string) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -142,7 +171,8 @@ export function ImageCropper({
           return bmp.close()
         }
         made = { bmp, url }
-        const first = logo && !logo.edgeColor ? { ...INITIAL_CROP, zoom: LOGO_FILL } : INITIAL_CROP
+        const first =
+          initialCrop ?? (logo && !logo.edgeColor ? { ...INITIAL_CROP, zoom: LOGO_FILL } : INITIAL_CROP)
         setStartCrop(first)
         setCrop(first)
         setImg({ ...made, logo })
@@ -155,6 +185,8 @@ export function ImageCropper({
         URL.revokeObjectURL(made.url)
       }
     }
+    // initialCrop only matters when the image first loads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source, kind, onError])
 
   const background = img?.logo ? logoBackground(bgChoice, img.logo, color) : undefined
@@ -164,7 +196,7 @@ export function ImageCropper({
     if (!img) return
     let url: string | null = null
     const t = setTimeout(() => {
-      renderCrop(img.bmp, fit, crop, 160, background)
+      renderCrop(img.bmp, fit, crop, 160, background, aspect)
         .then((b) => {
           url = URL.createObjectURL(b)
           setPreviewUrl(url)
@@ -175,18 +207,24 @@ export function ImageCropper({
       clearTimeout(t)
       if (url) setTimeout(() => URL.revokeObjectURL(url!), 1000) // let the next preview load first
     }
-  }, [img, fit, crop, background])
+  }, [img, fit, crop, background, aspect])
 
   const w = img?.bmp.width ?? 1
   const h = img?.bmp.height ?? 1
   const range = zoomRange(w, h, fit)
+  // The frame's share of the (square) stage on each axis; one frame unit is its height.
+  const fw = aspect >= 1 ? FRAME : FRAME * aspect
+  const fh = aspect >= 1 ? FRAME / aspect : FRAME
 
   /** Stage pixel → frame units relative to the frame centre. */
-  const toFrame = useCallback((clientX: number, clientY: number) => {
-    const r = stage.current!.getBoundingClientRect()
-    const f = r.width * FRAME
-    return { x: (clientX - r.left - r.width / 2) / f, y: (clientY - r.top - r.height / 2) / f }
-  }, [])
+  const toFrame = useCallback(
+    (clientX: number, clientY: number) => {
+      const r = stage.current!.getBoundingClientRect()
+      const f = r.width * fh
+      return { x: (clientX - r.left - r.width / 2) / f, y: (clientY - r.top - r.height / 2) / f }
+    },
+    [fh],
+  )
 
   // Wheel zoom needs a non-passive listener to stop the page scrolling.
   useEffect(() => {
@@ -195,28 +233,28 @@ export function ImageCropper({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       const p = toFrame(e.clientX, e.clientY)
-      setCrop((c) => zoomAt(w, h, fit, c, c.zoom * Math.exp(-e.deltaY * 0.0015), p.x, p.y))
+      setCrop((c) => zoomAt(w, h, fit, c, c.zoom * Math.exp(-e.deltaY * 0.0015), p.x, p.y, aspect))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [img, w, h, fit, toFrame])
+  }, [img, w, h, fit, toFrame, aspect])
 
   function onPointerMove(e: React.PointerEvent) {
     const map = pointers.current
     const prev = map.get(e.pointerId)
     if (!prev) return
-    const frameSize = stage.current!.getBoundingClientRect().width * FRAME
+    const unit = stage.current!.getBoundingClientRect().width * fh
     if (map.size === 1) {
-      const dx = (e.clientX - prev.x) / frameSize
-      const dy = (e.clientY - prev.y) / frameSize
-      setCrop((c) => clampCrop(w, h, fit, { ...c, x: c.x + dx, y: c.y + dy }))
+      const dx = (e.clientX - prev.x) / unit
+      const dy = (e.clientY - prev.y) / unit
+      setCrop((c) => clampCrop(w, h, fit, { ...c, x: c.x + dx, y: c.y + dy }, aspect))
     } else if (map.size === 2) {
       const other = [...map.entries()].find(([id]) => id !== e.pointerId)![1]
       const before = Math.hypot(prev.x - other.x, prev.y - other.y)
       const after = Math.hypot(e.clientX - other.x, e.clientY - other.y)
       if (before > 0) {
         const mid = toFrame((e.clientX + other.x) / 2, (e.clientY + other.y) / 2)
-        setCrop((c) => zoomAt(w, h, fit, c, (c.zoom * after) / before, mid.x, mid.y))
+        setCrop((c) => zoomAt(w, h, fit, c, (c.zoom * after) / before, mid.x, mid.y, aspect))
       }
     }
     map.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -234,15 +272,16 @@ export function ImageCropper({
     if (delta) {
       e.preventDefault()
       const [dx, dy] = delta
-      setCrop((c) => clampCrop(w, h, fit, { ...c, x: c.x + dx, y: c.y + dy }))
+      setCrop((c) => clampCrop(w, h, fit, { ...c, x: c.x + dx, y: c.y + dy }, aspect))
     } else if (e.key === '+' || e.key === '=' || e.key === '-') {
       e.preventDefault()
-      setCrop((c) => zoomAt(w, h, fit, c, c.zoom * (e.key === '-' ? 1 / 1.1 : 1.1)))
+      setCrop((c) => zoomAt(w, h, fit, c, c.zoom * (e.key === '-' ? 1 / 1.1 : 1.1), 0, 0, aspect))
     }
   }
 
-  const r = img ? layout(w, h, fit, crop) : null
-  const pct = (v: number) => `${(INSET + v * FRAME) * 100}%`
+  const r = img ? layout(w, h, fit, crop, aspect) : null
+  const pctX = (v: number) => `${((1 - fw) / 2 + v * fw) * 100}%`
+  const pctY = (v: number) => `${((1 - fh) / 2 + v * fh) * 100}%`
   // Log-scale slider so zooming feels even across the range.
   const toSlider = (z: number) => Math.log(z / range.min) / Math.log(range.max / range.min)
   const fromSlider = (s: number) => range.min * Math.pow(range.max / range.min, s)
@@ -264,6 +303,7 @@ export function ImageCropper({
           </h2>
           <p className="mt-1 text-sm text-ink/70">
             Drag to move it. Zoom with the slider, scroll wheel or pinch.
+            {kind === 'post' && ' The frame is what the feed shows, and what’s posted.'}
           </p>
         </div>
 
@@ -298,10 +338,10 @@ export function ImageCropper({
               draggable={false}
               className="pointer-events-none absolute max-w-none"
               style={{
-                left: pct(r.left),
-                top: pct(r.top),
-                width: `${r.width * FRAME * 100}%`,
-                height: `${r.height * FRAME * 100}%`,
+                left: pctX(r.left),
+                top: pctY(r.top),
+                width: `${r.width * fw * 100}%`,
+                height: `${r.height * fh * 100}%`,
               }}
             />
           ) : (
@@ -314,9 +354,14 @@ export function ImageCropper({
             aria-hidden
             className={cx(
               'pointer-events-none absolute shadow-[0_0_0_999px_rgb(12_13_16/0.55)] ring-2 ring-white',
-              kind === 'photo' ? 'rounded-full' : 'rounded-[25%]',
+              kind === 'photo' ? 'rounded-full' : kind === 'post' ? 'rounded-xl' : 'rounded-[25%]',
             )}
-            style={{ inset: `${INSET * 100}%` }}
+            style={{
+              left: `${((1 - fw) / 2) * 100}%`,
+              right: `${((1 - fw) / 2) * 100}%`,
+              top: `${((1 - fh) / 2) * 100}%`,
+              bottom: `${((1 - fh) / 2) * 100}%`,
+            }}
           />
         </div>
 
@@ -325,7 +370,7 @@ export function ImageCropper({
             type="button"
             aria-label="Zoom out"
             disabled={!img}
-            onClick={() => setCrop((c) => zoomAt(w, h, fit, c, c.zoom / 1.2))}
+            onClick={() => setCrop((c) => zoomAt(w, h, fit, c, c.zoom / 1.2, 0, 0, aspect))}
             className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-ink/5"
           >
             <ZoomOut className="size-5" aria-hidden />
@@ -341,7 +386,7 @@ export function ImageCropper({
             onChange={(e) => {
               // Read the value now: React clears currentTarget before the updater runs.
               const zoom = fromSlider(Number(e.currentTarget.value))
-              setCrop((c) => zoomAt(w, h, fit, c, zoom))
+              setCrop((c) => zoomAt(w, h, fit, c, zoom, 0, 0, aspect))
             }}
             className="h-2 w-full cursor-pointer accent-ink"
           />
@@ -349,7 +394,7 @@ export function ImageCropper({
             type="button"
             aria-label="Zoom in"
             disabled={!img}
-            onClick={() => setCrop((c) => zoomAt(w, h, fit, c, c.zoom * 1.2))}
+            onClick={() => setCrop((c) => zoomAt(w, h, fit, c, c.zoom * 1.2, 0, 0, aspect))}
             className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-ink/5"
           >
             <ZoomIn className="size-5" aria-hidden />
@@ -390,24 +435,27 @@ export function ImageCropper({
           </fieldset>
         )}
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink/5 p-3">
-          <span className="text-xs font-semibold uppercase tracking-wide text-ink/60">Preview</span>
-          <div className="flex items-end gap-3">
-            {kind === 'logo' ? (
-              <>
-                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="lg" tile />
-                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="md" tile />
-                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="sm" tile />
-              </>
-            ) : (
-              <>
-                <Avatar name={name} src={previewUrl} color={color} size="lg" />
-                <Avatar name={name} src={previewUrl} color={color} size="md" />
-                <Avatar name={name} src={previewUrl} color={color} size="sm" />
-              </>
-            )}
+        {/* A match photo's stage frame is already its preview. */}
+        {kind !== 'post' && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink/5 p-3">
+            <span className="text-xs font-semibold uppercase tracking-wide text-ink/60">Preview</span>
+            <div className="flex items-end gap-3">
+              {kind === 'logo' ? (
+                <>
+                  <TeamBadge name={name} logoUrl={previewUrl} color={color} size="lg" tile />
+                  <TeamBadge name={name} logoUrl={previewUrl} color={color} size="md" tile />
+                  <TeamBadge name={name} logoUrl={previewUrl} color={color} size="sm" tile />
+                </>
+              ) : (
+                <>
+                  <Avatar name={name} src={previewUrl} color={color} size="lg" />
+                  <Avatar name={name} src={previewUrl} color={color} size="md" />
+                  <Avatar name={name} src={previewUrl} color={color} size="sm" />
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
@@ -433,7 +481,7 @@ export function ImageCropper({
                 if (!img) return
                 setSaving(true)
                 try {
-                  onConfirm(await renderCrop(img.bmp, fit, crop, size, background))
+                  onConfirm(await renderCrop(img.bmp, fit, crop, size, background, aspect), crop)
                 } catch {
                   onError('Couldn’t process that image. Try a JPG or PNG.')
                 } finally {

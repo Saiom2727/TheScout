@@ -1908,3 +1908,39 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - The original touch drag wasn't reproduced. The fixes cover its likely causes but are unconfirmed on a real phone, especially iOS Safari.
 - No committed e2e test for the home feed carousel.
+
+## 2026-12-19: Match photos: feed-crop preview and Adjust before posting
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User request: show the feed crop while uploading, and let each photo be adjusted, not just uploaded.
+- The "Add photos" dialog shows each picked photo in the feed frame. The frame comes from the album's first photo, or the first picked photo if the album is empty, between square and 1.91:1, as `PhotoCarousel` does. `feedFrameRatio()` in `src/lib/match-photos.ts` is the one rule.
+- Each photo has an **Adjust** button. It opens the existing crop editor (`ImageCropper`, new kind `post`) with a frame of the feed's shape: drag, pinch, wheel, slider or keys. On Save, the dialog shows the adjusted crop and says "Adjusted". Without adjusting, a photo shows centred, with "Top and bottom / Sides trimmed in the feed" when less than 90% fits.
+- **Photos are now posted as framed** (Instagram-style), not whole: the crop is drawn on the device and stored at ≤1600px on the long edge, never upscaled, with its ≤480px thumbnail as before. Feed, album and viewer all show the posted crop. Photos posted before this keep their full image.
+- Crop geometry (`src/features/identity/crop.ts`) now takes an optional frame `aspect` (default 1, so profile photos and logos are unchanged). `image-cropper.tsx` exports `drawCrop`/`frameSize`, takes `aspect` and `initialCrop` (re-adjusting starts where you left it), and `onConfirm` also returns the crop.
+- Picked photos' sizes are read from the preview image when it loads (EXIF orientation applied). Updates to the picked list work from the latest state, so previews that load together don't overwrite each other. "Post" waits until the frame is known. If the frame changes (the first picked photo is removed from an empty album), earlier adjustments are dropped, and those photos go back to centred.
+
+**Key files / modules**
+
+- `src/features/matches/match-photos.tsx`, `src/features/matches/photo-carousel.tsx`, `src/lib/match-photos.ts`, `src/features/identity/crop.ts` (+ tests), `src/features/identity/image-cropper.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npm run typecheck`, eslint on `src/features src/lib`: clean. `npm test`: 108 passed (2 new crop tests for a wide frame: cover fit and panning limits, zoom about a point).
+- Throwaway Playwright script against a social-off `next dev` on the local stack, in Chrome, on a match whose album starts with a 1200×900 photo. It picked a 900×1600 portrait, a 2000×800 panorama and a 1600×1200 photo.
+  - All previews were 4:3 with the right trim notes.
+  - It adjusted the portrait: dragged up 400px, zoomed once. The dialog showed "Adjusted" with the new crop.
+  - It posted all three: "3 photos added." The stored sizes were 818×614, 1067×800 and 1600×1200 (all 4:3, none upscaled). The stored portrait showed the lower part, zoomed, as framed in the editor.
+  - Editor and dialog screenshots checked in light mode; the dialog also in dark mode.
+- `npx playwright test match-photos.spec.ts team-logo.spec.ts profile-photo.spec.ts`: 3 passed.
+
+**Incomplete / known limitations / bugs**
+
+- The whole photo isn't kept: what's posted is the framed crop.
+- No committed e2e test for Adjust.
