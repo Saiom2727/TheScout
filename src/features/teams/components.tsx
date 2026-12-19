@@ -1,7 +1,8 @@
 'use client'
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
-import { ActionForm, ColorPicker, Field, FormAlert, SelectField, SubmitButton } from '@/ui/form'
+import { ActionForm, ColorPicker, Field, FormAlert, SelectField, SubmitButton, SuggestField } from '@/ui/form'
+import { searchPeople } from '@/features/notifications/actions'
 import { cx } from '@/ui/cx'
 import {
   addRosterSpot,
@@ -294,12 +295,13 @@ export function TeamAccessForm({ teamId, canGrantOwner }: { teamId: string; canG
   return (
     <ActionForm ref={formRef} action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="team_id" value={teamId} />
-      <Field
+      <SuggestField
         label="Their @handle"
         name="handle"
-        placeholder="@captain"
-        autoCapitalize="none"
+        search={searchPeople}
+        placeholder="Name or @handle"
         hint="They need a Scout account."
+        emptyText="Nobody on The Scout matches that."
         errors={errors?.handle}
       />
       <SelectField

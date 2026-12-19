@@ -9,7 +9,9 @@ import {
   SelectField,
   SubmitButton,
   TextAreaField,
+  SuggestField,
 } from '@/ui/form'
+import { searchPeople } from '@/features/notifications/actions'
 import { createOrganization, setOrgMember, updateOrganization } from './actions'
 
 const KINDS = [
@@ -109,11 +111,12 @@ export function AddMemberForm({ orgId, canAddOwners }: { orgId: string; canAddOw
   return (
     <ActionForm action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="org_id" value={orgId} />
-      <Field
+      <SuggestField
         label="Their handle"
         name="handle"
-        placeholder="e.g. alex"
-        autoCapitalize="none"
+        search={searchPeople}
+        placeholder="Name or @handle"
+        emptyText="Nobody on The Scout matches that."
         errors={errors?.handle}
       />
       <SelectField

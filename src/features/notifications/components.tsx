@@ -2,11 +2,11 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useActionState, useEffect, useId, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { uuid } from '@/lib/uuid'
-import { ActionForm, Field, FormAlert, SelectField, SubmitButton } from '@/ui/form'
+import { ActionForm, Field, FormAlert, SelectField, SubmitButton, SuggestField } from '@/ui/form'
 import { cx } from '@/ui/cx'
 import {
   disputeFriendly,
@@ -75,50 +75,6 @@ export function MarkReadOnView({ unread }: { unread: number }) {
   return null
 }
 
-/** Text field with search-as-you-type suggestions (native datalist). */
-function SearchField({
-  label,
-  name,
-  search,
-  errors,
-  hint,
-  placeholder,
-}: {
-  label: string
-  name: string
-  search: (q: string) => Promise<{ value: string; label: string }[]>
-  errors?: string[]
-  hint?: string
-  placeholder?: string
-}) {
-  const listId = useId()
-  const [options, setOptions] = useState<{ value: string; label: string }[]>([])
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  return (
-    <>
-      <Field
-        label={label}
-        name={name}
-        list={listId}
-        autoComplete="off"
-        placeholder={placeholder}
-        hint={hint}
-        errors={errors}
-        onChange={(e) => {
-          const q = e.currentTarget.value
-          if (timer.current) clearTimeout(timer.current)
-          timer.current = setTimeout(() => void search(q).then(setOptions), 200)
-        }}
-      />
-      <datalist id={listId}>
-        {options.map((o) => (
-          <option key={o.value} value={o.value} label={o.label} />
-        ))}
-      </datalist>
-    </>
-  )
-}
-
 export function InviteToTeamForm({ teamId }: { teamId: string }) {
   const [state, action] = useActionState(inviteToTeam, null)
   const errors = state && !state.ok ? state.fieldErrors : undefined
@@ -126,11 +82,12 @@ export function InviteToTeamForm({ teamId }: { teamId: string }) {
   return (
     <ActionForm action={action} className="flex flex-col gap-4">
       <input type="hidden" name="team_id" value={teamId} />
-      <SearchField
+      <SuggestField
         label="Player @handle"
         name="handle"
         search={searchPeople}
-        placeholder="@handle"
+        emptyText="Nobody on The Scout matches that. Add them by name from the roster instead."
+        placeholder="Name or @handle"
         hint="They’ll get an invite to accept."
         errors={errors?.handle}
       />
@@ -178,10 +135,12 @@ export function InviteTeamToEditionForm({
   return (
     <ActionForm action={action} className="flex flex-col gap-4">
       <input type="hidden" name="edition_id" value={editionId} />
-      <SearchField
+      <SuggestField
         label="Team on The Scout"
         name="team"
         search={searchTeams}
+        square
+        emptyText="No team with that name on The Scout."
         placeholder="Start typing a team name"
         hint="Their admins accept or decline."
         errors={errors?.team}
@@ -256,10 +215,12 @@ export function LogFriendlyForm({
           ))}
         </div>
         {onScout ? (
-          <SearchField
+          <SuggestField
             label="Opponent team"
             name="opponent_slug"
             search={searchTeams}
+            square
+            emptyText="No team with that name on The Scout. Switch to “Not on The Scout”."
             placeholder="Start typing a team name"
             hint="Their admins will be asked to confirm the score."
             errors={errors?.opponent_slug}

@@ -1586,3 +1586,37 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 - Not on the demo yet (KI-159). Deleting a match leaves its photo files in storage (KI-158).
 - No reporting/flagging of photos beyond moderators removing them, and no notifications when photos are added.
 - The JPEG fallback path for browsers without WebP encoding wasn't exercised (tests run in Chrome).
+
+## 2026-12-19: Roster claims on the team page; @handle suggestions everywhere
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- **Why a claimed player didn't link from the team page:** a "This is me" claim only links the roster name to the profile once a team admin approves it, and approving was only possible from a box at the top of the Manage page. The `claim_request` notification didn't link there. On the demo data, one claim ("Jasjot") was still pending; every approved claim already linked correctly (checked with a REST query on `team_memberships` + embedded profile).
+- Team page: admins now see "@claimant says this is them" with **Approve** / **Reject** on the squad or staff card itself. Other viewers are unchanged (the claimant still sees "Claim pending").
+- `claim_request` notification now links to the team's Manage page.
+- New `SuggestField` (`src/ui/form.tsx`): a combobox that suggests real accounts (or teams) as you type, with avatar, name and @handle, keyboard navigation (↑/↓, Enter picks without submitting, Esc) and a "nobody matches" message. It replaces the native `<datalist>`, which hid every suggestion once you typed "@" (browsers filter options by the typed text, and no handle starts with "@") and looked different per browser.
+- Used for every @handle field: team invite, team admin access, organisation members, tournament staff; and the two team pickers (invite team to tournament, friendly opponent).
+- `searchPeople` / `searchTeams` return avatar/badge info, search from the first character (was 2), and list handle-prefix matches first.
+
+**Key files / modules**
+
+- `src/ui/form.tsx` (`SuggestField`), `src/features/notifications/actions.ts` (`Suggestion`, `searchPeople`, `searchTeams`)
+- `src/features/notifications/components.tsx`, `src/features/teams/components.tsx`, `src/features/orgs/components.tsx`, `src/features/competitions/components.tsx`
+- `src/app/(site)/teams/[slug]/page.tsx` (`ClaimControl`), `src/app/(site)/notifications/page.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit`, `npm run lint`, `npm test` (95 passed), `npm run build`: clean.
+- The people search filter (`handle ilike 's%' or display_name ilike '%s%'`, ordered, limit 8) returned real accounts from the demo project via REST.
+- Not exercised in a browser yet: the dropdown and the inline Approve/Reject have no e2e test.
+
+**Incomplete / known limitations / bugs**
+
+- Suggestions don't hide people who are already on the roster / already admins; the server still rejects those with its usual error.
+- Approving from the team page still needs the claimant to be who they say; there's no proof step beyond the admin's judgement (as before).

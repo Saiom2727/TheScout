@@ -158,7 +158,15 @@ function describe(n: NotificationRow): React.ReactNode {
     case 'claim_request':
       return (
         <>
-          {who} claims a roster spot on {team}. Review it on the team’s Manage page.
+          {who} claims a roster spot on {team}. Approve it on the team page or its{' '}
+          {n.team ? (
+            <Link href={`/teams/${n.team.slug}/manage`} className="font-semibold underline">
+              Manage page
+            </Link>
+          ) : (
+            'Manage page'
+          )}
+          .
         </>
       )
     case 'claim_approved':

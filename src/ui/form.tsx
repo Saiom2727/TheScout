@@ -5,6 +5,7 @@ import { useFormStatus } from 'react-dom'
 import { ChevronDown, Loader2 } from 'lucide-react'
 import { buttonClasses, type ButtonSize, type ButtonVariant } from './button'
 import { cx } from './cx'
+import { Avatar } from './misc'
 import type { FormState } from '@/lib/result'
 
 const PendingContext = createContext(false)
@@ -309,4 +310,167 @@ export function TimezoneField({ name = 'timezone' }: { name?: string }) {
     if (ref.current) ref.current.value = Intl.DateTimeFormat().resolvedOptions().timeZone
   }, [])
   return <input ref={ref} type="hidden" name={name} defaultValue="UTC" />
+}
+
+export type SuggestOption = {
+  /** What goes into the field when picked (a handle, a team slug). */
+  value: string
+  label: string
+  sub?: string
+  color?: string
+  image?: string | null
+}
+
+/**
+ * Text field that suggests real accounts (or teams) as you type, with a
+ * dropdown that works the same on every browser. The field stays a plain
+ * uncontrolled input, so form resets and free typing keep working.
+ */
+export function SuggestField({
+  label,
+  name,
+  search,
+  errors,
+  hint,
+  placeholder,
+  emptyText = 'No matches on The Scout.',
+  square = false,
+}: Common & {
+  search: (q: string) => Promise<SuggestOption[]>
+  placeholder?: string
+  emptyText?: string
+  /** Square pictures (team badges) instead of round ones (people). */
+  square?: boolean
+}) {
+  const listId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const latest = useRef(0)
+  const [options, setOptions] = useState<SuggestOption[]>([])
+  const [open, setOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [searched, setSearched] = useState('')
+  const [active, setActive] = useState(-1)
+
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
+
+  const query = (q: string) => {
+    if (timer.current) clearTimeout(timer.current)
+    const term = q.trim().replace(/^@/, '')
+    if (!term) {
+      latest.current++
+      setOptions([])
+      setOpen(false)
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setOpen(true)
+    timer.current = setTimeout(() => {
+      const ticket = ++latest.current
+      search(term)
+        .then((found) => {
+          if (ticket !== latest.current) return // a newer search is on its way
+          setOptions(found)
+          setSearched(term)
+          setActive(found.length ? 0 : -1)
+        })
+        .catch(() => ticket === latest.current && setOptions([]))
+        .finally(() => ticket === latest.current && setLoading(false))
+    }, 180)
+  }
+
+  const pick = (o: SuggestOption) => {
+    if (inputRef.current) inputRef.current.value = o.value
+    setOpen(false)
+    setActive(-1)
+  }
+
+  const showList = open && (loading || options.length > 0 || !!searched)
+  const activeId = showList && active >= 0 && options[active] ? `${listId}-${active}` : undefined
+
+  return (
+    <FieldShell label={label} errors={errors} hint={hint}>
+      {(a11y) => (
+        <div className="relative">
+          <input
+            ref={inputRef}
+            name={name}
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={showList}
+            aria-controls={listId}
+            aria-activedescendant={activeId}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder={placeholder}
+            className={controlClasses(!!errors?.length, 'h-12')}
+            {...a11y}
+            onChange={(e) => query(e.currentTarget.value)}
+            onFocus={(e) => e.currentTarget.value.trim() && options.length > 0 && setOpen(true)}
+            onBlur={() => setOpen(false)}
+            onKeyDown={(e) => {
+              if (!showList || !options.length) return
+              if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                setActive((i) => (i + 1) % options.length)
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault()
+                setActive((i) => (i <= 0 ? options.length - 1 : i - 1))
+              } else if (e.key === 'Enter' && active >= 0 && options[active]) {
+                // Picking a suggestion shouldn't submit the form yet.
+                e.preventDefault()
+                pick(options[active])
+              } else if (e.key === 'Escape') {
+                setOpen(false)
+              }
+            }}
+          />
+          {showList && (
+            <ul
+              id={listId}
+              role="listbox"
+              aria-label={`${label} suggestions`}
+              className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-2xl bg-white p-1 shadow-xl ring-1 ring-ink/10"
+            >
+              {options.map((o, i) => (
+                <li
+                  key={o.value}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  // mousedown, not click: it fires before the input's blur closes the list.
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    pick(o)
+                  }}
+                  onMouseEnter={() => setActive(i)}
+                  className={cx(
+                    'flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2',
+                    i === active && 'bg-ink/5',
+                  )}
+                >
+                  <Avatar name={o.label} color={o.color} src={o.image} size="sm" square={square} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold">{o.label}</span>
+                    {o.sub && <span className="block truncate text-xs text-ink/65">{o.sub}</span>}
+                  </span>
+                </li>
+              ))}
+              {loading && options.length === 0 && (
+                <li className="flex items-center gap-2 px-3 py-2 text-sm text-ink/65">
+                  <Loader2 className="size-4 animate-spin" aria-hidden /> Searching…
+                </li>
+              )}
+              {!loading && options.length === 0 && searched && (
+                <li className="px-3 py-2 text-sm text-ink/65">{emptyText}</li>
+              )}
+            </ul>
+          )}
+        </div>
+      )}
+    </FieldShell>
+  )
 }

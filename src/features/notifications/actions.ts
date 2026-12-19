@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getMe } from '@/lib/auth/viewer'
 import { dbErrorMessage, formFields, invalid } from '@/lib/forms'
+import { avatarUrl } from '@/lib/avatar'
 import { fail, ok, type ActionResult } from '@/lib/result'
 import { createClient } from '@/lib/supabase/server'
 
@@ -23,32 +24,66 @@ export async function markNotificationsRead(): Promise<void> {
 }
 
 // ---------------------------------------------------------------- search (invite pickers)
-export async function searchPeople(q: string): Promise<{ value: string; label: string }[]> {
-  const term = q
+/**
+ * Suggestions for "@handle" and team pickers. `value` is what the field gets
+ * (a handle or a team slug); the rest is for showing the option.
+ */
+export type Suggestion = {
+  value: string
+  label: string
+  sub?: string
+  color?: string
+  image?: string | null
+}
+
+/** Strip a leading @ and characters that would break a PostgREST filter. */
+function searchTerm(q: string) {
+  return q
     .trim()
     .replace(/^@/, '')
-    .replace(/[%_,()]/g, '')
-  if (term.length < 2 || !(await getMe())) return []
+    .replace(/[%_,()*\\]/g, '')
+}
+
+export async function searchPeople(q: string): Promise<Suggestion[]> {
+  const term = searchTerm(q)
+  if (!term || !(await getMe())) return []
   const supabase = await createClient()
   const { data } = await supabase
     .from('actors')
-    .select('handle, display_name')
+    .select('handle, display_name, avatar_color, avatar_path')
     .eq('kind', 'person')
     .or(`handle.ilike.${term}%,display_name.ilike.%${term}%`)
+    .order('handle')
     .limit(8)
-  return (data ?? []).map((a) => ({ value: a.handle, label: a.display_name }))
+  const t = term.toLowerCase()
+  return (data ?? [])
+    .map((a) => ({
+      value: a.handle,
+      label: a.display_name,
+      sub: `@${a.handle}`,
+      color: a.avatar_color,
+      image: avatarUrl(a.avatar_path),
+    }))
+    .sort((a, b) => Number(!a.value.startsWith(t)) - Number(!b.value.startsWith(t)))
 }
 
-export async function searchTeams(q: string): Promise<{ value: string; label: string }[]> {
-  const term = q.trim().replace(/[%_,()]/g, '')
-  if (term.length < 2 || !(await getMe())) return []
+export async function searchTeams(q: string): Promise<Suggestion[]> {
+  const term = searchTerm(q)
+  if (!term || !(await getMe())) return []
   const supabase = await createClient()
   const { data } = await supabase
     .from('teams')
-    .select('slug, name, city')
+    .select('slug, name, city, primary_color, logo_path')
     .or(`name.ilike.%${term}%,slug.ilike.${term}%`)
+    .order('name')
     .limit(8)
-  return (data ?? []).map((t) => ({ value: t.slug, label: t.city ? `${t.name} · ${t.city}` : t.name }))
+  return (data ?? []).map((t) => ({
+    value: t.slug,
+    label: t.name,
+    sub: t.city ?? undefined,
+    color: t.primary_color,
+    image: avatarUrl(t.logo_path),
+  }))
 }
 
 async function teamIdBySlug(slug: string) {

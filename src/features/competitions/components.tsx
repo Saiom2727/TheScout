@@ -18,7 +18,9 @@ import {
   SubmitButton,
   TextAreaField,
   TimezoneField,
+  SuggestField,
 } from '@/ui/form'
+import { searchPeople } from '@/features/notifications/actions'
 import {
   addEntry,
   addFixture,
@@ -391,11 +393,12 @@ export function StaffForm({ editionId }: { editionId: string }) {
   return (
     <ActionForm ref={formRef} action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="edition_id" value={editionId} />
-      <Field
+      <SuggestField
         label="Their handle"
         name="handle"
-        placeholder="e.g. kai"
-        autoCapitalize="none"
+        search={searchPeople}
+        placeholder="Name or @handle"
+        emptyText="Nobody on The Scout matches that."
         errors={errors?.handle}
       />
       <SelectField

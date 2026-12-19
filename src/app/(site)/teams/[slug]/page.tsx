@@ -13,7 +13,7 @@ import { isFollowing } from '@/features/identity/queries'
 import { getTitles } from '@/features/competitions/queries'
 import { TitlesList } from '@/features/competitions/titles'
 import { MatchCard } from '@/features/matches/match-card'
-import { requestClaim } from '@/features/teams/actions'
+import { requestClaim, resolveClaim } from '@/features/teams/actions'
 import {
   canManageTeam,
   getRoster,
@@ -189,7 +189,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
                           <p className="text-xs text-ink/65">
                             {stats.get(p.id)?.goals ?? 0}G · {stats.get(p.id)?.assists ?? 0}A
                           </p>
-                          <ClaimControl row={p} meId={me?.id ?? null} />
+                          <ClaimControl row={p} meId={me?.id ?? null} manager={manager} />
                         </div>
                       </li>
                     ))}
@@ -218,7 +218,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
                         {s.staff_title || s.role}
                       </p>
                     </div>
-                    <ClaimControl row={s} meId={me?.id ?? null} />
+                    <ClaimControl row={s} meId={me?.id ?? null} manager={manager} />
                   </li>
                 ))}
               </ul>
@@ -320,9 +320,42 @@ function PersonName({ row }: { row: RosterRow }) {
   )
 }
 
-function ClaimControl({ row, meId }: { row: RosterRow; meId: string | null }) {
+function ClaimControl({ row, meId, manager }: { row: RosterRow; meId: string | null; manager: boolean }) {
   if (row.profile_id) return null
   if (row.claim_profile_id) {
+    // The name links to the player's profile once an admin approves the claim,
+    // so let admins do that right here rather than only on the Manage page.
+    if (manager) {
+      return (
+        <div className="flex flex-col items-start gap-1">
+          <p className="text-xs text-ink/75">
+            {row.claimant ? (
+              <Link href={`/u/${row.claimant.actor.handle}`} className="font-bold underline">
+                @{row.claimant.actor.handle}
+              </Link>
+            ) : (
+              'Someone'
+            )}{' '}
+            says this is them
+          </p>
+          <div className="flex gap-1">
+            <ActionButton
+              action={resolveClaim.bind(null, row.id, true)}
+              className="rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white"
+            >
+              Approve
+            </ActionButton>
+            <ActionButton
+              action={resolveClaim.bind(null, row.id, false)}
+              confirm={`Reject this claim on “${row.display_name}”?`}
+              className="rounded-full px-2.5 py-1 text-xs font-semibold text-ink/70 hover:bg-ink/5"
+            >
+              Reject
+            </ActionButton>
+          </div>
+        </div>
+      )
+    }
     return row.claim_profile_id === meId ? <Chip>Claim pending</Chip> : null
   }
   if (!meId) return null
