@@ -5,7 +5,7 @@ import { avatarUrl } from '@/lib/avatar'
 import { POSITION_LABELS } from '@/lib/sports/types'
 import { createClient } from '@/lib/supabase/server'
 import { EDITION_CARD_SELECT, EditionCard, withNextFixture } from '@/features/competitions/edition-card'
-import { ORG_KIND_LABELS } from '@/features/orgs/queries'
+import { DiscoverSearch } from '@/features/discover/search'
 import { activePlayersOnly, TEAM_CARD_SELECT, TeamCard } from '@/features/teams/team-card'
 import { cx } from '@/ui/cx'
 import { Avatar, EmptyState } from '@/ui/misc'
@@ -14,7 +14,6 @@ export const metadata: Metadata = { title: 'Discover' }
 
 const TABS = [
   { key: 'people', label: 'People', blurb: 'Players, coaches, referees and scouts near you.' },
-  { key: 'clubs', label: 'Clubs', blurb: 'Clubs, academies and colleges on The Scout.' },
   { key: 'teams', label: 'Teams', blurb: 'Every side, from Sunday league to academy squads.' },
   {
     key: 'tournaments',
@@ -56,30 +55,28 @@ export default async function DiscoverPage({
   }
 
   let results: React.ReactNode = null
-  if (tab === 'people' || tab === 'clubs') {
+  if (tab === 'people') {
     let query = supabase
       .from('actors')
       .select(
-        'id, kind, handle, display_name, avatar_color, avatar_path, bio, organization:organizations(kind, city), profile:profiles!profiles_actor_id_fkey(city, primary_position, person_roles(role))',
+        'id, handle, display_name, avatar_color, avatar_path, bio, profile:profiles!profiles_actor_id_fkey(city, primary_position, person_roles(role))',
       )
-      .eq('kind', tab === 'people' ? 'person' : 'organization')
+      .eq('kind', 'person')
       .order('created_at', { ascending: false })
       .limit(40)
     if (q) query = query.or(`display_name.ilike.%${q}%,handle.ilike.%${q}%`)
     const { data } = await query
     let rows = data ?? []
-    if (tab === 'people' && role)
-      rows = rows.filter((a) => a.profile?.person_roles.some((r) => r.role === role))
-    if (tab === 'clubs') rows = rows.filter((a) => a.organization?.kind !== 'community')
+    if (role) rows = rows.filter((a) => a.profile?.person_roles.some((r) => r.role === role))
     results = rows.length ? (
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((a) => {
-          const city = a.profile?.city ?? a.organization?.city
+          const city = a.profile?.city
           const position = a.profile?.primary_position
           return (
             <li key={a.id}>
               <Link
-                href={a.kind === 'person' ? `/u/${a.handle}` : `/org/${a.handle}`}
+                href={`/u/${a.handle}`}
                 className="group relative flex h-full items-center gap-4 overflow-hidden rounded-3xl bg-white p-4 pl-5 ring-1 ring-ink/5 hover:ring-ink/20"
               >
                 <span
@@ -92,16 +89,12 @@ export default async function DiscoverPage({
                   color={a.avatar_color}
                   src={avatarUrl(a.avatar_path)}
                   size="lg"
-                  square={a.kind === 'organization'}
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-xl font-extrabold uppercase italic leading-none tracking-tight group-hover:underline">
                     {a.display_name}
                   </p>
-                  <p className="mt-1 truncate text-sm text-ink/65">
-                    @{a.handle}
-                    {a.organization && `, ${ORG_KIND_LABELS[a.organization.kind]}`}
-                  </p>
+                  <p className="mt-1 truncate text-sm text-ink/65">@{a.handle}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {a.profile?.person_roles.map((r) => (
                       <span
@@ -171,16 +164,7 @@ export default async function DiscoverPage({
           <form role="search" className="mt-5 flex gap-2">
             <input type="hidden" name="tab" value={tab} />
             {role && <input type="hidden" name="role" value={role} />}
-            <label htmlFor="discover-q" className="sr-only">
-              Search {tab}
-            </label>
-            <input
-              id="discover-q"
-              name="q"
-              defaultValue={q}
-              placeholder={`Search ${tab}`}
-              className="h-12 w-full max-w-md rounded-xl bg-white px-4 text-[#0c0d10] outline-none ring-2 ring-transparent placeholder:text-[#0c0d10]/55 focus:ring-volt"
-            />
+            <DiscoverSearch key={tab} scope={tab} defaultValue={q} />
           </form>
           <nav aria-label="Discover sections" className="mt-6 flex gap-1 overflow-x-auto">
             {TABS.map((t) => (

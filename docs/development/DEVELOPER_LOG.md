@@ -1973,3 +1973,36 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - The header still spans the full 72rem; the content below is narrower by design (as on Instagram).
+
+## 2026-12-19: Discover: suggestions while typing, Clubs tab removed
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User request: show suggestions as you type in the Discover search box, and remove Clubs from Discover if a club isn't different from a team.
+- Suggestions: the search box is now a combobox. After a 180ms pause it shows up to eight matches for the current tab: people (name, @handle, role or position, city), teams (badge, age group, city; pickup sides left out) or tournaments (name, season, location). Click or arrow keys + Enter opens the match. Enter with nothing highlighted still runs the full search, as before. Works signed out, like the page.
+- Clubs tab removed. In the data model every team belongs to an organisation (`teams.org_id`). A team made without one gets a hidden "community" organisation of its own, and the Clubs tab already filtered those out. Real clubs (an organisation holding several teams, e.g. first team and U18s) can only be made at `/orgs/new`, which nothing in the app links to. So the tab showed almost nothing useful. Club pages (`/org/<handle>`) stay and are still linked from team and tournament pages.
+
+**Key files / modules**
+
+- `src/features/discover/actions.ts` (new, `discoverSuggestions`), `src/features/discover/search.tsx` (new), `src/app/(site)/discover/page.tsx`, `tests/e2e/identity-social.spec.ts`
+
+**Decisions (and why)**
+
+- A separate public action, not the invite pickers' `searchPeople`/`searchTeams`: those require sign-in and return slugs for form fields, not links.
+- Underscores are kept in the search term (the full Discover search already did this): handles use them, and in ILIKE `_` still matches itself. The first version stripped them and the new e2e test caught it (KI-163 notes the same bug in the invite pickers).
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npx tsc --noEmit`, eslint on the Discover page and `src/features/discover`: clean.
+- `npx playwright test identity-social.spec.ts -g discover`: 2 passed, including the new "discover search suggests matches while typing" (no Clubs tab; typing part of a handle shows the person; clicking opens their profile).
+
+**Incomplete / known limitations / bugs**
+
+- Team and tournament suggestions have no e2e test; they were only type-checked.
+- Not checked by eye in a browser (no screenshots taken).

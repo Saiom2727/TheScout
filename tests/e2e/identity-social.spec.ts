@@ -143,3 +143,14 @@ test('discover finds people and filters by role', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Dora Discover/ })).toHaveCount(0)
   await expectAccessible(page)
 })
+
+test('discover search suggests matches while typing', async ({ page }) => {
+  const { handle } = await newUser(page, 'Sid Suggest', { roles: ['Coach'] })
+  await page.goto('/discover')
+  await expect(page.getByRole('link', { name: 'Clubs' })).toHaveCount(0)
+  await page.getByRole('combobox', { name: 'Search people' }).pressSequentially(handle.slice(0, 8))
+  const option = page.getByRole('option', { name: /Sid Suggest/ })
+  await expect(option).toBeVisible()
+  await option.click()
+  await expect(page).toHaveURL(new RegExp(`/u/${handle}$`))
+})
