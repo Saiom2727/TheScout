@@ -74,7 +74,8 @@ export default async function HomePage({
   return (
     <div className="mx-auto grid grid-cols-1 w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       {!flags.social ? (
-        <div className="flex min-w-0 flex-col gap-6">
+        // One centred column, so the greeting, team strip and feed share a left edge.
+        <div className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-6">
           {!before && (
             <>
               <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none">
@@ -83,7 +84,7 @@ export default async function HomePage({
               {myTeams.length > 0 && <TeamStrip teams={myTeams} />}
             </>
           )}
-          <section aria-labelledby="latest-results" className="mx-auto flex w-full max-w-xl flex-col gap-4">
+          <section aria-labelledby="latest-results" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="latest-results" className="font-display text-2xl font-extrabold uppercase">
                 Latest results
@@ -265,11 +266,11 @@ function TeamStrip({
   return (
     <nav
       aria-label="Your teams"
-      className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
+      className="-mx-4 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0"
     >
       <ul className="flex gap-4">
         {teams.map((t) => (
-          <li key={t.id} className="w-16 shrink-0">
+          <li key={t.id} className="w-[4.5rem] shrink-0">
             <Link href={`/teams/${t.slug}`} className="flex flex-col items-center gap-1.5 text-center">
               <span className="rounded-[1.1rem] p-0.5 ring-2 ring-volt">
                 <TeamBadge
@@ -284,7 +285,7 @@ function TeamStrip({
             </Link>
           </li>
         ))}
-        <li className="w-16 shrink-0">
+        <li className="w-[4.5rem] shrink-0">
           <Link href="/teams/new" className="flex flex-col items-center gap-1.5 text-center text-ink/65">
             <span className="grid size-[4.25rem] place-items-center rounded-[1.1rem] border-2 border-dashed border-ink/15">
               <Plus className="size-5" aria-hidden />

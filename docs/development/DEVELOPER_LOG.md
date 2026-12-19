@@ -1798,3 +1798,31 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 - The scorer's view of an unplayed match with events (the note above the list) was not checked in a browser. That needs a signed-in scorer.
 - No committed e2e test for this.
 - KI-162: the DB still returns those events to direct API reads, and the demo data still has the stale rows.
+
+## 2026-12-19: Home page: greeting, team strip and results line up
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User feedback (desktop screenshot, social off): the home page looked disorganised.
+  - "Latest results" was capped at `max-w-xl` and centred, while the greeting and team strip above it started at the column's left edge, so the feed sat indented on desktop. On phones the column is narrower than the cap, so they lined up there.
+  - Team strip: each slot was 64px but a badge with its padding and ring is 72px. On desktop the strip has no side padding, so the first badge's ring was cut off at the left edge.
+- The whole left column (greeting, team strip, feed) is now one centred `max-w-xl` column. Strip slots are `w-[4.5rem]`, and the strip has 4px of vertical padding so rings aren't clipped by its scroll container.
+
+**Key files / modules**
+
+- `src/app/(site)/page.tsx`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npm run typecheck`, eslint and `prettier --check` on the file: clean.
+- Throwaway Playwright script against a social-off `next dev` on the local stack, in Chrome, dark mode. It signed up a user and created 3 teams. At 1420×900 and 390×844, the greeting, first team slot and "Latest results" heading had the same left x (246px and 16px), with no horizontal page overflow. Screenshots at both sizes checked: rings complete, feed aligned.
+
+**Incomplete / known limitations / bugs**
+
+- No committed e2e test for this layout.
