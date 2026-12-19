@@ -6,24 +6,86 @@ import { Avatar } from '@/ui/misc'
 import { TeamBadge } from '@/ui/team-badge'
 import { cx } from '@/ui/cx'
 import { clampCrop, type Crop, type Fit, INITIAL_CROP, layout, zoomAt, zoomRange } from './crop'
+import { analyseLogo, LOGO_FILL, logoBackground, type LogoAnalysis, type LogoBackground } from './logo'
 
 /** The crop frame takes this share of the stage; the rest shows the image dimmed. */
 const FRAME = 0.8
 const INSET = (1 - FRAME) / 2
 
-/** Draw the cropped image onto a size×size canvas and encode it as WebP. */
-export async function renderCrop(bmp: ImageBitmap, fit: Fit, crop: Crop, size: number): Promise<Blob> {
+/**
+ * Draw the cropped image onto a size×size canvas and encode it: a photo as
+ * WebP; a logo (when given a `background`) flattened onto it as a lossless PNG.
+ */
+export async function renderCrop(
+  bmp: ImageBitmap,
+  fit: Fit,
+  crop: Crop,
+  size: number,
+  background?: string,
+): Promise<Blob> {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('no canvas')
   ctx.imageSmoothingQuality = 'high'
+  if (background) {
+    ctx.fillStyle = background
+    ctx.fillRect(0, 0, size, size)
+  }
   const r = layout(bmp.width, bmp.height, fit, crop)
   ctx.drawImage(bmp, r.left * size, r.top * size, r.width * size, r.height * size)
-  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/webp', 0.85))
+  const blob = await new Promise<Blob | null>((res) =>
+    background ? canvas.toBlob(res, 'image/png') : canvas.toBlob(res, 'image/webp', 0.85),
+  )
   if (!blob) throw new Error('encode failed')
   return blob
 }
+
+/**
+ * A logo upload with its empty transparent margins cut away, so every crest
+ * starts at the same size. Analysed on a copy at most 512px across.
+ */
+async function prepareLogo(bmp: ImageBitmap): Promise<{ bmp: ImageBitmap; logo: LogoAnalysis }> {
+  const scale = Math.min(1, 512 / Math.max(bmp.width, bmp.height))
+  const w = Math.max(1, Math.round(bmp.width * scale))
+  const h = Math.max(1, Math.round(bmp.height * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return { bmp, logo: { bounds: null, edgeColor: null, light: false } }
+  ctx.drawImage(bmp, 0, 0, w, h)
+  const logo = analyseLogo(ctx.getImageData(0, 0, w, h).data, w, h)
+  const b = logo.bounds
+  if (logo.edgeColor || !b || (b.width === w && b.height === h)) return { bmp, logo }
+  // Back to full-size pixels, one (scaled) pixel of slack each side.
+  const pad = Math.ceil(1 / scale)
+  const x = Math.max(0, Math.floor(b.x / scale) - pad)
+  const y = Math.max(0, Math.floor(b.y / scale) - pad)
+  const x2 = Math.min(bmp.width, Math.ceil((b.x + b.width) / scale) + pad)
+  const y2 = Math.min(bmp.height, Math.ceil((b.y + b.height) / scale) + pad)
+  const trimmed = await createImageBitmap(bmp, x, y, x2 - x, y2 - y)
+  bmp.close()
+  return { bmp: trimmed, logo }
+}
+
+/** Object URL of a bitmap (the stage shows the trimmed logo, not the original file). */
+async function bitmapUrl(bmp: ImageBitmap): Promise<string> {
+  const canvas = document.createElement('canvas')
+  canvas.width = bmp.width
+  canvas.height = bmp.height
+  canvas.getContext('2d')?.drawImage(bmp, 0, 0)
+  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'))
+  if (!blob) throw new Error('encode failed')
+  return URL.createObjectURL(blob)
+}
+
+const BACKGROUNDS: { key: LogoBackground; label: string }[] = [
+  { key: 'auto', label: 'Auto' },
+  { key: 'white', label: 'White' },
+  { key: 'black', label: 'Black' },
+  { key: 'team', label: 'Team colour' },
+]
 
 /**
  * Modal editor for a profile photo or team logo: drag to position, zoom with
@@ -53,8 +115,10 @@ export function ImageCropper({
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const [img, setImg] = useState<{ bmp: ImageBitmap; url: string } | null>(null)
+  const [img, setImg] = useState<{ bmp: ImageBitmap; url: string; logo: LogoAnalysis | null } | null>(null)
   const [crop, setCrop] = useState<Crop>(INITIAL_CROP)
+  const [startCrop, setStartCrop] = useState<Crop>(INITIAL_CROP)
+  const [bgChoice, setBgChoice] = useState<LogoBackground>('auto')
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
@@ -63,15 +127,25 @@ export function ImageCropper({
     dialog.current?.showModal()
   }, [])
 
-  // Decode the image (EXIF-rotated, so the <img> and the bitmap agree).
+  // Decode the image (EXIF-rotated, so the <img> and the bitmap agree). A logo
+  // is trimmed; a transparent one starts with an even margin round it.
   useEffect(() => {
     let cancelled = false
     let made: { bmp: ImageBitmap; url: string } | null = null
     createImageBitmap(source, { imageOrientation: 'from-image' })
-      .then((bmp) => {
+      .then(async (decoded) => {
+        const { bmp, logo } = kind === 'logo' ? await prepareLogo(decoded) : { bmp: decoded, logo: null }
         if (cancelled) return bmp.close()
-        made = { bmp, url: URL.createObjectURL(source) }
-        setImg(made)
+        const url = logo ? await bitmapUrl(bmp) : URL.createObjectURL(source)
+        if (cancelled) {
+          URL.revokeObjectURL(url)
+          return bmp.close()
+        }
+        made = { bmp, url }
+        const first = logo && !logo.edgeColor ? { ...INITIAL_CROP, zoom: LOGO_FILL } : INITIAL_CROP
+        setStartCrop(first)
+        setCrop(first)
+        setImg({ ...made, logo })
       })
       .catch(() => !cancelled && onError('Couldn’t read that image. Try a JPG or PNG.'))
     return () => {
@@ -81,14 +155,16 @@ export function ImageCropper({
         URL.revokeObjectURL(made.url)
       }
     }
-  }, [source, onError])
+  }, [source, kind, onError])
+
+  const background = img?.logo ? logoBackground(bgChoice, img.logo, color) : undefined
 
   // Small live preview, rendered with the same code as the upload (debounced).
   useEffect(() => {
     if (!img) return
     let url: string | null = null
     const t = setTimeout(() => {
-      renderCrop(img.bmp, fit, crop, 160)
+      renderCrop(img.bmp, fit, crop, 160, background)
         .then((b) => {
           url = URL.createObjectURL(b)
           setPreviewUrl(url)
@@ -99,7 +175,7 @@ export function ImageCropper({
       clearTimeout(t)
       if (url) setTimeout(() => URL.revokeObjectURL(url!), 1000) // let the next preview load first
     }
-  }, [img, fit, crop])
+  }, [img, fit, crop, background])
 
   const w = img?.bmp.width ?? 1
   const h = img?.bmp.height ?? 1
@@ -206,10 +282,13 @@ export function ImageCropper({
           onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
           className={cx(
             'relative mx-auto aspect-square w-full max-w-80 cursor-grab touch-none select-none overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-volt/60 active:cursor-grabbing',
-            fit === 'contain'
-              ? 'bg-white bg-[repeating-conic-gradient(#0c0d1010_0_25%,transparent_0_50%)] bg-size-[20px_20px]'
-              : 'bg-ink',
+            background
+              ? null
+              : fit === 'contain'
+                ? 'bg-white bg-[repeating-conic-gradient(#0c0d1010_0_25%,transparent_0_50%)] bg-size-[20px_20px]'
+                : 'bg-ink',
           )}
+          style={background ? { background } : undefined}
         >
           {img && r ? (
             // eslint-disable-next-line @next/next/no-img-element -- local object URL
@@ -277,14 +356,48 @@ export function ImageCropper({
           </button>
         </div>
 
+        {img?.logo && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink/60">
+              Background
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {BACKGROUNDS.map((b) => {
+                const swatch = logoBackground(b.key, img.logo!, color)
+                return (
+                  <label
+                    key={b.key}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm font-semibold ring-1 ring-ink/15 has-checked:bg-ink has-checked:text-white has-checked:ring-ink has-focus-visible:ring-4 has-focus-visible:ring-volt/60"
+                  >
+                    <input
+                      type="radio"
+                      name="logo-background"
+                      value={b.key}
+                      checked={bgChoice === b.key}
+                      onChange={() => setBgChoice(b.key)}
+                      className="sr-only"
+                    />
+                    <span
+                      aria-hidden
+                      className="size-5 rounded-full ring-1 ring-ink/20"
+                      style={{ background: swatch }}
+                    />
+                    {b.label}
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+        )}
+
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink/5 p-3">
           <span className="text-xs font-semibold uppercase tracking-wide text-ink/60">Preview</span>
           <div className="flex items-end gap-3">
             {kind === 'logo' ? (
               <>
-                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="lg" />
-                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="md" />
-                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="sm" />
+                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="lg" tile />
+                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="md" tile />
+                <TeamBadge name={name} logoUrl={previewUrl} color={color} size="sm" tile />
               </>
             ) : (
               <>
@@ -300,7 +413,7 @@ export function ImageCropper({
           <button
             type="button"
             disabled={!img}
-            onClick={() => setCrop(INITIAL_CROP)}
+            onClick={() => setCrop(startCrop)}
             className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-ink/75 hover:bg-ink/5"
           >
             <RotateCcw className="size-4" aria-hidden /> Reset
@@ -320,7 +433,7 @@ export function ImageCropper({
                 if (!img) return
                 setSaving(true)
                 try {
-                  onConfirm(await renderCrop(img.bmp, fit, crop, size))
+                  onConfirm(await renderCrop(img.bmp, fit, crop, size, background))
                 } catch {
                   onError('Couldn’t process that image. Try a JPG or PNG.')
                 } finally {

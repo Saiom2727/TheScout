@@ -1826,3 +1826,41 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - No committed e2e test for this layout.
+
+## 2026-12-19: Team logos as flat tiles, with a background choice
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- User feedback: uploaded team logos looked poor. Reproduced locally with five sample logos, in light and dark mode. Logos were shrunk by 8% onto a tile that took its colour from the theme (white in light mode, dark grey in dark mode). As a result:
+  - white logos vanished in light mode, and dark crests nearly vanished in dark mode;
+  - logos with their own black or white background showed as a box inside a differently coloured tile;
+  - empty margins in the file plus our padding made some crests tiny;
+  - team photos were shrunk and framed.
+- New uploads are saved as a flat 512px PNG tile, and the app shows them edge to edge:
+  - The crop editor trims a logo's empty transparent margins on load. A transparent logo starts at 76% of the tile, so every crest starts the same size; a logo with an opaque edge (its own background, or a photo) starts at full size.
+  - New "Background" choice in the editor: Auto / White / Black / Team colour, with a live preview. The stage and the preview badges show the chosen colour. Auto uses the logo's own edge colour when it has one; otherwise white, or near-black for a light logo.
+  - The image is flattened onto that colour and saved as PNG (lossless, so crest edges stay crisp).
+- How a stored logo is drawn depends on its extension (`isTileLogo` in `src/lib/avatar.ts`): `.png` is a new flat tile, shown edge to edge by `TeamBadge` and the share-card renderer. Older `.webp` logos keep the old padded look until an admin re-saves them ("Adjust" → Save). No schema change: `teams_logo_path_check` already allows `.png`. `setTeamLogo` now accepts `.webp` or `.png`.
+- Profile photos are unchanged (WebP; the file name is still chosen by upload kind).
+
+**Key files / modules**
+
+- `src/features/identity/logo.ts` (+ `logo.test.ts`), `src/features/identity/image-cropper.tsx`, `src/features/identity/photo-upload.tsx`, `src/ui/team-badge.tsx`, `src/lib/avatar.ts`, `src/features/share/render.ts`, `src/features/teams/actions.ts`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npm run typecheck`, eslint on `src/features src/ui src/lib`: clean. `npm test`: 106 passed (5 new in `logo.test.ts`: trim and background for a dark transparent crest, a white wordmark, a logo with its own background, explicit choices, an empty image).
+- Throwaway Playwright script against a social-off `next dev` on the local stack, in Chrome. It uploaded three sample logos through the team manage page with "Auto": a transparent navy crest, a transparent white wordmark, and a logo on a solid black square. Each save showed "Logo updated." Home page screenshots in dark and light mode: the navy crest on white, the wordmark on near-black and the black-square logo filled its tile; all were the same size and readable in both themes. Editor screenshot checked: background chips, stage colour and previews.
+- `tests/e2e/team-logo.spec.ts` updated for the new behaviour: the letterbox takes the picked background (White → opaque white corner, was transparent), zooming in still fills with the logo, and the saved path ends `.png`. `npx playwright test team-logo.spec.ts a11y.spec.ts`: 8 passed (fresh production build).
+
+**Incomplete / known limitations / bugs**
+
+- Share card with a PNG tile logo not checked visually.
+- Logos uploaded before this change keep the old look until re-saved.
+- A photo used as a logo at a non-square aspect gets its edge colour (averaged) in the side bars until zoomed in to fill.

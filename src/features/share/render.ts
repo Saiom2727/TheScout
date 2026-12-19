@@ -7,6 +7,7 @@
  * still be exported. Fonts are awaited before drawing (W5).
  */
 import QRCode from 'qrcode'
+import { isTileLogo } from '@/lib/avatar'
 import { scorerLines } from './scorers'
 
 export type CardFormat = 'story' | 'feed'
@@ -122,8 +123,9 @@ export async function loadLogos(urls: string[]): Promise<Map<string, ImageBitmap
 }
 
 /**
- * A team badge in a size×size box at (x, y): the logo on a white tile (kept
- * whole, like the TeamBadge component), or the coloured monogram.
+ * A team badge in a size×size box at (x, y), like the TeamBadge component: a
+ * flat logo tile edge to edge, an older transparent logo on a white tile (kept
+ * whole), or the coloured monogram.
  */
 function drawBadge(
   ctx: CanvasRenderingContext2D,
@@ -137,19 +139,29 @@ function drawBadge(
   font: (px: number) => string,
 ) {
   const logo = badge.logo ? logos.get(badge.logo) : undefined
+  const tile = !!logo && isTileLogo(badge.logo)
   const radius = size * 0.2
   ctx.save()
   ctx.beginPath()
   ctx.roundRect(x, y, size, size, radius)
   ctx.fillStyle = logo ? '#ffffff' : badge.color
   ctx.fill()
-  // A tile in (nearly) the background colour would vanish: outline it.
-  if (Math.abs(luminance(logo ? '#ffffff' : badge.color) - luminance(bg)) < 0.15) {
+  if (tile) {
+    ctx.save()
+    ctx.clip()
+    ctx.drawImage(logo, x, y, size, size)
+    ctx.restore()
+  }
+  // A tile in (nearly) the background colour would vanish: outline it. (A logo
+  // tile's colour isn't known here, so it always gets the outline.)
+  if (tile || Math.abs(luminance(logo ? '#ffffff' : badge.color) - luminance(bg)) < 0.15) {
     ctx.strokeStyle = outline
     ctx.lineWidth = 6
     ctx.stroke()
   }
-  if (logo) {
+  if (tile) {
+    // Already drawn, under the outline.
+  } else if (logo) {
     const inner = size * 0.84
     const scale = Math.min(inner / logo.width, inner / logo.height)
     const dw = logo.width * scale

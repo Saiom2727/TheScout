@@ -300,7 +300,7 @@ export async function deleteTeam(teamId: string): Promise<ActionResult> {
 export async function setTeamLogo(teamId: string, path: string | null): Promise<ActionResult> {
   const me = await getMe()
   if (!me) return fail('Sign in first.')
-  if (path !== null && !new RegExp(`^${me.id}/team-\\d{10,16}\\.webp$`).test(path))
+  if (path !== null && !new RegExp(`^${me.id}/team-\\d{10,16}\\.(webp|png)$`).test(path))
     return fail('That upload didn’t work. Try again.')
   const supabase = await createClient()
   const { data: before } = await supabase.from('teams').select('logo_path').eq('id', teamId).single()

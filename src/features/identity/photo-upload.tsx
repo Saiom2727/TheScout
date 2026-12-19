@@ -2,7 +2,8 @@
 
 import { useCallback, useRef, useState, useTransition } from 'react'
 import { Camera, Crop, Loader2, Trash2 } from 'lucide-react'
-import { AVATAR_BUCKET } from '@/lib/avatar'
+import { AVATAR_BUCKET, isTileLogo } from '@/lib/avatar'
+import { TeamBadge } from '@/ui/team-badge'
 import { createClient } from '@/lib/supabase/client'
 import { Avatar } from '@/ui/misc'
 import type { ActionResult } from '@/lib/result'
@@ -15,9 +16,9 @@ const SIZE = 512
  * Upload a square photo into the uploader's own storage folder, then save it
  * with `save` (default: your profile photo). Also used for team pictures.
  * Picking a file (or "Adjust" on the current one) opens a crop editor; the
- * result is a 512px square WebP made on the device. `cover` photos always
- * fill the frame; `contain` logos can also be shrunk onto a transparent
- * square.
+ * result is a 512px square made on the device: a WebP photo, or for a team
+ * logo a flat PNG tile on the background picked in the editor. `cover`
+ * photos always fill the frame; `contain` logos can also be shrunk.
  */
 export function PhotoUpload({
   userId,
@@ -44,6 +45,7 @@ export function PhotoUpload({
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<string | null>(current)
+  const [previewTile, setPreviewTile] = useState(() => isTileLogo(current))
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<Blob | null>(null)
@@ -76,11 +78,13 @@ export function PhotoUpload({
     setMessage(null)
     setBusy(true)
     try {
-      const path = `${userId}/${fileStem}-${Date.now()}.webp`
+      // Logos are flat PNG tiles; the .png tells TeamBadge to show them edge to edge.
+      const ext = fileStem === 'team' ? 'png' : 'webp'
+      const path = `${userId}/${fileStem}-${Date.now()}.${ext}`
       const supabase = createClient()
       const { error } = await supabase.storage
         .from(AVATAR_BUCKET)
-        .upload(path, blob, { contentType: 'image/webp', cacheControl: '31536000' })
+        .upload(path, blob, { contentType: `image/${ext}`, cacheControl: '31536000' })
       if (error) throw error
       const res = await save(path)
       if (!res.ok) {
@@ -88,6 +92,7 @@ export function PhotoUpload({
         return setMessage({ ok: false, text: res.error })
       }
       setPreview(URL.createObjectURL(blob))
+      setPreviewTile(ext === 'png')
       setMessage({ ok: true, text: fileStem === 'team' ? 'Logo updated.' : 'Photo updated.' })
     } catch {
       setMessage({ ok: false, text: 'Couldn’t upload that image. Try again.' })
@@ -100,13 +105,9 @@ export function PhotoUpload({
     <section className="mb-8 flex items-center gap-5 rounded-3xl bg-white p-5 ring-1 ring-ink/5">
       <div className="relative">
         {fit === 'contain' && preview ? (
-          // eslint-disable-next-line @next/next/no-img-element -- local preview / public storage image
-          <img
-            src={preview}
-            alt=""
-            aria-hidden
-            className="size-24 rounded-2xl bg-white object-contain p-2 ring-1 ring-ink/10"
-          />
+          <span aria-hidden>
+            <TeamBadge name={name} logoUrl={preview} tile={previewTile} size="xl" />
+          </span>
         ) : (
           <Avatar name={name} color={color} src={preview} size="xl" square={square} />
         )}

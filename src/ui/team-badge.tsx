@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- user-uploaded logos from Supabase Storage */
-import { avatarUrl } from '@/lib/avatar'
+import { avatarUrl, isTileLogo } from '@/lib/avatar'
 import { initials, readableOn } from './color'
 import { cx } from './cx'
 
@@ -19,6 +19,7 @@ export function TeamBadge({
   logoPath,
   color = '#0c0d10',
   size = 'md',
+  tile,
   className,
 }: {
   name: string
@@ -28,9 +29,20 @@ export function TeamBadge({
   logoPath?: string | null
   color?: string
   size?: keyof typeof SIZES
+  /** The logo is a flat tile (shown edge to edge). Defaults to what the stored path says. */
+  tile?: boolean
   className?: string
 }) {
   const src = logoUrl ?? avatarUrl(logoPath)
+  if (src && (tile ?? isTileLogo(logoPath))) {
+    return (
+      <span
+        className={cx(SIZES[size], 'inline-block shrink-0 overflow-hidden ring-1 ring-ink/10', className)}
+      >
+        <img src={src} alt={`${name} logo`} className="size-full object-cover" loading="lazy" />
+      </span>
+    )
+  }
   if (src) {
     return (
       <span
