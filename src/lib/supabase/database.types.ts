@@ -1724,6 +1724,10 @@ export type Database = {
         Returns: undefined
       }
       set_edition_invite_link: { Args: { p_edition: string; p_enable: boolean }; Returns: string }
+      set_event_player: {
+        Args: { p_assist?: string; p_event: string; p_membership: string }
+        Returns: string
+      }
       set_org_member: {
         Args: { p_handle: string; p_org: string; p_role: Database['v2']['Enums']['org_role'] }
         Returns: undefined

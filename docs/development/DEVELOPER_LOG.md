@@ -1381,3 +1381,39 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 - Pinch zoom was not tested on a real touch device; only mouse drag, buttons and keyboard ran in automated tests.
 - Adjust works from the stored 512px image, so zooming far into an already-cropped photo loses sharpness. Keeping originals would need a second stored file.
 - `TeamBadge` still adds 8% inner padding around logos, so a logo zoomed to fill the frame still sits slightly inside the badge. The previews show this accurately.
+
+## 2026-12-19: Name the player on "Unknown player" events from the timeline
+
+**Phase:** pilot readiness · **Branch:** `v2`
+
+**Implemented / changed**
+
+- In a match's **Match events** list, scorekeepers now see "Unknown player" as a button: dashed underline, plus a pencil icon from `sm` up; phones show just "Unknown". Tapping it opens a dialog ("Who scored?", "Who was booked?", …) to pick the player from that team's active roster, plus an assist for goals. Save fills in that exact event. Score, minute and place in the list stay the same.
+- Works on any unknown-player event except player of the match, while the match is live or finished. Not offered on locked results. A concluded tournament refuses on save with the usual message.
+- Timeline rows use `minmax(0,1fr)` columns, so a long name can't push the minute pill off-centre. This was already slightly off on phones before.
+
+**Key files / modules**
+
+- `supabase/migrations/20261219120000_set_event_player.sql`: `v2.set_event_player` (see DATABASE_CHANGELOG).
+- `src/features/matches/actions.ts`: `setEventPlayer`.
+- `src/features/matches/components.tsx`: `UnknownPlayerPicker`.
+- `src/app/(site)/matches/[id]/page.tsx`: timeline uses it and gets the rosters.
+- `src/lib/supabase/database.types.ts`: regenerated.
+- `supabase/tests/database/10_set_event_player.test.sql`, `tests/e2e/event-player.spec.ts`.
+
+**Database changes**
+
+- New function `v2.set_event_player`. Applied to local only, **not yet to the shared demo project**.
+
+**Tests run and outcomes**
+
+- `supabase test db`: `10_set_event_player` 14/14 ok; 00, 05–09 ok. 01–04 failed on this local DB because it holds leftover e2e data (e.g. "anon can read public actors" expects 3, got 1002). The failures are unrelated to this change; a `db reset` was not run to keep the local data.
+- `npx playwright test event-player feedback.spec dark-mode`: all passed. Plus a temporary dark-mode Pixel 7 run of the new flow, with screenshots checked: names truncate and minute pills are centred.
+- `npx tsc --noEmit`, `npx eslint .`, `npx prettier --check`, `npm test` (95 passed): clean.
+
+**Incomplete / known limitations / bugs**
+
+- Only fills in an unknown player. Changing an already-named player still means removing the event and logging it again.
+- An own goal is named from the conceding team's roster (the team the event belongs to). You can't turn an unknown goal into an opponent's own goal here.
+- Unknown goals created together (e.g. from a friendly's score) share a `created_at`, so their order among themselves isn't fixed, before and after this change.
+- KI-155 (axe target-size on the status buttons, mobile) found while testing.

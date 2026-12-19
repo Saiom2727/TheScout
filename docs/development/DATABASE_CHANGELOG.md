@@ -29,6 +29,17 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261219120000_set_event_player.sql`
+
+- **Date written:** 2026-12-19 · **Phase:** pilot readiness
+- **Summary:** scorekeepers can name the player on an "Unknown player" event straight from the match timeline.
+- **Objects:**
+  - `v2.set_event_player(p_event, p_membership, p_assist default null)` (new, security definer, `authenticated` only). It is refused unless the caller can score the match (`private.can_score_match`), the event isn't voided, and it has no player yet. In one statement it inserts a copy with the player (and an assist, goals only), the same team, type, minute and `created_at`, and `replaces_event` set to the original. The same statement voids the original. The score doesn't change, and `v2.void_event` on the copy brings the unknown event back (existing behaviour). All `validate_match_event` checks apply to the copy: roster, locked match, concluded tournament, sent-off players.
+- **Tests:** `supabase/tests/database/10_set_event_player.test.sql` (14).
+- **Destructive?** No. New function only.
+- **Applied:** v2-local ✓ 2026-12-19 (`supabase migration up --local`) · v2-demo ☐ (**needed before the feature works on the demo**: until then Save shows an error) · final ☐
+- **Rollback:** `drop function v2.set_event_player(uuid, uuid, uuid);`
+
 ### `20261215120000_bug_round_1.sql`
 
 - **Date written:** 2026-12-15 · **Phase:** bug round 1

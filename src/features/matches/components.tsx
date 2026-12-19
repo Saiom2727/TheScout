@@ -2,9 +2,9 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Minus, Plus, Radio } from 'lucide-react'
+import { Minus, Pencil, Plus, Radio } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import type { MatchRow, MatchStatus } from '@/lib/sports/types'
+import type { EventRow, MatchRow, MatchStatus } from '@/lib/sports/types'
 import { utcToZonedLocal } from '@/lib/time'
 import { ActionButton } from '@/ui/client'
 import { cx } from '@/ui/cx'
@@ -15,6 +15,7 @@ import {
   adjustScore,
   deleteMatch,
   lockMatch,
+  setEventPlayer,
   setMatchStatus,
   undoLastEvent,
   updateMatchDetails,
@@ -428,5 +429,174 @@ function DetailsForm({ match }: { match: MatchRow }) {
         Save details
       </SubmitButton>
     </ActionForm>
+  )
+}
+
+const WHO: Partial<Record<EventRow['type'], string>> = {
+  goal: 'Who scored?',
+  penalty_goal: 'Who scored the penalty?',
+  own_goal: 'Who scored the own goal?',
+  penalty_miss: 'Who missed the penalty?',
+  yellow_card: 'Who was booked?',
+  second_yellow: 'Who got the second yellow?',
+  red_card: 'Who was sent off?',
+}
+
+/**
+ * "Unknown player" in the match timeline, for scorekeepers: tap it to pick
+ * who it was from that team's roster. The event keeps its minute, place and
+ * the score; only the player (and assist, for a goal) is filled in.
+ */
+export function UnknownPlayerPicker({
+  matchId,
+  eventId,
+  type,
+  teamName,
+  players,
+}: {
+  matchId: string
+  eventId: string
+  type: EventRow['type']
+  teamName: string
+  players: Player[]
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [open, setOpen] = useState(false)
+  const [player, setPlayer] = useState('')
+  const [assist, setAssist] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+
+  useEffect(() => {
+    const d = dialog.current
+    if (open && d && !d.open) d.showModal()
+    if (!open && d?.open) d.close()
+  }, [open])
+
+  const close = () => {
+    setOpen(false)
+    setPlayer('')
+    setAssist('')
+    setError(null)
+  }
+  const option = (p: Player) => (
+    <option key={p.id} value={p.id}>
+      {p.jersey_number != null ? `#${p.jersey_number} ` : ''}
+      {p.display_name}
+    </option>
+  )
+  const title = WHO[type] ?? 'Who was it?'
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={`Unknown player: ${title.toLowerCase().replace('?', '')}`}
+        className="inline-flex max-w-full items-center gap-1 rounded-md py-0.5 font-semibold underline decoration-ink/30 decoration-dashed underline-offset-4 hover:decoration-ink"
+      >
+        <span className="truncate">
+          Unknown<span className="hidden sm:inline"> player</span>
+        </span>
+        <Pencil className="hidden size-3.5 shrink-0 text-ink/55 sm:block" aria-hidden />
+      </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby={`who-${eventId}`}
+        onCancel={(e) => {
+          e.preventDefault()
+          close()
+        }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) close() // backdrop
+        }}
+        className="m-auto w-[min(92vw,26rem)] rounded-3xl bg-white p-0 text-left text-ink shadow-2xl backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
+      >
+        {open && (
+          <form
+            className="flex flex-col gap-4 p-6"
+            onSubmit={(e) => {
+              e.preventDefault()
+              setError(null)
+              start(async () => {
+                const r = await setEventPlayer({
+                  event_id: eventId,
+                  match_id: matchId,
+                  membership_id: player,
+                  assist_membership_id: assist || null,
+                })
+                if (r.ok) close()
+                else setError(r.error)
+              })
+            }}
+          >
+            <div>
+              <h2
+                id={`who-${eventId}`}
+                className="font-display text-xl font-extrabold uppercase leading-tight"
+              >
+                {title}
+              </h2>
+              <p className="mt-1 text-sm text-ink/70">{teamName}. The score and minute stay the same.</p>
+            </div>
+            {players.length === 0 ? (
+              <p className="rounded-xl bg-paper px-3 py-2 text-sm text-ink/75">
+                {teamName} has no players registered yet. Add them on the team’s roster page first.
+              </p>
+            ) : (
+              <>
+                <SelectField
+                  label="Player"
+                  name="membership_id"
+                  required
+                  autoFocus
+                  value={player}
+                  onChange={(e) => setPlayer(e.target.value)}
+                >
+                  <option value="" disabled>
+                    Choose a player
+                  </option>
+                  {players.map(option)}
+                </SelectField>
+                {type === 'goal' && (
+                  <SelectField
+                    label="Assist"
+                    name="assist_membership_id"
+                    value={assist}
+                    onChange={(e) => setAssist(e.target.value)}
+                  >
+                    <option value="">None</option>
+                    {players.filter((p) => p.id !== player).map(option)}
+                  </SelectField>
+                )}
+              </>
+            )}
+            {error && (
+              <p role="alert" className="text-sm font-semibold text-live">
+                {error}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={close}
+                className="h-11 rounded-full px-5 text-sm font-bold text-ink/75 hover:bg-ink/5"
+              >
+                Cancel
+              </button>
+              {players.length > 0 && (
+                <button
+                  type="submit"
+                  disabled={!player || pending}
+                  className="h-11 rounded-full bg-ink px-5 text-sm font-bold text-white hover:bg-ink-2 disabled:opacity-50"
+                >
+                  {pending ? 'Saving…' : 'Save'}
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+      </dialog>
+    </>
   )
 }

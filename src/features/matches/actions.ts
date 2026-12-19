@@ -128,6 +128,33 @@ export async function deleteMatchEvent(eventId: string, matchId: string): Promis
   return ok(undefined)
 }
 
+const eventPlayerSchema = z.object({
+  event_id: z.uuid(),
+  match_id: z.uuid(),
+  membership_id: z.uuid({ message: 'Choose a player.' }),
+  assist_membership_id: z.uuid().nullable().optional(),
+})
+
+/** Name the player on an "Unknown player" event (keeps the score, team, minute and place). */
+export async function setEventPlayer(input: z.input<typeof eventPlayerSchema>): Promise<ActionResult> {
+  const parsed = eventPlayerSchema.safeParse(input)
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Invalid input.')
+  const d = parsed.data
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_event_player', {
+    p_event: d.event_id,
+    p_membership: d.membership_id,
+    p_assist: d.assist_membership_id ?? undefined,
+  })
+  if (error) {
+    if (!['23514', '42501', 'P0001', '22023'].includes(error.code ?? ''))
+      reportError(error, { where: 'matches.setEventPlayer', code: error.code ?? 'none' })
+    return fail(dbErrorMessage(error))
+  }
+  refresh(d.match_id)
+  return ok(undefined)
+}
+
 export async function undoLastEvent(matchId: string): Promise<ActionResult> {
   const supabase = await createClient()
   const { error } = await supabase.rpc('undo_last_event', { p_match: matchId })

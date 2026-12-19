@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { matchWinner } from '@/lib/sports/standings'
 import { EVENT_LABELS, type EventRow, type MatchRow } from '@/lib/sports/types'
 import { deleteMatch, deleteMatchEvent } from '@/features/matches/actions'
-import { LiveRefresher, ScorekeeperPanel } from '@/features/matches/components'
+import { LiveRefresher, ScorekeeperPanel, UnknownPlayerPicker } from '@/features/matches/components'
 import { StatusChip, TrustBadge } from '@/features/matches/match-card'
 import { getActivePlayers, getMatch, getMatchEvents, getMatchPermission } from '@/features/matches/queries'
 import { confirmFriendly, resubmitFriendly } from '@/features/notifications/actions'
@@ -166,7 +166,13 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             backHref={backHref}
           />
         )}
-        <Timeline match={match} events={events} canEdit={!!permission} />
+        <Timeline
+          match={match}
+          events={events}
+          canEdit={!!permission}
+          homePlayers={homePlayers}
+          awayPlayers={awayPlayers}
+        />
       </div>
     </div>
   )
@@ -228,7 +234,21 @@ function EventIcon({ type }: { type: EventRow['type'] }) {
   )
 }
 
-function Timeline({ match, events, canEdit }: { match: MatchRow; events: EventRow[]; canEdit: boolean }) {
+function Timeline({
+  match,
+  events,
+  canEdit,
+  homePlayers,
+  awayPlayers,
+}: {
+  match: MatchRow
+  events: EventRow[]
+  canEdit: boolean
+  homePlayers: Awaited<ReturnType<typeof getActivePlayers>>
+  awayPlayers: Awaited<ReturnType<typeof getActivePlayers>>
+}) {
+  // A locked result refuses edits, so don't offer them (a concluded tournament says so on save).
+  const canName = canEdit && !match.locked_at
   return (
     <section className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
       <h2 className="mb-4 font-display text-2xl font-extrabold uppercase">Match events</h2>
@@ -243,8 +263,20 @@ function Timeline({ match, events, canEdit }: { match: MatchRow; events: EventRo
             const isHome = e.team_id === match.home.id
             const detail = (
               <div className={cx('flex min-w-0 flex-col', isHome ? 'items-end text-right' : 'items-start')}>
-                <span className="truncate font-semibold">
-                  {e.scorer?.display_name ?? 'Unknown player'}
+                <span className="max-w-full truncate font-semibold">
+                  {e.scorer ? (
+                    e.scorer.display_name
+                  ) : canName && e.type !== 'motm' ? (
+                    <UnknownPlayerPicker
+                      matchId={match.id}
+                      eventId={e.id}
+                      type={e.type}
+                      teamName={isHome ? match.home.name : match.away.name}
+                      players={isHome ? homePlayers : awayPlayers}
+                    />
+                  ) : (
+                    'Unknown player'
+                  )}
                   {e.type === 'own_goal' && <span className="ml-1 text-xs font-bold text-live">(OG)</span>}
                   {e.type === 'penalty_goal' && (
                     <span className="ml-1 text-xs font-bold text-ink/65">(P)</span>
@@ -256,7 +288,10 @@ function Timeline({ match, events, canEdit }: { match: MatchRow; events: EventRo
               </div>
             )
             return (
-              <li key={e.id} className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2">
+              <li
+                key={e.id}
+                className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 py-2"
+              >
                 <span className="sr-only">
                   {e.minute != null ? `${e.minute}′ ` : ''}
                   {EVENT_LABELS[e.type]}, {isHome ? match.home.name : match.away.name}:
