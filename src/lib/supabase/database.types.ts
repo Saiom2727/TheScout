@@ -1619,6 +1619,7 @@ export type Database = {
           posted_by: string
         }[]
       }
+      friendly_can_be_confirmed: { Args: { p_match: string }; Returns: boolean }
       friendly_next_reminder: { Args: { p_match: string }; Returns: string }
       generate_bracket: { Args: { p_edition: string; p_teams: string[] }; Returns: number }
       grant_team_access: {

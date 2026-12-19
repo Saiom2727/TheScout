@@ -169,3 +169,26 @@ export const getTeamAdmins = cache(async (orgId: string) => {
   }[]
   return { admins: rows, myRole: rows.find((r) => r.profile_id === me?.id)?.role ?? null }
 })
+
+/**
+ * For the team's admins: friendlies still waiting for an answer. `toConfirm`:
+ * the other team logged it and this team should confirm (unless the viewer
+ * logged it themselves). `waiting`: this team logged it.
+ */
+export const getTeamPendingFriendlies = cache(async (teamId: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('matches')
+    .select(`${MATCH_SELECT}, logged_by_team, created_by`)
+    .eq('kind', 'friendly')
+    .eq('trust', 'pending')
+    .not('logged_by_team', 'is', null)
+    .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
+    .order('kickoff_at', { ascending: false, nullsFirst: false })
+    .limit(30)
+  const rows = (data ?? []) as unknown as (MatchRow & { logged_by_team: string; created_by: string | null })[]
+  return {
+    toConfirm: rows.filter((m) => m.logged_by_team !== teamId),
+    waiting: rows.filter((m) => m.logged_by_team === teamId),
+  }
+})

@@ -1468,3 +1468,37 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 - KI-157: reminders are in-app only.
 - After sending, the only feedback is the button changing to "Next reminder possible …" (no toast).
 - The reminder e2e needs Docker access to the local Supabase DB container (fine locally and in CI's `supabase start`).
+
+## 2026-12-19: Why HYD FC got no reminder; team page "Awaiting confirmation"
+
+**Phase:** pilot readiness · **Branch:** `v2`
+
+**Investigation (demo, read-only public queries)**
+
+- Migrations 0016/0017 are on the demo (anon calls get "permission denied", not "function not found").
+- The only pending friendly with HYD FC is ASS FC vs HYD FC (logged 2026-12-10, locked 2026-12-19, still `pending`). It was logged by @omgunjalmtt, who is also the **only** member (owner) of HYD FC's organisation. So both the original `friendly_confirm` and the reminder went to the logger, and `notify()` skips whoever acts. Nobody else could confirm either: the logger can't confirm their own result. The reminder still "succeeded", because the admin check counted the caller. That part was a bug.
+
+**Implemented / changed**
+
+- Migration 0018 (see DATABASE_CHANGELOG): reminders count and notify only people who can actually confirm.
+- Match page: when nobody else can confirm, the logger sees "Nobody else runs ‹team› on The Scout, and a result can't be confirmed by whoever logged it, so it stays Pending. Give someone else admin access…". There's no reminder button in that case.
+- Match page fix: an admin of both teams who did **not** log the result now gets Confirm / Dispute. The DB already allowed it, but the page hid it.
+- Team page: an **Awaiting confirmation** box, shown only to the team's admins. It lists friendlies this team should confirm (with "Confirm or dispute this result", or "You logged this for the other team, so another ‹team› admin has to confirm it") and ones this team logged that are still waiting.
+
+**Key files / modules**
+
+- `supabase/migrations/20261219140000_friendly_confirmers.sql`, `supabase/tests/database/12_friendly_confirmers.test.sql`, `11_friendly_reminders.test.sql`
+- `src/app/(site)/matches/[id]/page.tsx`, `src/app/(site)/teams/[slug]/page.tsx`, `src/features/teams/queries.ts` (`getTeamPendingFriendlies`)
+- `tests/e2e/friendly-reminder.spec.ts`: a second test covers one person running both teams, including axe in light and dark mode.
+
+**Tests run and outcomes**
+
+- `supabase test db`: 05–12 ok (01–04 fail on leftover local data, as before).
+- `npx playwright test`: 58 passed, 2 skipped. `profile-matches` failed once in an earlier partial run: the empty-state text briefly appeared twice during navigation. It passed 3/3 on `--repeat-each 3` and in the full run, so it's flaky.
+- The first dark-mode axe run of the new box failed on colour contrast (volt/40 background). Fixed by using the card background with a volt ring; axe now passes in light and dark.
+- `npx tsc --noEmit`, `npx eslint .`, `npm test` (95 passed): clean.
+
+**Incomplete / known limitations / bugs**
+
+- To get ASS FC vs HYD FC confirmed on the demo, someone other than @omgunjalmtt must be given admin access to HYD FC (or the result can be left pending / deleted).
+- Notifications remain in-app only (KI-157).

@@ -66,7 +66,7 @@ select pg_temp.day_passes('u');
 set local role authenticated;
 select pg_temp.login('00000000-0000-0000-0000-000000011a01');
 select throws_ok($$ select v2.remind_friendly(pg_temp.id('u')) $$, 'P0001',
-  'Nobody runs the other team on The Scout, so there''s nobody to remind', 'no reminder to a team nobody runs');
+  'Nobody else runs Nobody Eleven on The Scout, so there''s nobody to remind', 'no reminder to a team nobody runs');
 select is((select count(*)::int from v2.notifications where kind = 'friendly_reminder'), 0,
   'the logger received no reminders themselves');
 

@@ -29,6 +29,20 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261219140000_friendly_confirmers.sql`
+
+- **Date written:** 2026-12-19 · **Phase:** pilot readiness
+- **Summary:** fix. A reminder could "succeed" without notifying anyone. On the demo, one account logged ASS FC vs HYD FC and is the only admin of HYD FC. The account counted as the person to remind, but `notify()` skips whoever acts, and the logger can never confirm their own result.
+- **Objects:**
+  - `private.friendly_confirmers(match)` (new): admins of the other team, minus whoever logged the result (the `respond_friendly` rule).
+  - `v2.friendly_can_be_confirmed(match)` (new, anon + authenticated): is there anyone who can confirm.
+  - `v2.friendly_next_reminder` (replaced): also null when nobody but the caller could receive it.
+  - `v2.remind_friendly` (replaced): notifies only the confirmers. If nobody but the caller could receive it, it's refused with "Nobody else runs ‹team› on The Scout, so there's nobody to remind".
+- **Tests:** `supabase/tests/database/12_friendly_confirmers.test.sql` (8); `11_friendly_reminders` updated to the new message.
+- **Destructive?** No.
+- **Applied:** v2-local ✓ 2026-12-19 · v2-demo ☐ (0016 and 0017 confirmed present on the demo 2026-12-19: their functions answer anon calls with "permission denied", not "not found") · final ☐
+- **Rollback:** restore the 0017 versions of the two replaced functions; drop the two new ones.
+
 ### `20261219130000_friendly_reminders.sql`
 
 - **Date written:** 2026-12-19 · **Phase:** pilot readiness

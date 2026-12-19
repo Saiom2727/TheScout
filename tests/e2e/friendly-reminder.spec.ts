@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { acceptDialogs, freshPage, newUser, rand } from './helpers'
+import { acceptDialogs, expectAccessible, freshPage, newUser, rand } from './helpers'
 
 /** Pretend a day has passed since the last ask, straight in the local DB (the 24h limit is server-side). */
 function dayPasses(matchId: string) {
@@ -58,6 +58,11 @@ test('friendly: the logging team reminds the opponent to confirm, once a day', a
   await expect(waiting).toContainText('Next reminder possible')
   await home.screenshot({ path: 'test-results/friendly-reminder.png' })
 
+  // The opponent's team page lists it for its admins.
+  await away.goto(`/teams/${awaySlug}`)
+  const pendingBox = away.getByRole('region', { name: 'Results awaiting confirmation' })
+  await expect(pendingBox.getByRole('link', { name: 'Confirm or dispute this result' })).toBeVisible()
+
   // The opponent's admin gets it and can confirm from the match.
   await away.goto('/notifications')
   await expect(away.getByText(/Reminder from .*please confirm or dispute the/)).toBeVisible()
@@ -71,4 +76,44 @@ test('friendly: the logging team reminds the opponent to confirm, once a day', a
 
   await home.context().close()
   await away.context().close()
+})
+
+test('friendly: one person running both teams is told nobody can confirm, no silent reminder', async ({
+  page,
+}) => {
+  acceptDialogs(page)
+  await newUser(page, 'Solo Owner')
+  const mine = `Solo A ${rand()}`
+  const other = `Solo B ${rand()}`
+  await createTeam(page, mine)
+  const otherSlug = await createTeam(page, other)
+
+  await page.goto('/friendlies/new')
+  await page.getByLabel('Your team').selectOption({ label: mine })
+  await page.getByLabel('Opponent team').fill(otherSlug)
+  await page.getByLabel('Your goals').fill('1')
+  await page.getByLabel('Their goals').fill('1')
+  await page.getByRole('button', { name: 'Log result' }).click()
+  await expect(page).toHaveURL(/\/matches\/[0-9a-f-]+$/)
+  const matchId = page.url().split('/').pop()!
+  dayPasses(matchId)
+  await page.reload()
+
+  await expect(page.getByText(`Nobody else runs ${other} on The Scout`)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Send reminder' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Confirm result' })).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/friendly-solo-match.png' })
+
+  await page.goto(`/teams/${otherSlug}`)
+  await expect(
+    page
+      .getByRole('region', { name: 'Results awaiting confirmation' })
+      .getByText(`You logged this for the other team, so another ${other} admin has to confirm it.`),
+  ).toBeVisible()
+  await page.screenshot({ path: 'test-results/friendly-solo-team.png', fullPage: true })
+  await expectAccessible(page)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.reload()
+  await expectAccessible(page)
+  await page.screenshot({ path: 'test-results/friendly-solo-team-dark.png', fullPage: true })
 })

@@ -22,6 +22,7 @@ import {
   getTeamMatches,
   getTeamRecord,
   type RosterRow,
+  getTeamPendingFriendlies,
 } from '@/features/teams/queries'
 import { ButtonLink } from '@/ui/button'
 import { ActionButton } from '@/ui/client'
@@ -53,6 +54,8 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
   const players = active.filter((r) => r.role === 'player')
   const staff = active.filter((r) => r.role !== 'player')
   const former = roster.filter((r) => r.status !== 'active' && r.profile_id)
+
+  const pending = manager ? await getTeamPendingFriendlies(team.id) : null
 
   const finished = matches.filter((m) => m.status === 'finished')
   const upcoming = matches
@@ -240,6 +243,45 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
 
         <aside className="flex flex-col gap-8">
           <TitlesList titles={titles} />
+          {pending && (pending.toConfirm.length > 0 || pending.waiting.length > 0) && (
+            <section
+              aria-label="Results awaiting confirmation"
+              className="rounded-3xl bg-white p-4 ring-2 ring-volt"
+            >
+              <SectionTitle>Awaiting confirmation</SectionTitle>
+              <p className="-mt-2 mb-3 text-xs text-ink/70">Only {team.name}’s admins see this.</p>
+              <div className="flex flex-col gap-4">
+                {pending.toConfirm.map((m) => (
+                  <div key={m.id} className="flex flex-col gap-1.5">
+                    <MatchCard match={m} />
+                    {m.created_by === me?.id ? (
+                      <p className="text-xs text-ink/75">
+                        You logged this for the other team, so another {team.name} admin has to confirm it.
+                      </p>
+                    ) : (
+                      <Link
+                        href={`/matches/${m.id}`}
+                        className="text-sm font-bold underline underline-offset-4"
+                      >
+                        Confirm or dispute this result
+                      </Link>
+                    )}
+                  </div>
+                ))}
+                {pending.waiting.map((m) => (
+                  <div key={m.id} className="flex flex-col gap-1.5">
+                    <MatchCard match={m} />
+                    <p className="text-xs text-ink/75">
+                      Logged by {team.name}, waiting for the other team.{' '}
+                      <Link href={`/matches/${m.id}`} className="font-bold underline underline-offset-4">
+                        Open match
+                      </Link>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           {upcoming.length > 0 && (
             <section>
               <SectionTitle>Next up</SectionTitle>

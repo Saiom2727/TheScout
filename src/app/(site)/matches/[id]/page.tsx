@@ -350,27 +350,35 @@ async function friendlyRole(match: FriendlyMatch) {
   const base = {
     opponent: opp.name,
     opponentOnScout: onScout !== false,
+    canBeConfirmed: true,
     nextReminder: null,
     canRemind: false,
   }
   if (!me) return { ...base, isLogger: false, canAnswer: false }
   const managed = await getMyManagedTeams()
   const isLogger = match.created_by === me.id || managed.some((t) => t.id === match.logged_by_team)
-  const canAnswer = !isLogger && managed.some((t) => t.id === opp.id)
-  // Logging team, still waiting: when can they nudge the opponent again?
+  // Same rule as the DB (respond_friendly): an admin of the other team who didn't log it.
+  const canAnswer = match.created_by !== me.id && managed.some((t) => t.id === opp.id)
+  let canBeConfirmed = true
   let nextReminder: string | null = null
   if (isLogger && match.trust === 'pending' && base.opponentOnScout) {
-    const { data } = await supabase.rpc('friendly_next_reminder', { p_match: match.id })
-    nextReminder = data ?? null
+    const [can, next] = await Promise.all([
+      supabase.rpc('friendly_can_be_confirmed', { p_match: match.id }),
+      // Logging team, still waiting: when can they nudge the opponent again?
+      supabase.rpc('friendly_next_reminder', { p_match: match.id }),
+    ])
+    canBeConfirmed = can.data !== false
+    nextReminder = next.data ?? null
   }
   const canRemind = !!nextReminder && new Date(nextReminder).getTime() <= Date.now()
-  return { ...base, isLogger, canAnswer, nextReminder, canRemind }
+  return { ...base, isLogger, canAnswer, canBeConfirmed, nextReminder, canRemind }
 }
 
 function FriendlyPanel(props: {
   match: FriendlyMatch
   opponent: string
   opponentOnScout: boolean
+  canBeConfirmed: boolean
   isLogger: boolean
   canAnswer: boolean
   nextReminder: string | null
@@ -401,6 +409,7 @@ function FriendlyStatus({
   match,
   opponent,
   opponentOnScout,
+  canBeConfirmed,
   isLogger,
   canAnswer,
   nextReminder,
@@ -409,6 +418,7 @@ function FriendlyStatus({
   match: FriendlyMatch
   opponent: string
   opponentOnScout: boolean
+  canBeConfirmed: boolean
   isLogger: boolean
   canAnswer: boolean
   nextReminder: string | null
@@ -438,6 +448,14 @@ function FriendlyStatus({
       <p className="rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/5">
         <b>{opponent}</b> isn’t on The Scout, so there’s nobody to confirm this result.{' '}
         {match.locked_at ? 'It’s locked.' : 'Lock it from the scorekeeper tools when it’s final.'}
+      </p>
+    )
+  if (match.trust === 'pending' && isLogger && !canBeConfirmed)
+    return (
+      <p className="rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/5">
+        Nobody else runs <b>{opponent}</b> on The Scout, and a result can’t be confirmed by whoever logged it,
+        so it stays Pending. Give someone else admin access to {opponent} (its team page → Manage) and they
+        can confirm it.
       </p>
     )
   if (match.trust === 'pending' && isLogger)
