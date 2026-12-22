@@ -6,6 +6,7 @@ import { AVATAR_BUCKET, isTileLogo } from '@/lib/avatar'
 import { TeamBadge } from '@/ui/team-badge'
 import { createClient } from '@/lib/supabase/client'
 import { Avatar } from '@/ui/misc'
+import type { Paint } from '@/ui/kit'
 import type { ActionResult } from '@/lib/result'
 import { setAvatar } from './actions'
 import { ImageCropper } from './image-cropper'
@@ -24,6 +25,8 @@ export function PhotoUpload({
   userId,
   name,
   color,
+  badge,
+  shortName,
   current,
   save = setAvatar,
   fileStem = 'avatar',
@@ -35,6 +38,9 @@ export function PhotoUpload({
   userId: string
   name: string
   color: string
+  /** A team's kit: with no logo yet, its badge is shown instead of plain initials. */
+  badge?: Paint
+  shortName?: string | null
   current: string | null
   save?: (path: string | null) => Promise<ActionResult>
   fileStem?: 'avatar' | 'team'
@@ -107,6 +113,10 @@ export function PhotoUpload({
         {fit === 'contain' && preview ? (
           <span aria-hidden className="shrink-0">
             <TeamBadge name={name} logoUrl={preview} tile={previewTile} size="xl" />
+          </span>
+        ) : badge && !preview ? (
+          <span aria-hidden className="shrink-0">
+            <TeamBadge name={name} shortName={shortName} color={badge} size="xl" />
           </span>
         ) : (
           <Avatar name={name} color={color} src={preview} size="xl" square={square} />

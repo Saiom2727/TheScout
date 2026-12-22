@@ -27,7 +27,7 @@ import { ButtonLink } from '@/ui/button'
 import { ActionButton } from '@/ui/client'
 import { Avatar, Chip, SectionTitle } from '@/ui/misc'
 import { Fabric } from '@/ui/fabric'
-import { fitWords, shirtName } from '@/ui/kit'
+import { fitWords, kitOf, printStyle, shirtName } from '@/ui/kit'
 import { Shirt } from '@/ui/shirt'
 import { TeamBadge } from '@/ui/team-badge'
 
@@ -75,7 +75,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
   return (
     <div>
       <header>
-        <Fabric color={team.primary_color}>
+        <Fabric color={kitOf(team)}>
           <div className="mx-auto flex min-h-56 max-w-6xl flex-col justify-between gap-8 px-9 pb-7 pt-7 sm:min-h-80 sm:pb-10">
             <div className="flex items-start justify-between gap-4">
               <div className="relative">
@@ -83,7 +83,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
                   <TeamBadge
                     name={team.name}
                     shortName={team.short_name}
-                    color={team.primary_color}
+                    color={kitOf(team)}
                     logoPath={team.logo_path}
                     size="lg"
                   />
@@ -118,7 +118,9 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
               className="text-center font-display font-black uppercase leading-[0.88] tracking-tight text-balance [overflow-wrap:anywhere]"
               style={{ fontSize: fitWords(team.name, 'min(100vw, 72rem) - 5rem', 'min(17vw, 9rem)', true) }}
             >
-              {team.name}
+              <span className="inline-block" style={printStyle(kitOf(team), '0.12em')}>
+                {team.name}
+              </span>
             </h1>
           </div>
         </Fabric>
@@ -168,7 +170,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
                     {byPosition.get(pos)!.map((p) => (
                       <li key={p.id} className="flex min-w-0 flex-col">
                         <Shirt
-                          color={team.primary_color}
+                          color={kitOf(team)}
                           name={shirtName(p.display_name)}
                           number={p.jersey_number}
                           className="w-full"

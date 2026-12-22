@@ -11,6 +11,7 @@ import { ShareStudio } from '@/features/share/studio'
 import type { MatchCardData, TrustLabel } from '@/features/share/render'
 import { teamScorers } from '@/features/share/scorers'
 import { PageHeading } from '@/ui/misc'
+import { kitOf } from '@/ui/kit'
 
 export const metadata: Metadata = { title: 'Share card' }
 
@@ -47,14 +48,14 @@ export default async function ShareMatchPage({ params }: { params: Promise<{ id:
     home: {
       name: m.home.name,
       short: short(m.home),
-      color: m.home.primary_color,
+      color: kitOf(m.home),
       logo: avatarUrl(m.home.logo_path),
       score: m.home_score,
     },
     away: {
       name: m.away.name,
       short: short(m.away),
-      color: m.away.primary_color,
+      color: kitOf(m.away),
       logo: avatarUrl(m.away.logo_path),
       score: m.away_score,
     },

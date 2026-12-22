@@ -4,7 +4,7 @@ import type { TournamentAwards } from '@/lib/sports/awards'
 import type { PlayerStatRow } from '@/lib/sports/standings'
 import type { TeamLite } from '@/lib/sports/types'
 import { Fabric } from '@/ui/fabric'
-import { fitWords } from '@/ui/kit'
+import { fitWords, kitOf, printStyle } from '@/ui/kit'
 import { TeamBadge } from '@/ui/team-badge'
 
 /** Shown at the top of a concluded tournament: champion + award cards. */
@@ -26,20 +26,17 @@ export function AwardsSummary({
   return (
     <section aria-label="Tournament summary" className="flex flex-col gap-4">
       {champion && (
-        <Fabric
-          color={champion.primary_color}
-          className="@container flex items-center gap-5 px-9 py-8 sm:py-12"
-        >
+        <Fabric color={kitOf(champion)} className="@container flex items-center gap-5 px-9 py-8 sm:py-12">
           {champion.logo_path && (
             <TeamBadge
               name={champion.name}
               shortName={champion.short_name}
-              color={champion.primary_color}
+              color={kitOf(champion)}
               logoPath={champion.logo_path}
               size="xl"
             />
           )}
-          <div className="min-w-0">
+          <div className="min-w-0" style={printStyle(kitOf(champion), '0.75rem')}>
             <p className="flex items-center gap-1.5 text-base font-bold">
               <Trophy className="size-4" aria-hidden /> Champions
             </p>
@@ -220,7 +217,7 @@ function PlayerAward({
                     <TeamBadge
                       name={team.name}
                       shortName={team.short_name}
-                      color={team.primary_color}
+                      color={kitOf(team)}
                       logoPath={team.logo_path}
                       size="xs"
                     />
@@ -261,7 +258,7 @@ function TeamAwardCard({
         <TeamBadge
           name={team.name}
           shortName={team.short_name}
-          color={team.primary_color}
+          color={kitOf(team)}
           logoPath={team.logo_path}
           size="md"
         />

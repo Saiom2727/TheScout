@@ -9,7 +9,7 @@
 import QRCode from 'qrcode'
 import { isTileLogo } from '@/lib/avatar'
 import { luminance } from '@/ui/color'
-import { matchKits, printOn, shirtName, trimOf } from '@/ui/kit'
+import { asKit, lettering, matchKits, PATTERNS, printOn, shirtName, trimOf, type Paint } from '@/ui/kit'
 import { scorerLines } from './scorers'
 
 export type CardFormat = 'story' | 'feed'
@@ -22,8 +22,8 @@ export type MatchCardData = {
   competition: string
   round: string | null
   date: string
-  home: { name: string; short: string; color: string; logo: string | null; score: number }
-  away: { name: string; short: string; color: string; logo: string | null; score: number }
+  home: { name: string; short: string; color: Paint; logo: string | null; score: number }
+  away: { name: string; short: string; color: Paint; logo: string | null; score: number }
   pens: string | null
   scorers: { home: string[]; away: string[] }
   trust: TrustLabel
@@ -38,7 +38,7 @@ export type PlayerCardData = {
   /** Shirt number with the current team. */
   number: number | null
   /** The current team's shirt colour, or the player's own without a team. */
-  color: string
+  color: Paint
   /** The current team's badge. */
   badge: CardBadge | null
   stats: { label: string; value: number }[]
@@ -59,7 +59,7 @@ export type AwardCardData = {
 }
 
 /** A team badge: the uploaded logo when there is one, else a coloured monogram. */
-export type CardBadge = { short: string; color: string; logo: string | null }
+export type CardBadge = { short: string; color: Paint; logo: string | null }
 
 export type CardData = MatchCardData | PlayerCardData | AwardCardData
 
@@ -144,8 +144,17 @@ function drawBadge(
   ctx.save()
   ctx.beginPath()
   ctx.roundRect(x, y, size, size, radius)
-  ctx.fillStyle = logo ? '#ffffff' : badge.color
+  const color = asKit(badge.color).color
+  ctx.fillStyle = logo ? '#ffffff' : color
   ctx.fill()
+  if (!logo) {
+    ctx.save()
+    ctx.clip()
+    drawPattern(ctx, badge.color, x, y, size, size)
+    ctx.restore()
+    ctx.beginPath()
+    ctx.roundRect(x, y, size, size, radius)
+  }
   if (tile) {
     ctx.save()
     ctx.clip()
@@ -154,7 +163,7 @@ function drawBadge(
   }
   // A tile in (nearly) the background colour would vanish: outline it. (A logo
   // tile's colour isn't known here, so it always gets the outline.)
-  if (tile || Math.abs(luminance(logo ? '#ffffff' : badge.color) - luminance(bg)) < 0.15) {
+  if (tile || Math.abs(luminance(logo ? '#ffffff' : color) - luminance(bg)) < 0.15) {
     ctx.strokeStyle = outline
     ctx.lineWidth = 6
     ctx.stroke()
@@ -169,10 +178,16 @@ function drawBadge(
     ctx.drawImage(logo, x + (size - dw) / 2, y + (size - dh) / 2, dw, dh)
   } else {
     const text = badge.short.slice(0, 4)
-    ctx.fillStyle = luminance(badge.color) > 0.4 ? '#0b0b0c' : '#ffffff'
+    const print = lettering(badge.color)
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    fitText(ctx, text, size * 0.85, font, size * 0.44)
+    const px = fitText(ctx, text, size * 0.85, font, size * 0.44)
+    if (print.plate) {
+      const pw = Math.min(size, ctx.measureText(text).width + size * 0.12)
+      ctx.fillStyle = print.plate
+      ctx.fillRect(x + (size - pw) / 2, y + size / 2 - px * 0.55, pw, px * 1.1)
+    }
+    ctx.fillStyle = print.color
     ctx.fillText(text, x + size / 2, y + size / 2 + size * 0.03)
   }
   ctx.restore()
@@ -226,14 +241,44 @@ function drawPhoto(
   ctx.restore()
 }
 
+/** A kit's second colour over a box already filled with its main one (see PatternLayer). */
+function drawPattern(
+  ctx: CanvasRenderingContext2D,
+  paint: Paint,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const { pattern, second } = asKit(paint)
+  if (pattern === 'plain') return
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(x, y, w, h)
+  ctx.clip()
+  if (pattern === 'checks') {
+    const side = Math.max(w, h)
+    ctx.translate(x + (w - side) / 2, y + (h - side) / 2)
+    ctx.scale(side / 100, side / 100)
+  } else {
+    ctx.translate(x, y)
+    ctx.scale(w / 100, h / 100)
+  }
+  ctx.fillStyle = second
+  ctx.fill(new Path2D(PATTERNS[pattern].path))
+  ctx.restore()
+}
+
 /** Shirt fabric under the lettering: team colour(s), side panels and mesh (see src/ui/fabric.tsx). */
-function drawFabric(ctx: CanvasRenderingContext2D, w: number, h: number, color: string, away?: string) {
-  ctx.fillStyle = color
+function drawFabric(ctx: CanvasRenderingContext2D, w: number, h: number, color: Paint, away?: Paint) {
+  ctx.fillStyle = asKit(color).color
   ctx.fillRect(0, 0, w, h)
   if (away) {
-    ctx.fillStyle = away
+    ctx.fillStyle = asKit(away).color
     ctx.fillRect(w / 2, 0, w / 2, h)
+    drawPattern(ctx, away, w / 2, 0, w / 2, h)
   }
+  drawPattern(ctx, color, 0, 0, away ? w / 2 : w, h)
   for (const right of [false, true]) {
     ctx.save()
     if (right) {
@@ -350,8 +395,30 @@ export async function renderCard(
     font: string,
     color: string,
     align: CanvasTextAlign = 'left',
+    plate?: string,
+    outline = false,
   ) => {
     ctx.font = font
+    if (plate && outline) {
+      // Big numbers: outlined, so the pattern stays in view (see numberStyle).
+      ctx.textAlign = align
+      ctx.strokeStyle = plate
+      ctx.lineJoin = 'round'
+      ctx.lineWidth = Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? 400) * 0.1
+      ctx.strokeText(s, x, y)
+    } else if (plate) {
+      // A solid panel under lettering that wouldn't read on the kit's pattern.
+      ctx.textAlign = align
+      const m = ctx.measureText(s)
+      const pad = 12 + m.actualBoundingBoxAscent * 0.06
+      ctx.fillStyle = plate
+      ctx.fillRect(
+        x - m.actualBoundingBoxLeft - pad,
+        y - m.actualBoundingBoxAscent - pad,
+        m.actualBoundingBoxLeft + m.actualBoundingBoxRight + pad * 2,
+        m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + pad * 2,
+      )
+    }
     ctx.fillStyle = color
     ctx.textAlign = align
     ctx.fillText(s, x, y)
@@ -366,7 +433,8 @@ export async function renderCard(
     px: number,
     color: string,
     align: CanvasTextAlign = 'left',
-  ) => text(s, x, y, font(fitText(ctx, s, max, font, px)), color, align)
+    plate?: string,
+  ) => text(s, x, y, font(fitText(ctx, s, max, font, px)), color, align, plate)
   /** An uploaded logo always shows; a plain monogram only where no shirt carries the team's colour. */
   const badgeAt = (x: number, y: number, size: number, b: CardBadge) => {
     if ((b.logo && logos.has(b.logo)) || !fabric) {
@@ -393,11 +461,13 @@ export async function renderCard(
   }
   const print = fabric ? printOn(homeKit) : fg
   const awayPrint = fabric && awayKit ? printOn(awayKit) : fg
+  const plate = fabric ? lettering(homeKit).plate : undefined
+  const awayPlate = fabric && awayKit ? lettering(awayKit).plate : undefined
   const footerTop = h - PAD - 150
 
   if (data.kind === 'match') {
-    fitted(data.home.name, 100, 130, w * 0.39, (px) => S(px, 800), 52, print)
-    fitted(data.away.name, w - 100, 130, w * 0.39, (px) => S(px, 800), 52, awayPrint, 'right')
+    fitted(data.home.name, 100, 130, w * 0.39, (px) => S(px, 800), 52, print, 'left', plate)
+    fitted(data.away.name, w - 100, 130, w * 0.39, (px) => S(px, 800), 52, awayPrint, 'right', awayPlate)
     badgeAt(100, 170, 120, data.home)
     badgeAt(w - 220, 170, 120, data.away)
     // Both scores at one size, set by the longer: big enough to fill the shirt.
@@ -406,8 +476,8 @@ export async function renderCard(
     ctx.font = D(size)
     const cap = ctx.measureText('0').actualBoundingBoxAscent
     const baseline = 220 + (panelH - 220 + cap) / 2
-    text(String(data.home.score), w * 0.27, baseline, D(size), print, 'center')
-    text(String(data.away.score), w * 0.73, baseline, D(size), awayPrint, 'center')
+    text(String(data.home.score), w * 0.27, baseline, D(size), print, 'center', plate, true)
+    text(String(data.away.score), w * 0.73, baseline, D(size), awayPrint, 'center', awayPlate, true)
     if (fabric) drawFolds(ctx, w, panelH)
 
     let y = panelH + 84
@@ -432,10 +502,20 @@ export async function renderCard(
       [data.date ? `Full time · ${data.date}` : 'Full time', data.trust].join(' · '),
     )
   } else if (data.kind === 'award') {
-    fitted(data.title, 100, 150, w - 200, (px) => S(px, 800), 60, print)
+    fitted(data.title, 100, 150, w - 200, (px) => S(px, 800), 60, print, 'left', plate)
     if (data.badge) badgeAt(100, 210, 200, data.badge)
-    fitted(data.headline, 100, panelH - (data.sub ? 170 : 100), w - 200, (px) => D(px), 210, print)
-    if (data.sub) fitted(data.sub, 100, panelH - 90, w - 200, (px) => S(px, 600), 44, print)
+    fitted(
+      data.headline,
+      100,
+      panelH - (data.sub ? 170 : 100),
+      w - 200,
+      (px) => D(px),
+      210,
+      print,
+      'left',
+      plate,
+    )
+    if (data.sub) fitted(data.sub, 100, panelH - 90, w - 200, (px) => S(px, 600), 44, print, 'left', plate)
     if (fabric) drawFolds(ctx, w, panelH)
     drawStats(data.stats, PAD)
     drawFooter(data.tournament, 'Tournament awards')
@@ -445,14 +525,14 @@ export async function renderCard(
     ctx.letterSpacing = '10px'
     // Without a photo card over the hem, the lettering sits lower to fill the shirt.
     const nameY = story ? (opts.photo ? 290 : 380) : 200
-    fitted(shirtName(data.name), w / 2, nameY, w - 260, (px) => S(px, 800), 150, print, 'center')
+    fitted(shirtName(data.name), w / 2, nameY, w - 260, (px) => S(px, 800), 150, print, 'center', plate)
     ctx.letterSpacing = '0px'
     if (data.number != null) {
       const size = fitText(ctx, String(data.number), w * 0.74, (px) => D(px), story ? 860 : 600)
       ctx.font = D(size)
       const top = nameY + (story ? (opts.photo ? 90 : 120) : 50)
       const baseline = top + ctx.measureText('0').actualBoundingBoxAscent
-      text(String(data.number), w / 2, baseline, D(size), print, 'center')
+      text(String(data.number), w / 2, baseline, D(size), print, 'center', plate, true)
     }
     if (data.badge?.logo) badgeAt(100, 60, 110, data.badge)
     if (fabric) drawFolds(ctx, w, panelH)
@@ -495,7 +575,7 @@ export async function renderCard(
   }
 }
 
-/** Shirt colour for a player or award card; black when no team is involved. */
-function panelColor(data: PlayerCardData | AwardCardData) {
+/** Kit for a player or award card; black when no team is involved. */
+function panelColor(data: PlayerCardData | AwardCardData): Paint {
   return data.kind === 'player' ? data.color : (data.badge?.color ?? BLACK)
 }

@@ -8,8 +8,8 @@ import { isScored, MatchStrip } from './score-fabric'
 export const MATCH_SELECT = `
   id, edition_id, round_label, kickoff_at, timezone, venue, status,
   home_score, away_score, home_pens, away_pens, trust, locked_at, bracket_round,
-  home:teams!matches_home_team_id_fkey(id, slug, name, short_name, primary_color, logo_path),
-  away:teams!matches_away_team_id_fkey(id, slug, name, short_name, primary_color, logo_path),
+  home:teams!matches_home_team_id_fkey(id, slug, name, short_name, primary_color, secondary_color, kit_pattern, logo_path),
+  away:teams!matches_away_team_id_fkey(id, slug, name, short_name, primary_color, secondary_color, kit_pattern, logo_path),
   edition:competition_editions(slug, season_label, competition:competitions(name))
 ` as const
 

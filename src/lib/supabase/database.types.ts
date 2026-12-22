@@ -88,6 +88,7 @@ export type Database = {
           ends_on: string | null
           format: Database['v2']['Enums']['competition_format']
           id: string
+          kit_pattern: string
           location: string | null
           match_minutes: number
           points_draw: number
@@ -96,6 +97,7 @@ export type Database = {
           primary_color: string
           registration_open: boolean
           season_label: string
+          secondary_color: string
           slug: string
           start_time: string | null
           starts_on: string | null
@@ -114,6 +116,7 @@ export type Database = {
           ends_on?: string | null
           format?: Database['v2']['Enums']['competition_format']
           id?: string
+          kit_pattern?: string
           location?: string | null
           match_minutes?: number
           points_draw?: number
@@ -122,6 +125,7 @@ export type Database = {
           primary_color?: string
           registration_open?: boolean
           season_label: string
+          secondary_color?: string
           slug: string
           start_time?: string | null
           starts_on?: string | null
@@ -139,6 +143,7 @@ export type Database = {
           ends_on?: string | null
           format?: Database['v2']['Enums']['competition_format']
           id?: string
+          kit_pattern?: string
           location?: string | null
           match_minutes?: number
           points_draw?: number
@@ -147,6 +152,7 @@ export type Database = {
           primary_color?: string
           registration_open?: boolean
           season_label?: string
+          secondary_color?: string
           slug?: string
           start_time?: string | null
           starts_on?: string | null
@@ -1393,10 +1399,12 @@ export type Database = {
           created_by: string | null
           id: string
           kind: Database['v2']['Enums']['team_kind']
+          kit_pattern: string
           logo_path: string | null
           name: string
           org_id: string
           primary_color: string
+          secondary_color: string
           short_name: string | null
           slug: string
           sport: string
@@ -1410,10 +1418,12 @@ export type Database = {
           created_by?: string | null
           id?: string
           kind?: Database['v2']['Enums']['team_kind']
+          kit_pattern?: string
           logo_path?: string | null
           name: string
           org_id: string
           primary_color?: string
+          secondary_color?: string
           short_name?: string | null
           slug: string
           sport?: string
@@ -1426,10 +1436,12 @@ export type Database = {
           created_by?: string | null
           id?: string
           kind?: Database['v2']['Enums']['team_kind']
+          kit_pattern?: string
           logo_path?: string | null
           name?: string
           org_id?: string
           primary_color?: string
+          secondary_color?: string
           short_name?: string | null
           slug?: string
           sport?: string
@@ -1546,6 +1558,7 @@ export type Database = {
           ends_on: string | null
           format: Database['v2']['Enums']['competition_format']
           id: string
+          kit_pattern: string
           location: string | null
           match_minutes: number
           points_draw: number
@@ -1554,6 +1567,7 @@ export type Database = {
           primary_color: string
           registration_open: boolean
           season_label: string
+          secondary_color: string
           slug: string
           start_time: string | null
           starts_on: string | null
@@ -1615,10 +1629,12 @@ export type Database = {
           created_by: string | null
           id: string
           kind: Database['v2']['Enums']['team_kind']
+          kit_pattern: string
           logo_path: string | null
           name: string
           org_id: string
           primary_color: string
+          secondary_color: string
           short_name: string | null
           slug: string
           sport: string

@@ -487,7 +487,9 @@ export async function generateKnockoutStage(editionId: string, perGroup: number)
       .single(),
     supabase
       .from('entries')
-      .select('group_label, team:teams!inner(id, slug, name, short_name, primary_color)')
+      .select(
+        'group_label, team:teams!inner(id, slug, name, short_name, primary_color, secondary_color, kit_pattern)',
+      )
       .eq('edition_id', editionId),
     supabase
       .from('matches')

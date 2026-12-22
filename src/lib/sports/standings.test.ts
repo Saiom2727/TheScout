@@ -9,7 +9,15 @@ import {
 } from './standings'
 import type { EventRow, TeamLite } from './types'
 
-const T = (id: string): TeamLite => ({ id, slug: id, name: id, short_name: null, primary_color: '#000000' })
+const T = (id: string): TeamLite => ({
+  id,
+  slug: id,
+  name: id,
+  short_name: null,
+  primary_color: '#000000',
+  secondary_color: '#ffffff',
+  kit_pattern: 'plain',
+})
 const m = (h: string, a: string, hs: number, as: number, status: 'finished' | 'scheduled' = 'finished') => ({
   status,
   kickoff_at: '2026-01-01T12:00:00Z',

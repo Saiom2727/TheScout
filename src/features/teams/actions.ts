@@ -8,6 +8,7 @@ import { reportError } from '@/lib/errors'
 import { dbErrorMessage, formFields, hexColor, invalid, optionalInt, optionalText } from '@/lib/forms'
 import { fail, ok, type ActionResult } from '@/lib/result'
 import { AVATAR_BUCKET } from '@/lib/avatar'
+import { PATTERN_NAMES } from '@/ui/kit'
 import { createClient } from '@/lib/supabase/server'
 
 type State = ActionResult | null
@@ -28,6 +29,9 @@ const teamFields = {
   name: z.string().trim().min(2, 'Enter a team name.').max(60),
   short_name: shortName,
   primary_color: hexColor,
+  // Optional, so a page opened before this field existed leaves the design alone.
+  secondary_color: hexColor.unwrap().optional(),
+  kit_pattern: z.enum(PATTERN_NAMES).optional(),
   city: optionalText(80),
   age_group: optionalText(20),
 }
@@ -58,6 +62,15 @@ export async function createTeam(_: State, formData: FormData): Promise<State> {
     reportError(error, { where: 'teams.create', code: error.code ?? 'none' })
     return fail(dbErrorMessage(error))
   }
+  if (d.kit_pattern && d.kit_pattern !== 'plain') {
+    // create_team takes one colour. If this fails the team still exists, plain,
+    // and the design can be picked again on the Manage page it lands on.
+    const { error: kitError } = await supabase
+      .from('teams')
+      .update({ secondary_color: d.secondary_color, kit_pattern: d.kit_pattern })
+      .eq('id', data.id)
+    if (kitError) reportError(kitError, { where: 'teams.create.kit', code: kitError.code ?? 'none' })
+  }
   revalidatePath('/', 'layout')
   redirect(`/teams/${data.slug}/manage`)
 }
@@ -75,6 +88,8 @@ export async function updateTeam(_: State, formData: FormData): Promise<State> {
       name: d.name,
       short_name: d.short_name ?? null,
       primary_color: d.primary_color,
+      secondary_color: d.secondary_color,
+      kit_pattern: d.kit_pattern,
       city: d.city ?? null,
       age_group: d.age_group ?? null,
     })

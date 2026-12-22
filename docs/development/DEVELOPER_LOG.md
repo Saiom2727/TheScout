@@ -2254,3 +2254,37 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - Not checked on a real phone or in Safari.
+
+## 2026-12-22: Team colours and patterns
+
+**Phase:** V2 UI · **Branch:** v2 · **Author(s):** Om Gunjal
+
+**Implemented / changed**
+
+- Teams can pick a second colour and one of ten patterns (plain, stripes, pinstripes, hoops, halves, quarters, sash, chest band, centre stripe, checks), when creating a team or under Manage, with a live preview of the shirt and badge.
+- The design is drawn on shirts, score banners, team pages and cards, the Tap-Pad, the badge used when there is no logo, share cards and link previews. An uploaded logo still replaces the badge.
+- Lettering is black or white, whichever reads on both colours. When neither does, names get a solid plate and big scores an outline in the main colour.
+- When two kits would look alike, the away side now tries its own colours reversed before falling back to plain white or black.
+
+**Key files / modules**
+
+- `src/ui/kit.ts` (patterns, lettering, away kits), `src/ui/fabric.tsx`, `src/ui/shirt.tsx`, `src/ui/team-badge.tsx`, `src/features/teams/kit-picker.tsx`, `src/features/share/render.ts`
+
+**Decisions (and why)**
+
+- `create_team` keeps its signature; the design is saved by a second update straight after. If that update fails, the team is created plain and the error is reported.
+
+**Database changes**
+
+- Migration `20261222120000_team_kit_design.sql` (applied to: v2-local; its columns are also present on v2-demo, seen by a read-only API check).
+
+**Tests run and outcomes**
+
+- `npm run lint`, `npx tsc --noEmit`, `npm run format:check`: clean. `npx vitest run`: 142 passed.
+- `npx playwright test`: 69 passed, 2 skipped (new: `team-kit.spec.ts`).
+- Database tests: all 382 pass in a temporary empty copy of the local database. Run directly on the used local database, files 01–04 fail because they expect it to be empty.
+- Manual, Chrome, phone and desktop widths: feed, match, team, profile, table, Tap-Pad, Manage, create team, share cards and the link preview.
+
+**Incomplete / known limitations / bugs**
+
+- Not checked on a real phone or in Safari.

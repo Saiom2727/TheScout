@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og'
-import { matchKits, printOn } from '@/ui/kit'
+import { kitOf, lettering, matchKits, PATTERNS, type Kit } from '@/ui/kit'
 import { getMatch } from '@/features/matches/queries'
 import type { MatchStatus, TrustLevel } from '@/lib/sports/types'
 
@@ -23,12 +23,18 @@ const STATUS: Record<MatchStatus, string> = {
   scheduled: 'Upcoming',
 }
 
+/** Lettering, on a solid plate where the pattern would swallow it. */
+const plateStyle = (kit: Kit) => {
+  const { color, plate } = lettering(kit)
+  return plate ? { color, background: plate } : { color }
+}
+
 /** WhatsApp / Instagram / X link preview for a match. */
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const m = /^[0-9a-f-]{36}$/i.test(id) ? await getMatch(id) : null
   const showScore = m && (m.status === 'live' || m.status === 'finished')
-  const [homeKit, awayKit] = m ? matchKits(m.home.primary_color, m.away.primary_color) : []
+  const [homeKit, awayKit] = m ? matchKits(kitOf(m.home), kitOf(m.away)) : []
   return new ImageResponse(
     <div
       style={{
@@ -58,14 +64,31 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                 justifyContent: 'center',
                 width: 600,
                 padding: '0 40px',
-                background: kit,
-                color: printOn(kit),
+                position: 'relative',
+                background: kit.color,
                 textAlign: 'center',
                 fontWeight: 800,
               }}
             >
-              <span style={{ fontSize: name.length > 18 ? 40 : 54 }}>{name}</span>
-              {showScore && <span style={{ fontSize: 300, lineHeight: 1.05 }}>{score}</span>}
+              {kit.pattern !== 'plain' && (
+                <svg
+                  width={600}
+                  height={530}
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio={kit.pattern === 'checks' ? 'xMidYMid slice' : 'none'}
+                  style={{ position: 'absolute', left: 0, top: 0 }}
+                >
+                  <path d={PATTERNS[kit.pattern].path} fill={kit.second} />
+                </svg>
+              )}
+              <span style={{ ...plateStyle(kit), padding: '4px 20px', fontSize: name.length > 18 ? 40 : 54 }}>
+                {name}
+              </span>
+              {showScore && (
+                <span style={{ ...plateStyle(kit), padding: '0 24px', fontSize: 300, lineHeight: 1.05 }}>
+                  {score}
+                </span>
+              )}
             </div>
           ))}
         </div>

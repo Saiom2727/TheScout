@@ -7,7 +7,7 @@ import { ChevronLeft, RotateCcw, X } from 'lucide-react'
 import type { MatchRow } from '@/lib/sports/types'
 import { cx } from '@/ui/cx'
 import { Fabric } from '@/ui/fabric'
-import { matchKits, printOn } from '@/ui/kit'
+import { kitOf, matchKits, numberStyle, printStyle } from '@/ui/kit'
 import { uuid } from '@/lib/uuid'
 import { logTap, setMatchStatus, undoLastEvent } from './actions'
 
@@ -99,7 +99,7 @@ export function TapPad({
   const players = sheet ? (sheet.side === 'home' ? homePlayers : awayPlayers) : []
   const choosingAssist = sheet?.type === 'goal' && sheet.scorer !== undefined
   const locked = !!match.locked_at
-  const [homeKit, awayKit] = matchKits(match.home.primary_color, match.away.primary_color)
+  const [homeKit, awayKit] = matchKits(kitOf(match.home), kitOf(match.away))
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -125,17 +125,27 @@ export function TapPad({
       </header>
 
       <Fabric color={homeKit} away={awayKit} className="-mx-4 grid grid-cols-2 pb-3 pt-4 text-center">
-        <p className="truncate pl-8 pr-2 text-lg font-bold">{match.home.short_name ?? match.home.name}</p>
-        <p className="truncate pl-2 pr-8 text-lg font-bold" style={{ color: printOn(awayKit) }}>
-          {match.away.short_name ?? match.away.name}
+        <p className="min-w-0 pl-8 pr-2 text-lg font-bold">
+          <span className="inline-block max-w-full truncate" style={printStyle(homeKit)}>
+            {match.home.short_name ?? match.home.name}
+          </span>
+        </p>
+        <p className="min-w-0 pl-2 pr-8 text-lg font-bold">
+          <span className="inline-block max-w-full truncate" style={printStyle(awayKit)}>
+            {match.away.short_name ?? match.away.name}
+          </span>
         </p>
         <p
           className="col-span-2 grid grid-cols-2 font-display text-8xl font-black leading-[0.9] tabular-nums"
           aria-live="polite"
           aria-label={`Score ${match.home_score} to ${match.away_score}`}
         >
-          <span>{match.home_score}</span>
-          <span style={{ color: printOn(awayKit) }}>{match.away_score}</span>
+          <span>
+            <span style={numberStyle(homeKit)}>{match.home_score}</span>
+          </span>
+          <span>
+            <span style={numberStyle(awayKit)}>{match.away_score}</span>
+          </span>
         </p>
       </Fabric>
 

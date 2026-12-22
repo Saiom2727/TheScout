@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { printOn, trimOf } from './kit'
+import { asKit, lettering, PATTERNS, trimOf, type Paint } from './kit'
 
 const BODY =
   'M158 40C170 62 230 62 242 40L300 60C312 100 296 130 293 160C290 240 294 330 298 410C240 424 160 424 102 410C106 330 110 240 107 160C104 130 88 100 100 60Z'
@@ -14,13 +14,13 @@ const MIRROR = 'translate(400 0) scale(-1 1)'
  * for one large shirt; leave it off in grids, where the filters cost too much.
  */
 export function Shirt({
-  color,
+  color: paint,
   name = '',
   number,
   detail = false,
   className,
 }: {
-  color: string
+  color: Paint
   name?: string
   number?: number | null
   detail?: boolean
@@ -28,12 +28,16 @@ export function Shirt({
 }) {
   const id = `shirt${useId().replace(/[^a-z0-9]/gi, '')}`
   const url = (part: string) => `url(#${id}${part})`
-  const trim = trimOf(color)
-  const print = printOn(color)
+  const { color, second, pattern } = asKit(paint)
+  const trim = trimOf(paint)
+  const { color: print, plate } = lettering(paint)
   const digits = number == null ? '' : String(number)
   // Shoulder width is about 185 units; long names shrink to fit it.
   const nameSize = Math.min(31, 185 / (Math.max(name.length, 1) * 0.7))
+  const nameWidth = Math.min(185, name.length * (nameSize * 0.66 + (name.length > 9 ? 1 : 3)))
   const numberSize = digits.length > 2 ? 104 : digits.length === 2 ? 152 : 190
+  const numberY = digits.length > 1 ? 262 : 288
+  const digitsWidth = digits.length * numberSize * 0.6
   return (
     <svg aria-hidden viewBox="0 0 400 440" className={className}>
       <defs>
@@ -42,6 +46,11 @@ export function Shirt({
           <path d={SLEEVE} />
           <path d={SLEEVE} transform={MIRROR} />
         </clipPath>
+        {pattern !== 'plain' && (
+          <clipPath id={`${id}b`}>
+            <path d={BODY} />
+          </clipPath>
+        )}
         <linearGradient id={`${id}g`}>
           <stop offset=".04" stopOpacity=".36" />
           <stop offset=".3" stopOpacity=".04" />
@@ -81,6 +90,30 @@ export function Shirt({
         </g>
       ))}
       <path d={BODY} fill={color} />
+      {pattern !== 'plain' && (
+        <g clipPath={url('b')}>
+          {/* The body only (x 100–300, y 40–420); sleeves stay in the main colour. */}
+          <path d={PATTERNS[pattern].path} fill={second} transform="translate(100 40) scale(2 3.8)" />
+          {plate && name && (
+            <rect
+              x={200 - nameWidth / 2 - 8}
+              y={118 - nameSize * 0.72 - 7}
+              width={nameWidth + 16}
+              height={nameSize * 0.72 + 14}
+              fill={plate}
+            />
+          )}
+          {plate && digits && (
+            <rect
+              x={200 - digitsWidth / 2 - 10}
+              y={numberY - numberSize * 0.73 - 10}
+              width={digitsWidth + 20}
+              height={numberSize * 0.73 + 20}
+              fill={plate}
+            />
+          )}
+        </g>
+      )}
       <g fill={print} fontWeight="800" textAnchor="middle" className="font-sans">
         {name && (
           <text x="200" y="118" fontSize={nameSize} letterSpacing={name.length > 9 ? 1 : 3}>
@@ -88,7 +121,7 @@ export function Shirt({
           </text>
         )}
         {digits && (
-          <text x="200" y={digits.length > 1 ? 262 : 288} fontSize={numberSize} letterSpacing="-5">
+          <text x="200" y={numberY} fontSize={numberSize} letterSpacing="-5">
             {digits}
           </text>
         )}

@@ -6,6 +6,7 @@ import { getEditionBySlug, getEditionMatches, getEntries } from '@/features/comp
 import { cx } from '@/ui/cx'
 import { EmptyState, SectionTitle } from '@/ui/misc'
 import { TeamBadge } from '@/ui/team-badge'
+import { kitOf } from '@/ui/kit'
 
 const FORM_STYLE = { W: 'bg-success text-white', D: 'bg-ink/15 text-ink', L: 'bg-live text-white' }
 const FORM_LABEL = { W: 'Win', D: 'Draw', L: 'Loss' }
@@ -93,7 +94,7 @@ export default async function TablePage({ params }: { params: Promise<{ slug: st
                         <TeamBadge
                           name={r.team.name}
                           shortName={r.team.short_name}
-                          color={r.team.primary_color}
+                          color={kitOf(r.team)}
                           logoPath={r.team.logo_path}
                           size="sm"
                         />

@@ -8,6 +8,7 @@ import { getPerson, getPersonCareerTotals, getPersonMemberships } from '@/featur
 import { ShareStudio } from '@/features/share/studio'
 import type { PlayerCardData } from '@/features/share/render'
 import { PageHeading } from '@/ui/misc'
+import { kitOf } from '@/ui/kit'
 
 export const metadata: Metadata = { title: 'Player card' }
 
@@ -24,11 +25,11 @@ export default async function SharePlayerPage({ params }: { params: Promise<{ ha
     handle: person.actor.handle,
     team: current?.team.name ?? null,
     number: current?.role === 'player' ? current.jersey_number : null,
-    color: current?.team.primary_color ?? person.actor.avatar_color,
+    color: current ? kitOf(current.team) : person.actor.avatar_color,
     badge: current
       ? {
           short: current.team.short_name || current.team.name.slice(0, 3).toUpperCase(),
-          color: current.team.primary_color,
+          color: kitOf(current.team),
           logo: avatarUrl(current.team.logo_path),
         }
       : null,

@@ -24,7 +24,9 @@ export const getEntries = cache(async (editionId: string) => {
   const supabase = await createClient()
   const { data } = await supabase
     .from('entries')
-    .select('group_label, team:teams!inner(id, slug, name, short_name, primary_color, logo_path)')
+    .select(
+      'group_label, team:teams!inner(id, slug, name, short_name, primary_color, secondary_color, kit_pattern, logo_path)',
+    )
     .eq('edition_id', editionId)
   return ((data ?? []) as { group_label: string | null; team: TeamLite }[]).sort(
     (a, b) =>
@@ -166,7 +168,7 @@ export const getConcludedSummary = cache(
 )
 
 const REQUEST_SELECT =
-  'id, team_id, team_name, contact_name, phone, note, status, created_at, team:teams(id, slug, name, short_name, primary_color, logo_path), requester:profiles!entry_requests_requested_by_fkey(actor:actors!profiles_actor_id_fkey(handle, display_name))'
+  'id, team_id, team_name, contact_name, phone, note, status, created_at, team:teams(id, slug, name, short_name, primary_color, secondary_color, kit_pattern, logo_path), requester:profiles!entry_requests_requested_by_fkey(actor:actors!profiles_actor_id_fkey(handle, display_name))'
 
 /** Pending join requests (organisers only: RLS hides phone numbers from everyone else). */
 export const getEntryRequests = cache(async (editionId: string) => {

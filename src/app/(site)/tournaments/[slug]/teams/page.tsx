@@ -4,6 +4,7 @@ import { Shield } from 'lucide-react'
 import { getEditionBySlug, getEntries } from '@/features/competitions/queries'
 import { EmptyState, SectionTitle } from '@/ui/misc'
 import { TeamBadge } from '@/ui/team-badge'
+import { kitOf } from '@/ui/kit'
 
 export default async function EditionTeamsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -29,7 +30,7 @@ export default async function EditionTeamsPage({ params }: { params: Promise<{ s
                   <TeamBadge
                     name={team.name}
                     shortName={team.short_name}
-                    color={team.primary_color}
+                    color={kitOf(team)}
                     logoPath={team.logo_path}
                     size="lg"
                   />

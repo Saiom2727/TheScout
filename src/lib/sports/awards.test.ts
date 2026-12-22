@@ -8,6 +8,8 @@ const team = (id: string): TeamLite => ({
   name: id,
   short_name: null,
   primary_color: '#000000',
+  secondary_color: '#ffffff',
+  kit_pattern: 'plain',
 })
 const T = { a: team('a'), b: team('b'), c: team('c'), d: team('d') }
 const m = (home: string, away: string, hs: number, as: number, round: number | null = null) => ({

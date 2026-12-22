@@ -16,6 +16,7 @@ import { getFeed } from '@/features/social/queries'
 import { Landing } from '@/features/shell/landing'
 import { EmptyState } from '@/ui/misc'
 import { TeamBadge } from '@/ui/team-badge'
+import { kitOf } from '@/ui/kit'
 import { flags } from '@/lib/flags'
 import { getMyManagedTeams } from '@/features/teams/queries'
 
@@ -256,6 +257,8 @@ function TeamStrip({
     name: string
     short_name: string | null
     primary_color: string
+    secondary_color: string
+    kit_pattern: string
     logo_path: string | null
   }[]
 }) {
@@ -274,7 +277,7 @@ function TeamStrip({
                 <TeamBadge
                   name={t.name}
                   shortName={t.short_name}
-                  color={t.primary_color}
+                  color={kitOf(t)}
                   logoPath={t.logo_path}
                   size="lg"
                 />

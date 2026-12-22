@@ -44,6 +44,7 @@ import { ActionButton } from '@/ui/client'
 import { cx } from '@/ui/cx'
 import { Avatar, SectionTitle } from '@/ui/misc'
 import { TeamBadge } from '@/ui/team-badge'
+import { kitOf } from '@/ui/kit'
 
 export default async function ManageEditionPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -118,7 +119,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
                   <TeamBadge
                     name={team.name}
                     shortName={team.short_name}
-                    color={team.primary_color}
+                    color={kitOf(team)}
                     logoPath={team.logo_path}
                     size="md"
                   />

@@ -1,7 +1,7 @@
 import { MapPin, Settings, Users } from 'lucide-react'
 import { IntentLink as Link } from '@/ui/link'
 import { Fabric } from '@/ui/fabric'
-import { fitWords } from '@/ui/kit'
+import { fitWords, kitOf, printStyle } from '@/ui/kit'
 import { TeamBadge } from '@/ui/team-badge'
 
 export type TeamCardData = {
@@ -10,6 +10,8 @@ export type TeamCardData = {
   name: string
   short_name: string | null
   primary_color: string
+  secondary_color: string
+  kit_pattern: string
   logo_path?: string | null
   city?: string | null
   age_group?: string | null
@@ -21,19 +23,20 @@ export function TeamCard({ team: t, manage }: { team: TeamCardData; manage?: boo
   const players = t.players?.[0]?.count
   return (
     <div className="group relative flex h-full flex-col">
-      <Fabric
-        color={t.primary_color}
-        className="@container flex h-32 flex-col justify-end px-7 pb-3 pt-3 sm:h-36"
-      >
+      <Fabric color={kitOf(t)} className="@container flex h-32 flex-col justify-end px-7 pb-3 pt-3 sm:h-36">
         {/* Only an uploaded logo: the shirt already carries the team's colour. */}
         {t.logo_path && (
           <TeamBadge name={t.name} logoPath={t.logo_path} size="md" className="absolute left-7 top-4" />
         )}
-        {t.age_group && <span className="absolute right-7 top-4 text-[13px] font-bold">{t.age_group}</span>}
+        {t.age_group && (
+          <span className="absolute right-7 top-4 text-[13px] font-bold" style={printStyle(kitOf(t))}>
+            {t.age_group}
+          </span>
+        )}
         <Link
           href={`/teams/${t.slug}`}
-          className="line-clamp-2 font-display font-extrabold leading-[1.12] [overflow-wrap:anywhere] after:absolute after:inset-0 after:z-[2] group-hover:underline"
-          style={{ fontSize: fitWords(t.name, '100cqw', '1.5rem') }}
+          className="line-clamp-2 self-start font-display font-extrabold leading-[1.12] [overflow-wrap:anywhere] after:absolute after:inset-0 after:z-[2] group-hover:underline"
+          style={{ ...printStyle(kitOf(t)), fontSize: fitWords(t.name, '100cqw', '1.5rem') }}
         >
           {t.name}
         </Link>
@@ -67,7 +70,7 @@ export function TeamCard({ team: t, manage }: { team: TeamCardData; manage?: boo
 
 /** Select for TeamCard (players = active players on the roster). */
 export const TEAM_CARD_SELECT =
-  'id, slug, name, short_name, primary_color, logo_path, city, age_group, players:team_memberships(count)'
+  'id, slug, name, short_name, primary_color, secondary_color, kit_pattern, logo_path, city, age_group, players:team_memberships(count)'
 
 /** Count only active players in the embedded `players` count. */
 export function activePlayersOnly<Q extends { eq: (c: string, v: string) => Q }>(q: Q): Q {

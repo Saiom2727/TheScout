@@ -261,12 +261,18 @@ export function ColorPicker({
   name = 'color',
   label = 'Colour',
   defaultValue = '#0c0d10',
+  onChange,
 }: {
   name?: string
   label?: string
   defaultValue?: string
+  onChange?: (color: string) => void
 }) {
-  const [color, setColor] = useState(defaultValue)
+  const [color, set] = useState(defaultValue)
+  const setColor = (c: string) => {
+    set(c)
+    onChange?.(c)
+  }
   return (
     <fieldset>
       <legend className="mb-1.5 text-xs font-medium text-ink/65">{label}</legend>

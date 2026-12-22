@@ -5,6 +5,7 @@ import type { TeamLite } from '@/lib/sports/types'
 import { getEditionBySlug, getEditionEvents, getEntries } from '@/features/competitions/queries'
 import { EmptyState } from '@/ui/misc'
 import { TeamBadge } from '@/ui/team-badge'
+import { kitOf } from '@/ui/kit'
 
 export default async function StatsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -105,7 +106,7 @@ function Board({
                 <TeamBadge
                   name={team.name}
                   shortName={team.short_name}
-                  color={team.primary_color}
+                  color={kitOf(team)}
                   logoPath={team.logo_path}
                   size="xs"
                 />

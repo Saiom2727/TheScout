@@ -3,10 +3,10 @@ import { avatarUrl } from '@/lib/avatar'
 import type { MatchRow, TeamLite } from '@/lib/sports/types'
 import { cx } from '@/ui/cx'
 import { Fabric } from '@/ui/fabric'
-import { fitWords, matchKits, printOn } from '@/ui/kit'
+import { fitWords, kitOf, matchKits, numberStyle, printStyle, type Kit } from '@/ui/kit'
 import { TeamBadge } from '@/ui/team-badge'
 
-const kitsOf = (m: Pick<MatchRow, 'home' | 'away'>) => matchKits(m.home.primary_color, m.away.primary_color)
+const kitsOf = (m: Pick<MatchRow, 'home' | 'away'>) => matchKits(kitOf(m.home), kitOf(m.away))
 const hasPens = (m: MatchRow) => m.home_pens != null && m.away_pens != null
 export const isScored = (m: MatchRow) => m.status === 'live' || m.status === 'finished'
 
@@ -14,35 +14,43 @@ export const isScored = (m: MatchRow) => m.status === 'live' || m.status === 'fi
 export function MatchStrip({ match, className }: { match: MatchRow; className?: string }) {
   const [homeKit, awayKit] = kitsOf(match)
   const side = (s: 'home' | 'away') => {
+    const kit = s === 'home' ? homeKit : awayKit
     const pens = hasPens(match) ? match[`${s}_pens`] : null
     return (
-      <div
-        className={cx(
-          'flex min-w-0 items-center gap-1.5',
-          s === 'home' ? 'pl-7 pr-2' : 'flex-row-reverse pl-2 pr-7 text-right',
-        )}
-        style={s === 'away' ? { color: printOn(awayKit) } : undefined}
-      >
-        <span
-          className="line-clamp-2 min-w-0 flex-1 font-bold leading-[1.15] tracking-tight [overflow-wrap:anywhere]"
-          style={{
-            fontSize: fitWords(
-              match[s].name,
-              `50cqw - 2.8rem - ${isScored(match) ? 9.5 * String(match[`${s}_score`]).length : 0}cqw`,
-              '15px',
-            ),
-          }}
-        >
-          {match[s].name}
-        </span>
-        {isScored(match) && (
-          <span className="shrink-0 font-display text-[clamp(1.75rem,14.5cqw,3rem)] font-black leading-none tabular-nums">
-            {match[`${s}_score`]}
-            {pens != null && (
-              <span className="ml-1 align-top text-xs font-bold tracking-normal">({pens})</span>
-            )}
+      <div className={cx('flex min-w-0 items-center', s === 'home' ? 'pl-7 pr-2' : 'pl-2 pr-7 text-right')}>
+        <div className={cx('flex min-w-0 flex-1 items-center gap-1.5', s === 'away' && 'flex-row-reverse')}>
+          <span className="min-w-0 flex-1">
+            <span
+              className={cx(
+                'line-clamp-2 w-fit max-w-full font-bold leading-[1.15] tracking-tight [overflow-wrap:anywhere]',
+                s === 'away' && 'ml-auto',
+              )}
+              style={{
+                ...printStyle(kit),
+                fontSize: fitWords(
+                  match[s].name,
+                  `50cqw - 2.8rem - ${isScored(match) ? 9.5 * String(match[`${s}_score`]).length : 0}cqw`,
+                  '15px',
+                ),
+              }}
+            >
+              {match[s].name}
+            </span>
           </span>
-        )}
+          {isScored(match) && (
+            <span className="shrink-0 font-display text-[clamp(1.75rem,14.5cqw,3rem)] font-black leading-none tabular-nums">
+              <span style={numberStyle(kit)}>{match[`${s}_score`]}</span>
+              {pens != null && (
+                <span
+                  className="ml-1 align-top text-xs font-bold tracking-normal"
+                  style={printStyle(kit, '0.15em')}
+                >
+                  ({pens})
+                </span>
+              )}
+            </span>
+          )}
+        </div>
       </div>
     )
   }
@@ -78,8 +86,8 @@ export function MatchPanel({
   return (
     <Fabric color={homeKit} away={awayKit} className={cx('@container', className)}>
       <div className="mx-auto grid max-w-5xl grid-cols-2 pt-6 sm:pt-8">
-        <PanelTeam team={match.home} link={linkTeams} />
-        <PanelTeam team={match.away} link={linkTeams} color={printOn(awayKit)} right />
+        <PanelTeam team={match.home} link={linkTeams} kit={homeKit} />
+        <PanelTeam team={match.away} link={linkTeams} kit={awayKit} right />
       </div>
       {middle ? (
         <div className="grid min-h-44 place-items-center pb-6 sm:min-h-56">
@@ -95,14 +103,14 @@ export function MatchPanel({
         >
           {/* Keyed by the score, so a goal in a live match flips only that side. */}
           <span key={`h${match.home_score}`} className={cx(flip && 'plate-flip')}>
-            {match.home_score}
+            <span style={numberStyle(homeKit)}>{match.home_score}</span>
           </span>
           <span
             key={`a${match.away_score}`}
             className={cx(flip && 'plate-flip')}
-            style={{ color: printOn(awayKit), animationDelay: flip ? '0.15s' : undefined }}
+            style={{ animationDelay: flip ? '0.15s' : undefined }}
           >
-            {match.away_score}
+            <span style={numberStyle(awayKit)}>{match.away_score}</span>
           </span>
         </p>
       )}
@@ -113,12 +121,12 @@ export function MatchPanel({
 function PanelTeam({
   team,
   link,
-  color,
+  kit,
   right = false,
 }: {
   team: TeamLite
   link: boolean
-  color?: string
+  kit: Kit
   right?: boolean
 }) {
   const cls = cx(
@@ -131,16 +139,16 @@ function PanelTeam({
       {avatarUrl(team.logo_path) && (
         <TeamBadge name={team.name} logoPath={team.logo_path} size="sm" className="sm:size-11" />
       )}
-      <span className="min-w-0">{team.name}</span>
+      <span className="min-w-0" style={printStyle(kit)}>
+        {team.name}
+      </span>
     </>
   )
   return link ? (
-    <Link href={`/teams/${team.slug}`} className={cx(cls, 'hover:underline')} style={{ color }}>
+    <Link href={`/teams/${team.slug}`} className={cx(cls, 'hover:underline')}>
       {inner}
     </Link>
   ) : (
-    <div className={cls} style={{ color }}>
-      {inner}
-    </div>
+    <div className={cls}>{inner}</div>
   )
 }

@@ -19,6 +19,8 @@ export type TeamLite = {
   name: string
   short_name: string | null
   primary_color: string
+  secondary_color: string
+  kit_pattern: string
   logo_path?: string | null
 }
 

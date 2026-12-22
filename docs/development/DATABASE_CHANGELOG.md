@@ -29,6 +29,19 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261222120000_team_kit_design.sql`
+
+- **Date written:** 2026-12-22 · **Phase:** V2 UI
+- **Summary:** feature. A team can have a second colour and a pattern.
+- **Objects:**
+  - `v2.teams.secondary_color` (new, not null, default `#ffffff`, hex check) and `v2.teams.kit_pattern` (new, not null, default `plain`, checked against the ten names in `src/ui/kit.ts`).
+  - Column update grant to `authenticated`; the existing "teams: managers update" policy decides who.
+- **Tests:** `supabase/tests/database/14_team_kit_design.test.sql` (8).
+- **Destructive?** No. Additive only; existing teams stay plain and look the same.
+- **Order:** apply **before** deploying the app code that goes with it. That code selects both columns in most team and match queries, which fail without them.
+- **Applied:** v2-local ✓ 2026-12-22 · v2-demo ✓ (both columns seen 2026-12-22 by a read-only API check; constraints and grant not checked) · final ☐
+- **Rollback:** deploy the previous app code, then drop the two columns (loses the chosen designs).
+
 ### `20261219150000_match_photos.sql`
 
 - **Date written:** 2026-12-19 · **Phase:** pilot readiness

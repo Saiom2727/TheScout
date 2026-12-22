@@ -1,9 +1,10 @@
 'use client'
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
-import { ActionForm, ColorPicker, Field, FormAlert, SelectField, SubmitButton, SuggestField } from '@/ui/form'
+import { ActionForm, Field, FormAlert, SelectField, SubmitButton, SuggestField } from '@/ui/form'
 import { searchPeople } from '@/features/notifications/actions'
 import { cx } from '@/ui/cx'
+import { KitPicker } from './kit-picker'
 import {
   addRosterSpot,
   createTeam,
@@ -23,6 +24,8 @@ export function TeamFields({
     city: string | null
     age_group: string | null
     primary_color: string
+    secondary_color: string
+    kit_pattern: string
   }
   errors?: Partial<Record<string, string[]>>
 }) {
@@ -58,7 +61,7 @@ export function TeamFields({
           errors={errors?.age_group}
         />
       </div>
-      <ColorPicker name="primary_color" label="Team colour" defaultValue={defaults?.primary_color} />
+      <KitPicker defaults={defaults} />
     </>
   )
 }
@@ -107,6 +110,8 @@ export function EditTeamForm({
     city: string | null
     age_group: string | null
     primary_color: string
+    secondary_color: string
+    kit_pattern: string
   }
 }) {
   const [state, action] = useActionState(updateTeam, null)

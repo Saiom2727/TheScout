@@ -25,7 +25,7 @@ import { getFeed } from '@/features/social/queries'
 import { ButtonLink } from '@/ui/button'
 import { Chip, EmptyState, SectionTitle } from '@/ui/misc'
 import { cx } from '@/ui/cx'
-import { shirtName } from '@/ui/kit'
+import { kitOf, shirtName } from '@/ui/kit'
 import { Shirt } from '@/ui/shirt'
 import { TeamBadge } from '@/ui/team-badge'
 
@@ -102,7 +102,7 @@ export default async function PersonPage({
         <div className="studio relative">
           <Shirt
             detail
-            color={shirtTeam?.team.primary_color ?? actor.avatar_color}
+            color={shirtTeam ? kitOf(shirtTeam.team) : actor.avatar_color}
             name={shirtName(actor.display_name)}
             number={shirtTeam?.jersey_number}
             className="mx-auto w-[min(92vw,27rem)] pt-3 drop-shadow-[0_18px_18px_rgb(0_0_0/0.28)] lg:w-full lg:max-w-[30rem]"
@@ -214,7 +214,7 @@ export default async function PersonPage({
                       <TeamBadge
                         name={m.team.name}
                         shortName={m.team.short_name}
-                        color={m.team.primary_color}
+                        color={kitOf(m.team)}
                         logoPath={m.team.logo_path}
                         size="md"
                       />

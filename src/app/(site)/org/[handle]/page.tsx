@@ -20,6 +20,7 @@ import { getFeed } from '@/features/social/queries'
 import { ButtonLink } from '@/ui/button'
 import { Avatar, Chip, EmptyState, SectionTitle } from '@/ui/misc'
 import { TeamBadge } from '@/ui/team-badge'
+import { kitOf } from '@/ui/kit'
 
 export async function generateMetadata({
   params,
@@ -112,7 +113,7 @@ export default async function OrgPage({ params }: { params: Promise<{ handle: st
                     <TeamBadge
                       name={t.name}
                       shortName={t.short_name}
-                      color={t.primary_color}
+                      color={kitOf(t)}
                       logoPath={t.logo_path}
                       size="md"
                     />

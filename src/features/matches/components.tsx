@@ -10,6 +10,7 @@ import { ActionButton } from '@/ui/client'
 import { cx } from '@/ui/cx'
 import { ActionForm, Field, FormAlert, SelectField, SubmitButton } from '@/ui/form'
 import { TeamBadge } from '@/ui/team-badge'
+import { kitOf } from '@/ui/kit'
 import {
   addMatchEvent,
   adjustScore,
@@ -170,7 +171,7 @@ export function ScorekeeperPanel({
                   <TeamBadge
                     name={team.name}
                     shortName={team.short_name}
-                    color={team.primary_color}
+                    color={kitOf(team)}
                     logoPath={team.logo_path}
                     size="sm"
                   />
@@ -293,7 +294,7 @@ function EventForm({
               <TeamBadge
                 name={t.name}
                 shortName={t.short_name}
-                color={t.primary_color}
+                color={kitOf(t)}
                 logoPath={t.logo_path}
                 size="xs"
               />

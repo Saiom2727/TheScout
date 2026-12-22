@@ -25,7 +25,7 @@ import { getMe } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
 import { ActionButton, LocalTime } from '@/ui/client'
 import { ButtonLink } from '@/ui/button'
-import { matchKits } from '@/ui/kit'
+import { kitOf, matchKits } from '@/ui/kit'
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
@@ -193,7 +193,7 @@ function Timeline({
   // A locked result refuses edits, so don't offer them (a concluded tournament says so on save).
   const canName = canEdit && !match.locked_at
   const running = runningScores(events, match)
-  const [homeKit, awayKit] = matchKits(match.home.primary_color, match.away.primary_color)
+  const [homeKit, awayKit] = matchKits(kitOf(match.home), kitOf(match.away))
   return (
     <section>
       <h2 className="mb-3 font-display text-2xl font-extrabold">Match events</h2>
@@ -255,7 +255,7 @@ function Timeline({
                 <span
                   aria-hidden
                   className="h-8 w-1.5 shrink-0 ring-1 ring-ink/15"
-                  style={{ background: isHome ? homeKit : awayKit }}
+                  style={{ background: isHome ? homeKit.color : awayKit.color }}
                 />
                 <span aria-hidden className="w-9 shrink-0 text-[15px] tabular-nums text-ink/65">
                   {e.minute != null ? `${e.minute}′` : '–'}

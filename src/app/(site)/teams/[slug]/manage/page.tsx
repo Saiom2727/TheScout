@@ -33,6 +33,7 @@ import {
 import { ButtonLink } from '@/ui/button'
 import { ActionButton } from '@/ui/client'
 import { Avatar, PageHeading, SectionTitle } from '@/ui/misc'
+import { kitOf } from '@/ui/kit'
 
 export const metadata: Metadata = { title: 'Manage team' }
 
@@ -69,6 +70,8 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
         userId={me.id}
         name={team.name}
         color={team.primary_color}
+        badge={kitOf(team)}
+        shortName={team.short_name}
         current={avatarUrl(team.logo_path)}
         save={setTeamLogo.bind(null, team.id)}
         fileStem="team"
@@ -82,7 +85,7 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
           Log a friendly result
         </ButtonLink>
         <ButtonLink href="#team-details" variant="secondary" size="sm">
-          Change team colour or name
+          Change team colours or name
         </ButtonLink>
       </div>
 
@@ -155,7 +158,7 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
             />
           </section>
           <section id="team-details" className="scroll-mt-20 rounded-3xl bg-white p-5 ring-1 ring-ink/10">
-            <SectionTitle>Team colour & details</SectionTitle>
+            <SectionTitle>Team colours & details</SectionTitle>
             <EditTeamForm team={team} />
           </section>
           <section className="rounded-3xl bg-white p-5 ring-1 ring-ink/10" aria-label="Who runs this team">

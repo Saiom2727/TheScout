@@ -71,7 +71,7 @@ export const getPersonMemberships = cache(async (profileId: string) => {
   const { data } = await supabase
     .from('team_memberships')
     .select(
-      'id, role, staff_title, jersey_number, position, is_captain, status, started_on, ended_on, team:teams!inner(id, slug, name, short_name, primary_color, logo_path)',
+      'id, role, staff_title, jersey_number, position, is_captain, status, started_on, ended_on, team:teams!inner(id, slug, name, short_name, primary_color, secondary_color, kit_pattern, logo_path)',
     )
     .eq('profile_id', profileId)
     .in('status', ['active', 'left', 'removed'])
