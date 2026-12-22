@@ -2304,7 +2304,7 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 **Database changes**
 
-- Migration `20261222130000_tournament_design.sql` (applied to: v2-local). It must reach v2-demo before this code is deployed.
+- Migration `20261222130000_tournament_design.sql` (applied to: v2-local, v2-demo).
 
 **Tests run and outcomes**
 
@@ -2313,3 +2313,4 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - The tournament invite page still shows only the main colour. Not checked on a real phone or in Safari.
+- CI failed on `2f5d7d3` at "Generated DB types are up to date": that commit's `database.types.ts` already had the tournament columns, whose migration came in the next commit (`e28073b`). The end-to-end tests were skipped in that run.

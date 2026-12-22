@@ -37,7 +37,7 @@ A migration appears here in the same PR that adds it, and its status is updated 
 - **Tests:** 4 more in `supabase/tests/database/14_team_kit_design.test.sql` (12 in total).
 - **Destructive?** No. Additive only; existing tournaments stay plain.
 - **Order:** apply **before** deploying the app code that goes with it. Tournament lists select both columns.
-- **Applied:** v2-local ✓ 2026-12-22 · v2-demo ☐ (absent on 2026-12-22) · final ☐
+- **Applied:** v2-local ✓ 2026-12-22 · v2-demo ✓ 2026-12-22 (both columns seen by a read-only API check; constraints and grant not checked) · final ☐
 - **Rollback:** deploy the previous app code, then drop the two columns.
 
 ### `20261222120000_team_kit_design.sql`
