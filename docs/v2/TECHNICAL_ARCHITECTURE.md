@@ -22,7 +22,7 @@ Requirement IDs (ACC-, TEAM-, SOC-, FOOT-, VER-, STAT-, RANK-, PLAT-) → [PRODU
 | Concern       | Choice                                                                                    | Notes                                                                   |
 | ------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Framework     | Next.js 16 App Router, React 19, TypeScript `strict`                                      | Prototype confirmed Next 16 conventions: `proxy.ts`, async request APIs |
-| Styling       | Tailwind CSS v4 with design tokens; small in-house UI kit on accessible primitives (D-26) | Ported identity: ink/volt/paper, Barlow Condensed + Geist               |
+| Styling       | Tailwind CSS v4 with design tokens; small in-house UI kit on accessible primitives (D-26) | Shirt design (2026-12-22): Inter Tight, team shirts                     |
 | Validation    | zod schemas shared by forms and server actions                                            | One schema per input                                                    |
 | Data          | Supabase (Postgres 15+), `@supabase/ssr`, generated types (`supabase gen types`)          | No `any` on data access (lint rule)                                     |
 | Testing       | Vitest (unit), pgTAP via `supabase test db` (schema + RLS), Playwright (e2e)              | See §9                                                                  |

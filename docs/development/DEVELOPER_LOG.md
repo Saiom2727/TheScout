@@ -2181,3 +2181,48 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - Not checked on a real iPhone; the insets were emulated in Chrome. An already-installed Home Screen app may need to be closed and reopened to load the new page.
 - Light-mode status bar readability: KI-166.
+
+## 2026-12-22: Shirt redesign (look only)
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** omgunjal2727
+
+**Implemented / changed**
+
+- New look on every screen, light and dark. White pages, near-black type, hairlines and square corners; Inter Tight replaces Geist and Barlow Condensed; the lime accent, italic capitals, rounded cards and pills are gone.
+- **Shirt fabric** (`Fabric`): results, match page, team page, tournament header, team/tournament cards, champions panel and scoring pad print names and scores on a close-up of the teams' shirts.
+- **Shirt back** (`Shirt`): squad grid, and the main picture on the profile. The profile photo is a small card over the shirt's lower-left corner; without a photo the card is absent.
+- Share cards redrawn to match. Backgrounds are now Shirt / Black / White (were ink / volt / paper). On a player card the photo is a small card on the shirt; on match and award cards it fills the upper part. Drag, zoom, formats, share and download work as before.
+- Match timeline is one list with the running score. The running score shows only when every goal is logged with a minute and the total matches the result (`runningScores`).
+- Match link preview image, app icon and install screenshots updated. The install screenshots use made-up teams from the local database.
+
+**Decisions (and why)**
+
+- No schema change: trim is a shade of the team's one colour (`trimOf`), and a clashing away side is drawn in white or black (`matchKits`).
+- Photos stay in the home feed's match posts: removing the carousel would have removed a feature.
+- The black saved for teams, people and logo tiles stays `#0c0d10` (the database default and a colour-picker swatch); only the interface's own black changed.
+- No photos on squad or match lists; the squad shows shirts instead of avatars.
+
+**Key files / modules**
+
+- New: `src/ui/kit.ts`, `src/ui/fabric.tsx`, `src/ui/shirt.tsx`, `src/features/matches/score-fabric.tsx`, `src/features/matches/running-score.ts`
+- `src/app/globals.css`, `src/app/layout.tsx`, `src/features/share/render.ts`, `src/features/share/studio.tsx`; class changes across `src`
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- Before any change: `npx playwright test` 68 passed, 2 skipped.
+- After: 68 passed, 2 skipped, no test files changed. An earlier run found green-on-tint text at 4.38:1 (fixed: darker `success`). Another run, with 10 workers and lint/typecheck/unit tests at the same time, had 5 failures (4 timeouts, 1 empty Champion select in `feedback.spec.ts`); all passed in the final run with default settings.
+- `npm run typecheck`, `npm run lint`, `npm run format:check`: clean. `npm test`: 134 passed (26 new).
+- Screenshots reviewed at 390px and 1280px, light and dark, with throwaway local data (since deleted).
+- Drawing cost of the fabric effects, headless Chrome without a GPU: about 25 ms more raster time on the landing page, no clear difference on a team page.
+
+**Incomplete / known limitations / bugs**
+
+- KI-167. Not checked in Safari or on a real phone.
+
+**Commits**
+
+- `feat(ui): shirt redesign across the app` and the docs commit after it.
