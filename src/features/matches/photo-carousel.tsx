@@ -55,7 +55,7 @@ export function PhotoCarousel({
         // Only sideways scrolling here: a vertical swipe that starts on a photo
         // scrolls the page. One photo: nothing to swipe at all.
         className={cx(
-          'flex rounded-2xl bg-ink/5',
+          'flex bg-ink/5',
           slides > 1
             ? 'snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
             : 'overflow-hidden',
@@ -142,7 +142,10 @@ export function PhotoCarousel({
       )}
       {/* Under the photo, in the page's own colours (an overlay washed out in dark mode). */}
       {anyCaption && (
-        <p className="mt-2 min-h-5 px-2 text-sm text-ink/80 [overflow-wrap:anywhere]" aria-live="polite">
+        <p
+          className="mt-2 min-h-5 px-4 text-sm sm:px-0 text-ink/80 [overflow-wrap:anywhere]"
+          aria-live="polite"
+        >
           {caption}
         </p>
       )}

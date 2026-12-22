@@ -77,9 +77,12 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
         fit="contain"
         hint="Your crest or badge. PNG with a transparent background works best; the whole image is kept."
       />
-      <div className="mb-8">
+      <div className="mb-8 flex flex-wrap gap-2">
         <ButtonLink href="/friendlies/new" variant="primary" size="sm">
           Log a friendly result
+        </ButtonLink>
+        <ButtonLink href="#team-details" variant="secondary" size="sm">
+          Change team colour or name
         </ButtonLink>
       </div>
 
@@ -151,6 +154,10 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
               takenNumbers={players.map((p) => p.jersey_number).filter((n): n is number => n != null)}
             />
           </section>
+          <section id="team-details" className="scroll-mt-20 rounded-3xl bg-white p-5 ring-1 ring-ink/10">
+            <SectionTitle>Team colour & details</SectionTitle>
+            <EditTeamForm team={team} />
+          </section>
           <section className="rounded-3xl bg-white p-5 ring-1 ring-ink/10" aria-label="Who runs this team">
             <SectionTitle count={admins.length}>Who runs this team</SectionTitle>
             <ul className="mb-4 flex flex-col gap-2">
@@ -206,10 +213,6 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
             ) : (
               <p className="text-sm text-ink/65">Only owners and admins can change who runs the team.</p>
             )}
-          </section>
-          <section>
-            <SectionTitle>Team details</SectionTitle>
-            <EditTeamForm team={team} />
           </section>
           {myRole === 'owner' && (
             <section aria-labelledby="danger-title" className="rounded-3xl bg-live/5 p-5 ring-1 ring-live/20">

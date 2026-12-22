@@ -287,10 +287,17 @@ export function ColorPicker({
           />
         ))}
         <label
-          className="relative grid size-8 cursor-pointer place-items-center rounded-full bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)] ring-1 ring-ink/15"
+          className={cx(
+            'relative grid size-8 cursor-pointer place-items-center rounded-full bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)] ring-1 ring-ink/15',
+            // A colour outside the swatches: ring this one, and show the colour in its middle.
+            !SWATCHES.includes(color.toLowerCase()) && 'outline-2 outline-offset-2 outline-ink',
+          )}
           title="Custom colour"
         >
           <span className="sr-only">Custom colour</span>
+          {!SWATCHES.includes(color.toLowerCase()) && (
+            <span className="size-4 rounded-full" style={{ background: color }} aria-hidden />
+          )}
           <input
             type="color"
             value={color}

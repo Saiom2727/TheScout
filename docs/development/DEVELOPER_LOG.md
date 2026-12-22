@@ -2226,3 +2226,31 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Commits**
 
 - `feat(ui): shirt redesign across the app` and the docs commit after it.
+
+## 2026-12-22: Feed posts with photos, and finding the team colour
+
+**Phase:** V2 UI · **Branch:** v2 · **Author(s):** Om Gunjal
+
+**Implemented / changed**
+
+- Feed posts with photos no longer stack the giant score panel on a large photo. The score is now the slim two-shirt strip, joined to the top of the photo; scorers sit below the photo. Posts without photos keep the giant score.
+- "Full time" is left out of a photo post when there are no scorers or penalties to show beside it.
+- Team Manage has a "Change team colour or name" button near the top, which jumps to the existing form. That section is now called "Team colour & details" and sits above "Who runs this team". The form and its save action are unchanged.
+- The colour picker marks a custom colour as selected and shows it. Before, nothing was marked unless the colour was one of the ten swatches.
+
+**Key files / modules**
+
+- `src/features/matches/result-post.tsx`, `src/features/matches/photo-carousel.tsx`, `src/ui/form.tsx`, `src/app/(site)/teams/[slug]/manage/page.tsx`
+
+**Database changes**
+
+- None
+
+**Tests run and outcomes**
+
+- Manual, local Supabase, Chrome: feed checked at phone width (light) and desktop width (dark) with one and two photos, penalties and scorers; the Manage button jumps to the form, and a new colour saved to the database.
+- `npm run lint`, `npx tsc --noEmit`, `npm run format:check`: clean. `npx vitest run`: 134 passed. `npx playwright test`: 68 passed, 2 skipped.
+
+**Incomplete / known limitations / bugs**
+
+- Not checked on a real phone or in Safari.

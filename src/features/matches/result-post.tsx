@@ -87,23 +87,58 @@ function scorersLabel(match: ResultMatch) {
     .join('')
 }
 
-function Scoreboard({ match }: { match: ResultMatch }) {
+const matchLabel = (match: ResultMatch) =>
+  `${match.home.name} ${match.home_score}, ${match.away.name} ${match.away_score}.${scorersLabel(match)} Open match`
+
+/** Scorers under each side, with "Full time" (or the shoot-out) between them. */
+function ScorersRow({ match }: { match: ResultMatch }) {
   const pens = match.home_pens != null && match.away_pens != null
   return (
-    <Link
-      href={`/matches/${match.id}`}
-      aria-label={`${match.home.name} ${match.home_score}, ${match.away.name} ${match.away_score}.${scorersLabel(match)} Open match`}
-      className="block"
-    >
-      <MatchPanel match={match} className="-mx-4 sm:mx-0" />
-      <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 pt-2.5">
-        <Scorers goals={match.goals.filter((g) => g.side === 'home')} />
-        <span className="text-center text-[13px] font-semibold text-ink/65">
-          {pens ? `(${match.home_pens}–${match.away_pens} pens)` : 'Full time'}
-        </span>
-        <Scorers goals={match.goals.filter((g) => g.side === 'away')} right />
+    <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 pt-2.5">
+      <Scorers goals={match.goals.filter((g) => g.side === 'home')} />
+      <span className="text-center text-[13px] font-semibold text-ink/65">
+        {pens ? `(${match.home_pens}–${match.away_pens} pens)` : 'Full time'}
       </span>
+      <Scorers goals={match.goals.filter((g) => g.side === 'away')} right />
+    </span>
+  )
+}
+
+function Scoreboard({ match }: { match: ResultMatch }) {
+  return (
+    <Link href={`/matches/${match.id}`} aria-label={matchLabel(match)} className="block">
+      <MatchPanel match={match} className="-mx-4 sm:mx-0" />
+      <ScorersRow match={match} />
     </Link>
+  )
+}
+
+/**
+ * With photos, the photo is the big thing: the score shrinks to a strip joined
+ * to its top edge, so the post reads as one picture instead of two stacked.
+ */
+function PhotoScoreboard({ match }: { match: ResultMatch }) {
+  const href = `/matches/${match.id}`
+  return (
+    <>
+      <div className="-mx-4 sm:mx-0">
+        <Link href={href} aria-label={matchLabel(match)} className="block">
+          <MatchStrip match={match} />
+        </Link>
+        <PhotoCarousel
+          photos={match.photos}
+          total={match.photoCount}
+          albumHref={`${href}#match-photos`}
+          label={`Photos from ${match.home.name} v ${match.away.name}`}
+        />
+      </div>
+      {/* Same link as the strip, whose name already lists the scorers: pointer only. */}
+      {(match.goals.length > 0 || match.home_pens != null) && (
+        <Link href={href} aria-hidden tabIndex={-1} className="block">
+          <ScorersRow match={match} />
+        </Link>
+      )}
+    </>
   )
 }
 
@@ -126,18 +161,8 @@ function MatchPost({ match }: { match: ResultMatch }) {
         </div>
       </div>
       <div className="mt-3">
-        <Scoreboard match={match} />
+        {match.photos.length > 0 ? <PhotoScoreboard match={match} /> : <Scoreboard match={match} />}
       </div>
-      {match.photos.length > 0 && (
-        <div className="mt-3">
-          <PhotoCarousel
-            photos={match.photos}
-            total={match.photoCount}
-            albumHref={`/matches/${match.id}#match-photos`}
-            label={`Photos from ${match.home.name} v ${match.away.name}`}
-          />
-        </div>
-      )}
       <footer className="mt-2 flex items-center justify-between gap-3 py-2 text-sm">
         {match.photoCount > 0 ? (
           <Link
