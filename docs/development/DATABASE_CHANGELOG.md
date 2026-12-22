@@ -29,6 +29,17 @@ A migration appears here in the same PR that adds it, and its status is updated 
 
 ## V2
 
+### `20261222130000_tournament_design.sql`
+
+- **Date written:** 2026-12-22 · **Phase:** V2 UI
+- **Summary:** feature. A tournament can have a second colour and a pattern, like teams.
+- **Objects:** `v2.competition_editions.secondary_color` and `.kit_pattern` (new, not null, same defaults and checks as on `v2.teams`), with a column update grant to `authenticated`. The existing "editions: organisers update" policy decides who.
+- **Tests:** 4 more in `supabase/tests/database/14_team_kit_design.test.sql` (12 in total).
+- **Destructive?** No. Additive only; existing tournaments stay plain.
+- **Order:** apply **before** deploying the app code that goes with it. Tournament lists select both columns.
+- **Applied:** v2-local ✓ 2026-12-22 · v2-demo ☐ (absent on 2026-12-22) · final ☐
+- **Rollback:** deploy the previous app code, then drop the two columns.
+
 ### `20261222120000_team_kit_design.sql`
 
 - **Date written:** 2026-12-22 · **Phase:** V2 UI

@@ -9,6 +9,7 @@ import { dbErrorMessage, formFields, handleSchema, hexColor, invalid, optionalTe
 import { fail, ok, type ActionResult } from '@/lib/result'
 import { scheduleRounds } from '@/lib/sports/schedule'
 import { computeStandings, knockoutSeeds, roundRobin } from '@/lib/sports/standings'
+import { PATTERN_NAMES } from '@/ui/kit'
 import { createClient } from '@/lib/supabase/server'
 import { isValidTimeZone, zonedLocalToUtc } from '@/lib/time'
 
@@ -42,6 +43,9 @@ const createSchema = z
     location: optionalText(120),
     description: optionalText(2000),
     primary_color: hexColor,
+    // Optional, so a page opened before these existed leaves the design alone.
+    secondary_color: hexColor.unwrap().optional(),
+    kit_pattern: z.enum(PATTERN_NAMES).optional(),
     org_id: optionalUuid,
     team_size: z.coerce
       .number()
@@ -83,11 +87,21 @@ export async function createCompetition(_: State, formData: FormData): Promise<S
     reportError(error, { where: 'competitions.create', code: error.code ?? 'none' })
     return fail(dbErrorMessage(error))
   }
-  if (d.team_size || d.start_time)
-    await supabase
+  // create_competition doesn't take these. If this fails the tournament still
+  // exists, and they can be set again on the Manage page it lands on.
+  if (d.team_size || d.start_time || (d.kit_pattern && d.kit_pattern !== 'plain')) {
+    const { error: detailsError } = await supabase
       .from('competition_editions')
-      .update({ team_size: d.team_size ?? null, start_time: d.start_time ?? null })
+      .update({
+        team_size: d.team_size ?? null,
+        start_time: d.start_time ?? null,
+        secondary_color: d.secondary_color,
+        kit_pattern: d.kit_pattern,
+      })
       .eq('id', data.id)
+    if (detailsError)
+      reportError(detailsError, { where: 'competitions.create.details', code: detailsError.code ?? 'none' })
+  }
   revalidatePath('/', 'layout')
   redirect(`/tournaments/${data.slug}/manage`)
 }
@@ -101,6 +115,9 @@ const updateSchema = z.object({
   location: optionalText(120),
   description: optionalText(2000),
   primary_color: hexColor,
+  // Optional, so a page opened before these existed leaves the design alone.
+  secondary_color: hexColor.unwrap().optional(),
+  kit_pattern: z.enum(PATTERN_NAMES).optional(),
   points_win: z.coerce.number().int().min(0).max(10),
   points_draw: z.coerce.number().int().min(0).max(10),
   points_loss: z.coerce.number().int().min(0).max(10),

@@ -13,7 +13,7 @@ import { getEditionBySlug, getMyStaffRole } from '@/features/competitions/querie
 import { ButtonLink } from '@/ui/button'
 import { TabNav } from '@/ui/client'
 import { Fabric } from '@/ui/fabric'
-import { fitWords } from '@/ui/kit'
+import { fitWords, kitOf, printStyle } from '@/ui/kit'
 import { Chip } from '@/ui/misc'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -52,11 +52,12 @@ export default async function EditionLayout({
   return (
     <div>
       <header>
-        <Fabric color={e.primary_color}>
+        <Fabric color={kitOf(e)}>
           <div className="mx-auto flex min-h-44 max-w-6xl items-end px-9 pb-6 pt-10 sm:min-h-60 sm:pb-8">
             <h1
               className="font-display font-black leading-[0.92] text-balance [overflow-wrap:anywhere]"
               style={{
+                ...printStyle(kitOf(e), '0.12em'),
                 fontSize: fitWords(
                   e.competition.name,
                   'min(100vw, 72rem) - 4.5rem',

@@ -3,13 +3,13 @@ import { CalendarDays, Clock, MapPin, Users } from 'lucide-react'
 import { formatTime } from '@/lib/format-time'
 import { cx } from '@/ui/cx'
 import { Fabric } from '@/ui/fabric'
-import { fitWords } from '@/ui/kit'
+import { fitWords, kitOf, printStyle } from '@/ui/kit'
 import { Chip } from '@/ui/misc'
 import { editionPhase } from './queries'
 
 /** Columns an EditionCard needs. `next` is the next scheduled fixture (see withNextFixture). */
 export const EDITION_CARD_SELECT =
-  'id, slug, season_label, format, starts_on, ends_on, start_time, concluded_at, location, primary_color, team_size, registration_open, timezone, competition:competitions!inner(name), entries(count), next:matches(kickoff_at)'
+  'id, slug, season_label, format, starts_on, ends_on, start_time, concluded_at, location, primary_color, secondary_color, kit_pattern, team_size, registration_open, timezone, competition:competitions!inner(name), entries(count), next:matches(kickoff_at)'
 
 /** Narrow the embedded `next` list to the soonest upcoming fixture. */
 export function withNextFixture<
@@ -97,6 +97,8 @@ export function EditionCard({
     concluded_at?: string | null
     location: string | null
     primary_color: string
+    secondary_color: string
+    kit_pattern: string
     team_size?: number | null
     registration_open?: boolean
     timezone?: string
@@ -110,10 +112,10 @@ export function EditionCard({
   const side = sideLabel(e.team_size)
   return (
     <Link href={`/tournaments/${e.slug}`} className="group flex flex-col">
-      <Fabric color={e.primary_color} className="@container flex h-36 items-end px-8 pb-4">
+      <Fabric color={kitOf(e)} className="@container flex h-36 items-end px-8 pb-4">
         <h3
           className="line-clamp-3 font-display font-extrabold leading-[1.1] [overflow-wrap:anywhere] group-hover:underline"
-          style={{ fontSize: fitWords(e.competition.name, '100cqw', '1.7rem') }}
+          style={{ ...printStyle(kitOf(e)), fontSize: fitWords(e.competition.name, '100cqw', '1.7rem') }}
         >
           {e.competition.name}
         </h3>

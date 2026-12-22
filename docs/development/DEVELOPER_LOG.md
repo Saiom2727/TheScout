@@ -2288,3 +2288,28 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - Not checked on a real phone or in Safari.
+
+## 2026-12-22: Tournament colours and patterns
+
+**Phase:** V2 UI · **Branch:** v2 · **Author(s):** Om Gunjal
+
+**Implemented / changed**
+
+- Tournaments get the same second colour and ten patterns as teams, when creating one or in its settings, with a live preview of the banner. Drawn on the tournament's page header and card.
+- If saving the extra details fails while creating a tournament, the error is now reported (it was ignored before).
+
+**Key files / modules**
+
+- `src/features/teams/kit-picker.tsx` (`banner`), `src/features/competitions/` (`actions.ts`, `components.tsx`, `edition-card.tsx`), `src/app/(site)/tournaments/[slug]/layout.tsx`
+
+**Database changes**
+
+- Migration `20261222130000_tournament_design.sql` (applied to: v2-local). It must reach v2-demo before this code is deployed.
+
+**Tests run and outcomes**
+
+- Lint, typecheck, format: clean. `npx vitest run`: 142 passed. `npx playwright test`: 70 passed, 2 skipped. Database tests: all 386 pass in a temporary empty copy of the local database.
+
+**Incomplete / known limitations / bugs**
+
+- The tournament invite page still shows only the main colour. Not checked on a real phone or in Safari.

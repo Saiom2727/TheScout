@@ -1,7 +1,7 @@
--- 0020 team kit design: managers set a second colour and pattern, others can't.
+-- 0020/0021 team and tournament design: managers set a second colour and pattern, others can't.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000014a01', 'owner14@test.local'),
@@ -18,6 +18,10 @@ select v2.complete_onboarding('stranger_t14', 'Stranger', array['player']::v2.pe
 select pg_temp.login('00000000-0000-0000-0000-000000014a01');
 select v2.complete_onboarding('owner_t14', 'Owner', array['player']::v2.person_role[], '1990-01-01');
 select v2.create_team('Kit Design T14');
+select v2.create_competition('Design Cup T14', '2026');
+create function pg_temp.cup() returns text language sql as $$
+  select e.kit_pattern from v2.competition_editions e join v2.competitions c on c.id = e.competition_id where c.name = 'Design Cup T14'
+$$;
 
 select is((select kit_pattern from v2.teams where name = 'Kit Design T14'), 'plain', 'a new team is plain');
 select is((select secondary_color from v2.teams where name = 'Kit Design T14'), '#ffffff', 'with a white second colour');
@@ -30,7 +34,16 @@ select throws_ok(
 select throws_ok(
   $$ update v2.teams set secondary_color = 'red' where name = 'Kit Design T14' $$, '23514', null, 'bad colours are refused');
 
+select is(pg_temp.cup(), 'plain', 'a new tournament is plain');
+update v2.competition_editions set secondary_color = '#b42318', kit_pattern = 'sash' where kit_pattern = 'plain' and competition_id in (select id from v2.competitions where name = 'Design Cup T14');
+select is(pg_temp.cup(), 'sash', 'its organiser can set the design');
+select throws_ok(
+  $$ update v2.competition_editions set kit_pattern = 'zebra' where competition_id in (select id from v2.competitions where name = 'Design Cup T14') $$,
+  '23514', null, 'unknown tournament patterns are refused');
+
 select pg_temp.login('00000000-0000-0000-0000-000000014c01');
+update v2.competition_editions set kit_pattern = 'hoops' where competition_id in (select id from v2.competitions where name = 'Design Cup T14');
+select is(pg_temp.cup(), 'sash', 'a stranger can''t change the tournament');
 update v2.teams set kit_pattern = 'hoops' where name = 'Kit Design T14';
 select is((select kit_pattern from v2.teams where name = 'Kit Design T14'), 'stripes', 'a stranger changes nothing');
 

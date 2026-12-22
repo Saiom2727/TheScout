@@ -25,3 +25,19 @@ test('team kit: a manager picks a pattern and second colour, and they stay saved
   await page.getByRole('radio', { name: 'Plain' }).check({ force: true })
   await expect(second).toHaveCount(0)
 })
+
+test('tournament design: the organiser picks a pattern, and it stays saved', async ({ page }) => {
+  await newUser(page, 'Cup Designer')
+  await page.goto('/tournaments/new')
+  await page.getByLabel('Competition name').fill(`Design Cup ${rand()}`)
+  await page.getByRole('radio', { name: 'Stripes', exact: true }).check({ force: true })
+  await page.getByRole('button', { name: /Create & add teams/ }).click()
+  await expect(page).toHaveURL(/\/tournaments\/[a-z0-9-]+\/manage$/)
+  await expect(page.getByRole('radio', { name: 'Stripes', exact: true })).toBeChecked()
+
+  await page.getByRole('radio', { name: 'Checks' }).check({ force: true })
+  await page.getByRole('button', { name: 'Save settings' }).click()
+  await expect(page.getByText(/saved/i).first()).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('radio', { name: 'Checks' })).toBeChecked()
+})

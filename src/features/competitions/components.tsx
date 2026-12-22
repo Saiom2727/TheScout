@@ -1,5 +1,6 @@
 'use client'
 
+import { KitPicker } from '@/features/teams/kit-picker'
 import { confirmDialog } from '@/ui/confirm'
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { copyText } from '@/lib/clipboard'
@@ -9,8 +10,8 @@ import { ActionButton } from '@/ui/client'
 import { buttonClasses } from '@/ui/button'
 import { cx } from '@/ui/cx'
 import {
-  ActionForm,
   ColorPicker,
+  ActionForm,
   Field,
   FormAlert,
   Select,
@@ -138,7 +139,7 @@ export function CreateCompetitionForm({ orgs }: { orgs: { id: string; name: stri
           ))}
         </SelectField>
       )}
-      <ColorPicker name="primary_color" label="Accent colour" />
+      <KitPicker banner="Your tournament" />
       <FormAlert state={state} />
       <SubmitButton pendingText="Creating…">Create & add teams →</SubmitButton>
     </ActionForm>
@@ -430,6 +431,9 @@ export function EditionSettingsForm({
     location: string | null
     description: string | null
     primary_color: string
+    secondary_color: string
+    kit_pattern: string
+    competition: { name: string }
     team_size: number | null
     start_time: string | null
     registration_open: boolean
@@ -552,7 +556,7 @@ export function EditionSettingsForm({
           />
         </div>
       </fieldset>
-      <ColorPicker name="primary_color" label="Accent colour" defaultValue={edition.primary_color} />
+      <KitPicker banner={edition.competition.name} defaults={edition} />
       <FormAlert state={state} />
       <SubmitButton size="md" pendingText="Saving…">
         Save settings
