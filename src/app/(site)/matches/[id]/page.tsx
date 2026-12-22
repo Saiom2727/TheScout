@@ -121,6 +121,11 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
               Create share card
             </ButtonLink>
           )}
+          {match.status === 'scheduled' && (
+            <ButtonLink href={`/share/match/${match.id}`} size="sm" className="sm:ml-auto">
+              Create match poster
+            </ButtonLink>
+          )}
         </div>
       </section>
 

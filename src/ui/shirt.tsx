@@ -1,11 +1,12 @@
 import { useId } from 'react'
 import { asKit, lettering, PATTERNS, trimOf, type Paint } from './kit'
 
-const BODY =
+/** Shirt outline on a 400×440 box, also used by the match posters (features/share/render.ts). */
+export const BODY =
   'M158 40C170 62 230 62 242 40L300 60C312 100 296 130 293 160C290 240 294 330 298 410C240 424 160 424 102 410C106 330 110 240 107 160C104 130 88 100 100 60Z'
-const SLEEVE =
+export const SLEEVE =
   'M102 59C70 72 50 110 22 174C38 190 62 201 84 204C92 186 102 170 108 158C104 130 92 100 102 59Z'
-const CUFF = 'M22 174C38 190 62 201 84 204L89 193C68 189 44 178 28 162Z'
+export const CUFF = 'M22 174C38 190 62 201 84 204L89 193C68 189 44 178 28 162Z'
 const MIRROR = 'translate(400 0) scale(-1 1)'
 
 /**

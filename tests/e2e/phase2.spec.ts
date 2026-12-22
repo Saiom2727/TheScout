@@ -178,7 +178,7 @@ test('tournaments page search: suggestions while typing, Enter filters the list'
   await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(1)
 
   await box.fill('')
-  await box.pressSequentially(name.slice(0, 14))
+  await box.pressSequentially(name.slice(0, -1))
   await page.getByRole('option', { name: new RegExp(name) }).click()
   await expect(page).toHaveURL(url)
 })

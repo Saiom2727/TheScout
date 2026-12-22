@@ -26,6 +26,13 @@ export default async function LogFriendlyPage() {
         </div>
       )}
       <p className="mt-6 text-sm text-ink/65">
+        Not played yet?{' '}
+        <Link href="/friendlies/poster" className="font-semibold underline">
+          Make a match poster
+        </Link>
+        .
+      </p>
+      <p className="mt-2 text-sm text-ink/65">
         Running a tournament instead?{' '}
         <Link href="/tournaments/new" className="font-semibold underline">
           Create one

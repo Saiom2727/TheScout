@@ -21,6 +21,11 @@ const TEMPLATES: [CardTemplate, string][] = [
   ['ink', 'Black'],
   ['paper', 'White'],
 ]
+const POSTER_TEMPLATES: [CardTemplate, string][] = [
+  ['stadium', 'Stadium'],
+  ['kit', 'Shirts'],
+  ['ink', 'Black'],
+]
 
 /**
  * Share Card Studio. The PNG is rendered ahead of time whenever an option
@@ -31,7 +36,7 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [format, setFormat] = useState<CardFormat>('story')
-  const [template, setTemplate] = useState<CardTemplate>('kit')
+  const [template, setTemplate] = useState<CardTemplate>(data.kind === 'poster' ? 'stadium' : 'kit')
   const [photo, setPhoto] = useState<ImageBitmap | null>(null)
   const [photoX, setPhotoX] = useState(0.5)
   const [photoY, setPhotoY] = useState(0.5)
@@ -132,7 +137,9 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  // On match and award cards the photo is the background; on a player card it sits on the shirt.
+  const templates = data.kind === 'poster' ? POSTER_TEMPLATES : TEMPLATES
+  const noun = data.kind === 'poster' ? 'Match poster' : 'Share card'
+  // On posters, match and award cards the photo is the background; on a player card it sits on the shirt.
   const photoFills = !!photo && data.kind !== 'player'
   const { w, h } = SIZES[format]
   return (
@@ -141,7 +148,7 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={photo ? 'Share card preview. Drag to move the photo.' : 'Share card preview'}
+          aria-label={photo ? `${noun} preview. Drag to move the photo.` : `${noun} preview`}
           className={cx(
             'h-auto max-h-[55vh] w-auto max-w-full rounded-xl shadow-xl sm:max-h-[70vh]',
             // Only block touch scrolling when there's a photo to drag; otherwise the
@@ -178,7 +185,7 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
         <fieldset>
           <legend className="mb-1.5 text-xs font-medium text-ink/65">Background</legend>
           <div className="grid grid-cols-3 gap-2">
-            {TEMPLATES.map(([t, label]) => (
+            {templates.map(([t, label]) => (
               <button
                 key={t}
                 type="button"

@@ -84,6 +84,9 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
         <ButtonLink href="/friendlies/new" variant="primary" size="sm">
           Log a friendly result
         </ButtonLink>
+        <ButtonLink href={`/friendlies/poster?team=${team.slug}`} variant="secondary" size="sm">
+          Make a match poster
+        </ButtonLink>
         <ButtonLink href="#team-details" variant="secondary" size="sm">
           Change team colours or name
         </ButtonLink>

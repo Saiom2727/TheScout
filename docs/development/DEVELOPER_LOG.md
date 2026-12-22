@@ -2314,3 +2314,37 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - The tournament invite page still shows only the main colour. Not checked on a real phone or in Safari.
 - CI failed on `2f5d7d3` at "Generated DB types are up to date": that commit's `database.types.ts` already had the tournament columns, whose migration came in the next commit (`e28073b`). The end-to-end tests were skipped in that run.
+
+## 2026-12-22: Match posters
+
+**Phase:** V2 UI · **Branch:** v2 · **Author(s):** Om Gunjal
+
+**Implemented / changed**
+
+- A scheduled match has a "Create match poster" button on its page. It opens the share studio with a MATCH DAY poster: both team shirts (with the logo, or the short name), competition and round, date, kick-off time, venue and a QR code to the match. Story and feed sizes; Stadium, Shirts or Black background, or the user's own photo.
+- `/friendlies/poster` makes the same poster for a friendly that hasn't been played: pick your team, pick or type the opponent, and add the date, time and venue. Linked from the home "Get started" list, team Manage and the Log a friendly page. Its QR code opens the team page.
+- Once a match is live or finished, the same share link gives the result card as before.
+
+**Key files / modules**
+
+- `src/features/share/render.ts` (`drawPoster`, `drawShirt`), `src/features/share/stadium.ts`, `src/features/share/studio.tsx`, `src/app/(site)/share/match/[id]/page.tsx`, `src/app/(site)/friendlies/poster/page.tsx`
+
+**Decisions (and why)**
+
+- The stadium is drawn in code, so there is no stock photo to license.
+- A friendly poster saves nothing (its details are in the URL), because friendlies can only be logged once played (`log_friendly` refuses future dates).
+
+**Database changes**
+
+- None
+
+**Tests run and outcomes**
+
+- `npm run lint`, `npx tsc --noEmit`, Prettier: clean. `npx vitest run`: 142 passed.
+- New `tests/e2e/match-poster.spec.ts` (2 tests) passes. Full end-to-end run: 71 passed, 2 skipped, 1 failed: `phase2.spec.ts:48` (KI-168).
+- `phase2.spec.ts:160` failed on a used local database (more than 8 leftover "Searchable Cup" tournaments); it now types all but the last letter of the name.
+- Manual, desktop Chrome, local Supabase: friendly posters in both sizes with a logo, without one, with a long name and with a photo.
+
+**Incomplete / known limitations / bugs**
+
+- Friendlies still can't be scheduled in the app. Not checked on a real phone or in Safari.

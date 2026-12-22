@@ -9,12 +9,24 @@
 import QRCode from 'qrcode'
 import { isTileLogo } from '@/lib/avatar'
 import { luminance } from '@/ui/color'
-import { asKit, lettering, matchKits, PATTERNS, printOn, shirtName, trimOf, type Paint } from '@/ui/kit'
+import {
+  asKit,
+  lettering,
+  matchKits,
+  PATTERNS,
+  printOn,
+  shirtName,
+  trimOf,
+  type Kit,
+  type Paint,
+} from '@/ui/kit'
+import { BODY, CUFF, SLEEVE } from '@/ui/shirt'
 import { scorerLines } from './scorers'
+import { drawStadium } from './stadium'
 
 export type CardFormat = 'story' | 'feed'
-/** kit: the team's shirt fabric; ink and paper: plain black or white. */
-export type CardTemplate = 'kit' | 'ink' | 'paper'
+/** kit: the team's shirt fabric; ink and paper: plain black or white; stadium: match posters only. */
+export type CardTemplate = 'kit' | 'ink' | 'paper' | 'stadium'
 export type TrustLabel = 'Verified' | 'Confirmed' | 'Pending' | 'Disputed'
 
 export type MatchCardData = {
@@ -58,10 +70,24 @@ export type AwardCardData = {
   url: string
 }
 
+/** Poster for a match that hasn't been played yet. */
+export type PosterCardData = {
+  kind: 'poster'
+  competition: string
+  round: string | null
+  /** Already formatted in the match's timezone; null when not decided. */
+  day: string | null
+  time: string | null
+  venue: string | null
+  home: CardBadge & { name: string }
+  away: CardBadge & { name: string }
+  url: string
+}
+
 /** A team badge: the uploaded logo when there is one, else a coloured monogram. */
 export type CardBadge = { short: string; color: Paint; logo: string | null }
 
-export type CardData = MatchCardData | PlayerCardData | AwardCardData
+export type CardData = MatchCardData | PlayerCardData | AwardCardData | PosterCardData
 
 export const SIZES: Record<CardFormat, { w: number; h: number }> = {
   story: { w: 1080, h: 1920 },
@@ -98,7 +124,10 @@ export async function loadPhoto(file: File): Promise<ImageBitmap> {
 
 /** Logo URLs a card needs, so the studio can load them before drawing. */
 export function cardLogos(data: CardData): string[] {
-  const urls = data.kind === 'match' ? [data.home.logo, data.away.logo] : [data.badge?.logo ?? null]
+  const urls =
+    data.kind === 'match' || data.kind === 'poster'
+      ? [data.home.logo, data.away.logo]
+      : [data.badge?.logo ?? null]
   return urls.filter((u): u is string => !!u)
 }
 
@@ -215,10 +244,11 @@ const PAD = 72
 
 /**
  * Where the photo goes: a small framed card over the shirt on a player card,
- * the whole upper panel on match and award cards. The studio needs its size to
+ * the whole poster, or the upper panel on match and award cards. The studio needs its size to
  * turn a drag into a photo position.
  */
 export function photoBox(kind: CardData['kind'], format: CardFormat) {
+  if (kind === 'poster') return { x: 0, y: 0, ...SIZES[format] }
   if (kind !== 'player') return { x: 0, y: 0, w: SIZES[format].w, h: PANEL[format] }
   return format === 'story' ? { x: PAD, y: 1090, w: 380, h: 475 } : { x: PAD, y: 705, w: 300, h: 375 }
 }
@@ -355,27 +385,297 @@ function drawFolds(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.restore()
 }
 
-export async function renderCard(
-  canvas: HTMLCanvasElement,
-  data: CardData,
-  opts: {
-    format: CardFormat
-    template: CardTemplate
-    photo: ImageBitmap | null
-    /** Where the photo sits when it overflows its box: 0 = left/top edge, 1 = right/bottom edge. */
-    photoX: number
-    photoY: number
-    /** 1 = just covers its box; up to 3× closer. */
-    zoom: number
-    /** Team logos loaded by loadLogos, keyed by URL. */
-    logos?: Map<string, ImageBitmap>
-  },
+type RenderOptions = {
+  format: CardFormat
+  template: CardTemplate
+  photo: ImageBitmap | null
+  /** Where the photo sits when it overflows its box: 0 = left/top edge, 1 = right/bottom edge. */
+  photoX: number
+  photoY: number
+  /** 1 = just covers its box; up to 3× closer. */
+  zoom: number
+  /** Team logos loaded by loadLogos, keyed by URL. */
+  logos?: Map<string, ImageBitmap>
+}
+
+/** QR to the page (scan from a story to open the match/profile). */
+async function drawQr(ctx: CanvasRenderingContext2D, url: string, x: number, y: number) {
+  const qr = document.createElement('canvas')
+  await QRCode.toCanvas(qr, url, { margin: 1, width: 170, color: { dark: BLACK, light: '#ffffff' } })
+  ctx.drawImage(qr, x, y)
+}
+
+/** A team shirt with its logo, or its short name, on the chest (see src/ui/shirt.tsx). */
+function drawShirt(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  top: number,
+  width: number,
+  kit: Kit,
+  team: CardBadge,
+  logo: ImageBitmap | undefined,
+  font: (px: number) => string,
 ) {
+  const shirt = document.createElement('canvas')
+  const s = width / 400
+  shirt.width = Math.ceil(width)
+  shirt.height = Math.ceil(440 * s)
+  const c = shirt.getContext('2d')!
+  c.scale(s, s)
+  const body = new Path2D(BODY)
+  const sleeve = new Path2D(SLEEVE)
+  const cuff = new Path2D(CUFF)
+  const trim = trimOf(kit)
+  for (const right of [false, true]) {
+    c.save()
+    if (right) {
+      c.translate(400, 0)
+      c.scale(-1, 1)
+    }
+    c.fillStyle = kit.color
+    c.fill(sleeve)
+    c.fillStyle = trim
+    c.fill(cuff)
+    c.restore()
+  }
+  c.fillStyle = kit.color
+  c.fill(body)
+  c.save()
+  c.clip(body)
+  drawPattern(c, kit, 100, 40, 200, 380)
+  c.restore()
+  c.strokeStyle = trim
+  c.lineWidth = 11
+  c.stroke(new Path2D('M158 40C170 54 230 54 242 40'))
+  if (logo) {
+    const scale = Math.min(140 / logo.width, 140 / logo.height)
+    const lw = logo.width * scale
+    const lh = logo.height * scale
+    if (!isTileLogo(team.logo)) {
+      // Older logos are transparent: keep them readable on any kit.
+      c.fillStyle = '#ffffff'
+      c.fillRect(122, 122, 156, 156)
+    }
+    c.drawImage(logo, 200 - lw / 2, 200 - lh / 2, lw, lh)
+  } else {
+    const label = team.short.slice(0, 4).toUpperCase()
+    const print = lettering(kit)
+    c.textAlign = 'center'
+    const px = fitText(c, label, 160, font, 92)
+    const cap = px * 0.73
+    if (print.plate) {
+      const pw = c.measureText(label).width + 20
+      c.fillStyle = print.plate
+      c.fillRect(200 - pw / 2, 200 - cap / 2 - 10, pw, cap + 20)
+    }
+    c.fillStyle = print.color
+    c.fillText(label, 200, 200 + cap / 2)
+  }
+  // Light and folds, only where there is cloth.
+  c.globalCompositeOperation = 'source-atop'
+  const across = c.createLinearGradient(0, 0, 400, 0)
+  for (const [at, shade] of [
+    [0.04, 'rgba(0,0,0,0.36)'],
+    [0.3, 'rgba(0,0,0,0.04)'],
+    [0.42, 'rgba(255,255,255,0.16)'],
+    [0.62, 'rgba(0,0,0,0.06)'],
+    [0.96, 'rgba(0,0,0,0.45)'],
+  ] as const)
+    across.addColorStop(at, shade)
+  c.fillStyle = across
+  c.fillRect(0, 0, 400, 440)
+  const down = c.createLinearGradient(0, 0, 0, 440)
+  down.addColorStop(0, 'rgba(255,255,255,0.14)')
+  down.addColorStop(0.45, 'rgba(0,0,0,0)')
+  down.addColorStop(1, 'rgba(0,0,0,0.42)')
+  c.fillStyle = down
+  c.fillRect(0, 0, 400, 440)
+  // Soft strokes made of shadow only, as in drawFolds. Shadow offsets ignore the scale.
+  c.lineCap = 'round'
+  c.strokeStyle = '#000'
+  c.shadowBlur = 16 * s
+  c.shadowOffsetX = 2000 * s
+  c.translate(-2000, 0)
+  for (const [d, shade, lw] of [
+    ['M112 168C140 196 150 250 132 330M288 168C262 200 252 246 272 336', 'rgba(0,0,0,0.4)', 11],
+    ['M104 62C120 92 114 130 109 160M296 62C280 92 286 130 291 160', 'rgba(0,0,0,0.4)', 9],
+    ['M130 176C158 210 162 262 148 330M270 180C246 214 240 262 254 320', 'rgba(255,255,255,0.3)', 8],
+    ['M150 396C190 380 230 392 262 372', 'rgba(0,0,0,0.3)', 9],
+  ] as const) {
+    c.shadowColor = shade
+    c.lineWidth = lw
+    c.stroke(new Path2D(d))
+  }
+  ctx.save()
+  // A little floodlight behind, so a black shirt still stands out on a dark poster.
+  ctx.shadowColor = 'rgba(255,255,255,0.5)'
+  ctx.shadowBlur = 46
+  ctx.drawImage(shirt, cx - width / 2, top)
+  ctx.restore()
+}
+
+/** A long name split at the space nearest its middle, so it stays large enough to read. */
+function twoLines(name: string): [string, string?] {
+  const spaces = [...name.matchAll(/ /g)].map((m) => m.index)
+  if (name.length <= 16 || !spaces.length) return [name]
+  const mid = name.length / 2
+  const at = spaces.reduce((best, i) => (Math.abs(i - mid) < Math.abs(best - mid) ? i : best))
+  return [name.slice(0, at), name.slice(at + 1)]
+}
+
+const POSTER_ACCENT = '#b8ff1f'
+
+/** Match poster: MATCH DAY, the two shirts, then when and where. Always light on dark. */
+async function drawPoster(ctx: CanvasRenderingContext2D, data: PosterCardData, opts: RenderOptions) {
+  const { w, h } = SIZES[opts.format]
+  const story = opts.format === 'story'
+  const family = fontFamily()
+  const D = (px: number) => `900 ${px}px ${family}`
+  const B = (px: number) => `700 ${px}px ${family}`
+  const [homeKit, awayKit] = matchKits(data.home.color, data.away.color)
+  const muted = 'rgba(255,255,255,0.8)'
+  const scrim = (stops: [number, number][]) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h)
+    for (const [at, a] of stops) g.addColorStop(at, `rgba(8,9,12,${a})`)
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, h)
+  }
+  const line = (
+    s: string,
+    x: number,
+    y: number,
+    max: number,
+    font: (px: number) => string,
+    px: number,
+    color = '#ffffff',
+    align: CanvasTextAlign = 'center',
+  ) => {
+    fitText(ctx, s, max, font, px)
+    // Too long even at the smallest size: cut it, rather than run off the poster.
+    let shown = s
+    while (shown.length > 1 && ctx.measureText(shown).width > max) shown = `${shown.slice(0, -2).trimEnd()}…`
+    ctx.fillStyle = color
+    ctx.textAlign = align
+    ctx.fillText(shown, x, y)
+  }
+
+  ctx.fillStyle = BLACK
+  ctx.fillRect(0, 0, w, h)
+  ctx.textBaseline = 'alphabetic'
+  const fabric = !opts.photo && opts.template === 'kit'
+  if (opts.photo) {
+    drawPhoto(ctx, opts.photo, photoBox('poster', opts.format), opts)
+    scrim([
+      [0, 0.72],
+      [0.35, 0.4],
+      [0.6, 0.55],
+      [0.8, 0.9],
+      [1, 0.96],
+    ])
+  } else if (fabric) {
+    drawFabric(ctx, w, h, homeKit, awayKit)
+    drawFolds(ctx, w, h)
+    scrim([
+      [0, 0.74],
+      [0.45, 0.62],
+      [0.75, 0.86],
+      [1, 0.95],
+    ])
+  } else if (opts.template === 'stadium') {
+    drawStadium(ctx, w, h)
+  }
+
+  const y = story
+    ? {
+        kicker: 200,
+        title: 1.0,
+        titleTop: 262,
+        art: 870,
+        artW: 450,
+        names: 1440,
+        rule: 1490,
+        when: 1590,
+        venue: 1655,
+      }
+    : {
+        kicker: 104,
+        title: 0.72,
+        titleTop: 140,
+        art: 505,
+        artW: 340,
+        names: 975,
+        rule: 1010,
+        when: 1090,
+        venue: 1146,
+      }
+
+  ctx.letterSpacing = '6px'
+  line(
+    [data.competition, data.round].filter(Boolean).join(' · ').toUpperCase(),
+    w / 2,
+    y.kicker,
+    w - PAD * 2,
+    B,
+    36,
+  )
+  ctx.letterSpacing = '0px'
+
+  // MATCH fills the width; DAY sits under it at the same size.
+  const px = fitText(ctx, 'MATCH', (w - PAD * 2) * y.title, D, 400)
+  const cap = ctx.measureText('H').actualBoundingBoxAscent
+  ctx.save()
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'
+  ctx.shadowBlur = 24
+  ctx.shadowOffsetY = 6
+  line('MATCH', w / 2, y.titleTop + cap, w, D, px)
+  line('DAY', w / 2, y.titleTop + cap * 2 + px * 0.1, w, D, px, POSTER_ACCENT)
+  ctx.restore()
+
+  const logos = opts.logos ?? new Map<string, ImageBitmap>()
+  const sides = [
+    [data.home, homeKit, w * 0.26],
+    [data.away, awayKit, w * 0.74],
+  ] as const
+  for (const [team, kit, x] of sides) {
+    const logo = team.logo ? logos.get(team.logo) : undefined
+    if (fabric) {
+      // The background is already the shirts: show the badges on it.
+      const size = y.artW * 0.74
+      const top = y.art + (y.artW * 1.1 - size) / 2
+      drawBadge(ctx, x - size / 2, top, size, { ...team, color: kit }, logos, BLACK, muted, D)
+    } else {
+      drawShirt(ctx, x, y.art, y.artW, kit, team, logo, D)
+    }
+    const [first, second] = twoLines(team.name)
+    if (second) line(first, x, y.names - 44, w * 0.41, D, 42)
+    line(second ?? first, x, y.names, w * 0.41, D, second ? 42 : 54)
+  }
+  line('VS', w / 2, y.art + y.artW * 0.6, 120, D, 64, POSTER_ACCENT)
+
+  ctx.fillStyle = POSTER_ACCENT
+  ctx.fillRect(PAD, y.rule, w - PAD * 2, 5)
+  line(
+    [data.day, data.time].filter(Boolean).join(' · ') || 'Date to be confirmed',
+    w / 2,
+    y.when,
+    w - PAD * 2,
+    D,
+    68,
+  )
+  if (data.venue) line(data.venue, w / 2, y.venue, w - PAD * 2, B, 38, muted)
+
+  const qrY = h - 170 - (story ? PAD : 24)
+  line('The Scout', PAD, qrY + 158, 500, D, 50, '#ffffff', 'left')
+  await drawQr(ctx, data.url, w - PAD - 170, qrY)
+}
+
+export async function renderCard(canvas: HTMLCanvasElement, data: CardData, opts: RenderOptions) {
   const { w, h } = SIZES[opts.format]
   const panelH = PANEL[opts.format]
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')!
+  if (data.kind === 'poster') return drawPoster(ctx, data, opts)
   const family = fontFamily()
   /** Display lettering. */
   const D = (px: number) => `900 ${px}px ${family}`
@@ -553,10 +853,7 @@ export async function renderCard(
     drawFooter([data.name, data.team].filter(Boolean).join(', '), data.filterLabel)
   }
 
-  // QR to the page (scan from a story to open the match/profile).
-  const qr = document.createElement('canvas')
-  await QRCode.toCanvas(qr, data.url, { margin: 1, width: 170, color: { dark: BLACK, light: '#ffffff' } })
-  ctx.drawImage(qr, w - PAD - 170, h - PAD - 170)
+  await drawQr(ctx, data.url, w - PAD - 170, h - PAD - 170)
 
   function drawStats(stats: { label: string; value: number | string }[], x: number) {
     if (!stats.length) return
