@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { BellRing, ChevronLeft, MapPin } from 'lucide-react'
+import { BellRing, ChevronLeft, CircleDot, MapPin, Star, X } from 'lucide-react'
 import { z } from 'zod'
-import { matchWinner } from '@/lib/sports/standings'
 import { EVENT_LABELS, isPlayed, type EventRow, type MatchRow } from '@/lib/sports/types'
 import { deleteMatch, deleteMatchEvent } from '@/features/matches/actions'
 import { LiveRefresher, ScorekeeperPanel, UnknownPlayerPicker } from '@/features/matches/components'
 import { StatusChip, TrustBadge } from '@/features/matches/match-card'
+import { runningScores } from '@/features/matches/running-score'
+import { MatchPanel } from '@/features/matches/score-fabric'
 import { MatchPhotos } from '@/features/matches/match-photos'
 import {
   getActivePlayers,
@@ -23,8 +24,8 @@ import { getMyManagedTeams } from '@/features/teams/queries'
 import { getMe } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
 import { ActionButton, LocalTime } from '@/ui/client'
-import { cx } from '@/ui/cx'
-import { TeamBadge } from '@/ui/team-badge'
+import { ButtonLink } from '@/ui/button'
+import { matchKits } from '@/ui/kit'
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
@@ -59,111 +60,71 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
     getMatchPhotoRights(id),
   ])
 
-  const winner = matchWinner(match)
-  const showScore = played
   const backHref = match.edition ? `/tournaments/${match.edition.slug}` : '/tournaments'
 
   return (
     <div>
       {match.status !== 'finished' && match.status !== 'cancelled' && <LiveRefresher matchId={match.id} />}
-      <section className="relative overflow-hidden bg-ink text-white">
-        <div
-          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-45"
-          style={{ background: `linear-gradient(90deg, ${match.home.primary_color}, transparent)` }}
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 text-sm sm:px-6">
+        <Link
+          href={backHref}
+          className="inline-flex min-w-0 items-center gap-1 font-semibold text-ink/75 hover:text-ink"
+        >
+          <ChevronLeft className="size-4 shrink-0" aria-hidden />
+          <span className="truncate">
+            {match.edition
+              ? `${match.edition.competition.name} ${match.edition.season_label}`
+              : match.kind === 'friendly'
+                ? 'Friendly'
+                : 'Tournaments'}
+          </span>
+        </Link>
+        {match.round_label && <span className="shrink-0 font-semibold">{match.round_label}</span>}
+      </div>
+      <section>
+        <MatchPanel
+          match={match}
+          linkTeams
+          middle={
+            played ? undefined : match.kickoff_at ? (
+              <LocalTime iso={match.kickoff_at} mode="time" timeZone={match.timezone} />
+            ) : (
+              'VS'
+            )
+          }
         />
-        <div
-          className="pointer-events-none absolute inset-y-0 right-0 w-1/2 opacity-45"
-          style={{ background: `linear-gradient(270deg, ${match.away.primary_color}, transparent)` }}
-        />
-        <div className="relative mx-auto max-w-4xl px-4 pb-10 pt-6 sm:px-6">
-          <div className="mb-6 flex items-center justify-between gap-3 text-sm">
-            <Link
-              href={backHref}
-              className="inline-flex items-center gap-1 font-semibold text-white/85 hover:text-white"
-            >
-              <ChevronLeft className="size-4" aria-hidden />
-              {match.edition
-                ? `${match.edition.competition.name} ${match.edition.season_label}`
-                : match.kind === 'friendly'
-                  ? 'Friendly'
-                  : 'Tournaments'}
-            </Link>
-            {match.round_label && (
-              <span className="font-display font-bold uppercase tracking-widest text-white/80">
-                {match.round_label}
-              </span>
-            )}
-          </div>
-          {/* Two rows (badges + score, then names + status) in equal side columns,
-              so badges line up whatever the name lengths and the score sits dead centre. */}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 sm:gap-x-8">
-            <SideBadge team={match.home} faded={winner === 'away'} />
-            <div className="text-center">
-              {showScore ? (
-                <p
-                  className="flex items-center justify-center gap-2 font-display text-6xl font-extrabold italic tabular-nums leading-none sm:text-8xl"
-                  aria-label={`Score ${match.home_score} to ${match.away_score}`}
-                >
-                  <span className={cx(winner === 'away' && 'text-white/45')}>{match.home_score}</span>
-                  <span className="text-white/35" aria-hidden>
-                    –
-                  </span>
-                  <span className={cx(winner === 'home' && 'text-white/45')}>{match.away_score}</span>
-                </p>
-              ) : (
-                <p className="font-display text-4xl font-extrabold italic text-volt sm:text-6xl">
-                  {match.kickoff_at ? (
-                    <LocalTime iso={match.kickoff_at} mode="time" timeZone={match.timezone} />
-                  ) : (
-                    'VS'
-                  )}
-                </p>
-              )}
-              {showScore && match.home_pens != null && match.away_pens != null && (
-                <p className="mt-1 text-sm font-semibold text-white/80">
-                  Pens {match.home_pens}–{match.away_pens}
-                </p>
-              )}
-            </div>
-            <SideBadge team={match.away} faded={winner === 'home'} />
-            <SideName team={match.home} faded={winner === 'away'} />
-            <div className="flex flex-col items-center gap-1.5 self-start sm:flex-row sm:justify-center sm:gap-2">
-              {match.status === 'scheduled' ? (
-                <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/85">
-                  <LocalTime iso={match.kickoff_at} mode="day" timeZone={match.timezone} />
-                </span>
-              ) : match.status === 'finished' ? (
-                <span className="whitespace-nowrap rounded-full bg-volt px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink">
-                  Full time
-                </span>
-              ) : null}
-              {match.status === 'finished' ? (
-                <TrustBadge trust={match.trust} />
-              ) : (
-                <StatusChip status={match.status} />
-              )}
-            </div>
-            <SideName team={match.away} faded={winner === 'home'} />
-          </div>
-          {match.status === 'finished' && (
-            <p className="mt-6 flex justify-center">
-              <Link
-                href={`/share/match/${match.id}`}
-                className="rounded-full bg-volt px-5 py-2.5 font-display font-bold uppercase text-ink"
-              >
-                Create share card
-              </Link>
-            </p>
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 pt-3.5 text-[15px] sm:px-6">
+          {match.status === 'scheduled' ? (
+            <span className="font-bold">
+              <LocalTime iso={match.kickoff_at} mode="day" timeZone={match.timezone} />
+            </span>
+          ) : match.status === 'finished' ? (
+            <span className="font-bold">Full time</span>
+          ) : null}
+          {played && match.home_pens != null && match.away_pens != null && (
+            <span className="font-semibold">
+              Pens {match.home_pens}–{match.away_pens}
+            </span>
+          )}
+          {match.status === 'finished' ? (
+            <TrustBadge trust={match.trust} />
+          ) : (
+            <StatusChip status={match.status} />
           )}
           {match.venue && (
-            <p className="mt-6 flex items-center justify-center gap-1.5 text-sm text-white/75">
-              <MapPin className="size-4" aria-hidden /> {match.venue}
-            </p>
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-ink/65">
+              <MapPin className="size-4 shrink-0" aria-hidden /> {match.venue}
+            </span>
+          )}
+          {match.status === 'finished' && (
+            <ButtonLink href={`/share/match/${match.id}`} size="sm" className="sm:ml-auto">
+              Create share card
+            </ButtonLink>
           )}
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-4xl gap-8 px-4 py-8 sm:px-6">
+      <div className="mx-auto grid max-w-5xl gap-8 px-4 py-8 sm:px-6">
         {friendly && <FriendlyPanel match={match} {...friendly} />}
         {permission && (
           <ScorekeeperPanel
@@ -203,56 +164,15 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
 
 const isUnknownGoal = (e: EventRow) => e.type === 'goal' && !e.scorer && !e.assist
 
-function SideBadge({ team, faded }: { team: MatchRow['home']; faded: boolean }) {
-  return (
-    <Link
-      href={`/teams/${team.slug}`}
-      tabIndex={-1}
-      aria-hidden
-      className={cx('flex justify-center hover:opacity-90', faded && 'opacity-60')}
-    >
-      <TeamBadge
-        name={team.name}
-        shortName={team.short_name}
-        color={team.primary_color}
-        logoPath={team.logo_path}
-        size="xl"
-        className="size-[4.5rem] rounded-2xl text-2xl sm:size-24 sm:rounded-3xl sm:text-3xl"
-      />
-    </Link>
-  )
-}
-
-function SideName({ team, faded }: { team: MatchRow['home']; faded: boolean }) {
-  return (
-    <Link
-      href={`/teams/${team.slug}`}
-      className={cx(
-        'self-start text-center font-display text-base font-extrabold uppercase leading-tight [overflow-wrap:anywhere] hover:opacity-90 sm:text-2xl',
-        faded && 'opacity-60',
-      )}
-    >
-      {team.name}
-    </Link>
-  )
-}
-
 function EventIcon({ type }: { type: EventRow['type'] }) {
   if (type === 'yellow_card')
-    return (
-      <span className="inline-block h-4 w-3 rounded-sm bg-yellow-400" role="img" aria-label="Yellow card" />
-    )
-  if (type === 'red_card')
-    return <span className="inline-block h-4 w-3 rounded-sm bg-live" role="img" aria-label="Red card" />
-  if (type === 'penalty_miss')
-    return (
-      <span role="img" aria-label="Missed penalty">
-        ❌
-      </span>
-    )
+    return <span className="inline-block h-5 w-3.5 bg-yellow-400" role="img" aria-label="Yellow card" />
+  if (type === 'red_card' || type === 'second_yellow')
+    return <span className="inline-block h-5 w-3.5 bg-live" role="img" aria-label={EVENT_LABELS[type]} />
+  const Icon = type === 'penalty_miss' ? X : type === 'motm' ? Star : CircleDot
   return (
-    <span role="img" aria-label={EVENT_LABELS[type]}>
-      ⚽
+    <span role="img" aria-label={type === 'penalty_miss' ? 'Missed penalty' : EVENT_LABELS[type]}>
+      <Icon className="size-5" aria-hidden />
     </span>
   )
 }
@@ -272,16 +192,18 @@ function Timeline({
 }) {
   // A locked result refuses edits, so don't offer them (a concluded tournament says so on save).
   const canName = canEdit && !match.locked_at
+  const running = runningScores(events, match)
+  const [homeKit, awayKit] = matchKits(match.home.primary_color, match.away.primary_color)
   return (
-    <section className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
-      <h2 className="mb-4 font-display text-2xl font-extrabold uppercase">Match events</h2>
+    <section>
+      <h2 className="mb-3 font-display text-2xl font-extrabold">Match events</h2>
       {!isPlayed(match.status) && events.length > 0 && (
         <p className="mb-3 rounded-2xl bg-live/10 p-3 text-sm">
           Only scorekeepers can see these: the match isn’t live, so they stay hidden from everyone else.
         </p>
       )}
       {events.length === 0 ? (
-        <p className="py-4 text-center text-sm text-ink/65">
+        <p className="border-t border-ink/15 py-4 text-sm text-ink/65">
           {match.status === 'scheduled'
             ? 'Kick-off hasn’t happened yet. Goals and cards show here once the match is live.'
             : match.status === 'postponed'
@@ -291,13 +213,12 @@ function Timeline({
                 : 'No goals or cards logged.'}
         </p>
       ) : (
-        <ol className="relative flex flex-col gap-1">
-          <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-ink/10" aria-hidden />
+        <ol>
           {events.map((e) => {
             const isHome = e.team_id === match.home.id
             const detail = (
-              <div className={cx('flex min-w-0 flex-col', isHome ? 'items-end text-right' : 'items-start')}>
-                <span className="max-w-full truncate font-semibold">
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="max-w-full truncate text-base font-semibold">
                   {e.scorer ? (
                     e.scorer.display_name
                   ) : canName && e.type !== 'motm' ? (
@@ -313,57 +234,52 @@ function Timeline({
                   )}
                   {e.type === 'own_goal' && <span className="ml-1 text-xs font-bold text-live">(OG)</span>}
                   {e.type === 'penalty_goal' && (
-                    <span className="ml-1 text-xs font-bold text-ink/65">(P)</span>
+                    <span className="ml-1 text-xs font-medium text-ink/65">(P)</span>
                   )}
                 </span>
                 {e.assist && (
-                  <span className="truncate text-xs text-ink/65">assist {e.assist.display_name}</span>
+                  <span className="truncate text-[13px] text-ink/65">assist {e.assist.display_name}</span>
                 )}
               </div>
             )
             return (
               <li
                 key={e.id}
-                className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 py-2"
+                className="flex min-h-14 items-center gap-3 border-t border-ink/15 py-2 last:border-b"
               >
                 <span className="sr-only">
                   {e.minute != null ? `${e.minute}′ ` : ''}
                   {EVENT_LABELS[e.type]}, {isHome ? match.home.name : match.away.name}:
                 </span>
-                <div className="flex items-center justify-end gap-2">
-                  {isHome && (
-                    <>
-                      {detail}
-                      <EventIcon type={e.type} />
-                    </>
-                  )}
-                </div>
+                {/* Which side it was, in the shirt colour used on the scoreboard. */}
                 <span
-                  className="relative z-10 grid h-7 min-w-11 place-items-center rounded-full bg-ink px-2 font-display text-sm font-bold text-white tabular-nums"
                   aria-hidden
-                >
+                  className="h-8 w-1.5 shrink-0 ring-1 ring-ink/15"
+                  style={{ background: isHome ? homeKit : awayKit }}
+                />
+                <span aria-hidden className="w-9 shrink-0 text-[15px] tabular-nums text-ink/65">
                   {e.minute != null ? `${e.minute}′` : '–'}
                 </span>
-                <div className="flex items-center gap-2">
-                  {!isHome && (
-                    <>
-                      <EventIcon type={e.type} />
-                      {detail}
-                    </>
-                  )}
-                  {canEdit && (
-                    <span className="ml-auto">
-                      <ActionButton
-                        action={deleteMatchEvent.bind(null, e.id, match.id)}
-                        confirm={`Remove this ${EVENT_LABELS[e.type].toLowerCase()}?`}
-                        ariaLabel={`Remove ${EVENT_LABELS[e.type].toLowerCase()}${e.scorer ? ` by ${e.scorer.display_name}` : ''}`}
-                        className="rounded-full px-2 py-1 text-xs text-ink/65 hover:bg-live/10 hover:text-live"
-                      >
-                        ✕
-                      </ActionButton>
-                    </span>
-                  )}
-                </div>
+                {detail}
+                <EventIcon type={e.type} />
+                {running?.has(e.id) && (
+                  <span
+                    aria-hidden
+                    className="w-12 shrink-0 text-right font-display text-xl font-extrabold tabular-nums"
+                  >
+                    {running.get(e.id)}
+                  </span>
+                )}
+                {canEdit && (
+                  <ActionButton
+                    action={deleteMatchEvent.bind(null, e.id, match.id)}
+                    confirm={`Remove this ${EVENT_LABELS[e.type].toLowerCase()}?`}
+                    ariaLabel={`Remove ${EVENT_LABELS[e.type].toLowerCase()}${e.scorer ? ` by ${e.scorer.display_name}` : ''}`}
+                    className="px-2 py-1 text-xs text-ink/65 hover:bg-live/10 hover:text-live"
+                  >
+                    ✕
+                  </ActionButton>
+                )}
               </li>
             )
           })}
@@ -429,7 +345,7 @@ function FriendlyPanel(props: {
         <ActionButton
           action={deleteMatch.bind(null, match.id, '/teams')}
           confirm="Delete this friendly result? Its goals and cards are removed from everyone's stats."
-          className="rounded-full px-4 py-2 text-sm font-semibold text-live ring-1 ring-live/30 hover:bg-live/10"
+          className="px-4 py-2 text-sm font-semibold text-live ring-1 ring-live/30 hover:bg-live/10"
           pendingLabel="Deleting…"
         >
           Delete result
@@ -460,14 +376,14 @@ function FriendlyStatus({
 }) {
   if (match.trust === 'pending' && canAnswer)
     return (
-      <section aria-label="Confirm result" className="flex flex-col gap-4 rounded-3xl bg-volt p-5">
+      <section aria-label="Confirm result" className="flex flex-col gap-4 rounded-3xl bg-ink/5 p-5">
         <p className="font-semibold">
           The other team logged this result. Is {match.home_score}–{match.away_score} right?
         </p>
         <div className="flex flex-wrap items-start gap-4">
           <ActionButton
             action={confirmFriendly.bind(null, match.id)}
-            className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white"
+            className="bg-ink px-5 py-2 text-sm font-bold text-white"
           >
             Confirm result
           </ActionButton>
@@ -479,14 +395,14 @@ function FriendlyStatus({
     )
   if (match.trust === 'pending' && isLogger && !opponentOnScout)
     return (
-      <p className="rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/5">
+      <p className="rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/10">
         <b>{opponent}</b> isn’t on The Scout, so there’s nobody to confirm this result.{' '}
         {match.locked_at ? 'It’s locked.' : 'Lock it from the scorekeeper tools when it’s final.'}
       </p>
     )
   if (match.trust === 'pending' && isLogger && !canBeConfirmed)
     return (
-      <p className="rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/5">
+      <p className="rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/10">
         Nobody else runs <b>{opponent}</b> on The Scout, and a result can’t be confirmed by whoever logged it,
         so it stays Pending. Give someone else admin access to {opponent} (its team page → Manage) and they
         can confirm it.
@@ -496,7 +412,7 @@ function FriendlyStatus({
     return (
       <section
         aria-label="Waiting for confirmation"
-        className="flex flex-col gap-3 rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/5 sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-3 rounded-3xl bg-white p-5 text-sm ring-1 ring-ink/10 sm:flex-row sm:items-center sm:justify-between"
       >
         <p>
           Waiting for <b>{opponent}</b> to confirm. Their admins got a notification.
@@ -505,7 +421,7 @@ function FriendlyStatus({
           <ActionButton
             action={remindFriendly.bind(null, match.id)}
             pendingLabel="Sending…"
-            className="shrink-0 self-start rounded-full bg-ink px-5 py-2 text-sm font-bold text-white sm:self-auto"
+            className="shrink-0 self-start bg-ink px-5 py-2 text-sm font-bold text-white sm:self-auto"
           >
             <BellRing className="size-4" aria-hidden /> Send reminder
           </ActionButton>
@@ -531,7 +447,7 @@ function FriendlyStatus({
             </p>
             <ActionButton
               action={resubmitFriendly.bind(null, match.id)}
-              className="self-start rounded-full bg-ink px-5 py-2 text-sm font-bold text-white"
+              className="self-start bg-ink px-5 py-2 text-sm font-bold text-white"
             >
               Resubmit for confirmation
             </ActionButton>

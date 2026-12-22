@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Settings' }
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={`s-${title}`} className="flex flex-col gap-3">
-      <h2 id={`s-${title}`} className="font-display text-xl font-extrabold uppercase">
+      <h2 id={`s-${title}`} className="font-display text-xl font-extrabold">
         {title}
       </h2>
       {children}
@@ -43,12 +43,10 @@ export default async function SettingsPage({
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-10 sm:px-6">
-      <h1 className="font-display text-5xl font-extrabold uppercase italic leading-none tracking-tight">
-        Settings
-      </h1>
+      <h1 className="font-display text-5xl font-extrabold leading-none">Settings</h1>
 
       {password === 'updated' && (
-        <p role="status" className="rounded-xl bg-volt px-4 py-3 text-sm font-semibold">
+        <p role="status" className="rounded-xl bg-white px-4 py-3 text-sm font-semibold">
           Your password has been updated.
         </p>
       )}
@@ -61,7 +59,7 @@ export default async function SettingsPage({
       </Section>
 
       <Section title="Profile">
-        <Card className="divide-y divide-ink/5 overflow-hidden">
+        <Card className="divide-y divide-ink/15 overflow-hidden">
           {me ? (
             <>
               <Row
@@ -88,9 +86,9 @@ export default async function SettingsPage({
       </Section>
 
       <Section title="Account">
-        <Card className="divide-y divide-ink/5 overflow-hidden">
+        <Card className="divide-y divide-ink/15 overflow-hidden">
           <div className="px-5 py-4">
-            <p className="text-xs font-bold uppercase tracking-widest text-ink/65">Signed in as</p>
+            <p className="text-xs font-medium text-ink/65">Signed in as</p>
             <p className="mt-1 break-all font-semibold" data-testid="account-email">
               {viewer.email}
             </p>

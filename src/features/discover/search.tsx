@@ -89,7 +89,7 @@ export function DiscoverSearch({
         aria-activedescendant={activeId}
         autoComplete="off"
         spellCheck={false}
-        className="theme-follow h-12 w-full rounded-xl bg-white px-4 text-ink outline-none ring-2 ring-transparent placeholder:text-ink/55 focus:ring-volt dark:ring-ink/15 dark:focus:ring-volt"
+        className="theme-follow h-12 w-full rounded-xl bg-white px-4 text-ink outline-none ring-1 ring-ink/30 placeholder:text-ink/65 focus:ring-2 focus:ring-ink"
         onChange={(e) => query(e.currentTarget.value)}
         onFocus={(e) => e.currentTarget.value.trim() && options.length > 0 && setOpen(true)}
         onBlur={() => setOpen(false)}

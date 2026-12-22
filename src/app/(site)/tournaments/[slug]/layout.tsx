@@ -12,7 +12,9 @@ import {
 import { getEditionBySlug, getMyStaffRole } from '@/features/competitions/queries'
 import { ButtonLink } from '@/ui/button'
 import { TabNav } from '@/ui/client'
-import { Avatar, Chip } from '@/ui/misc'
+import { Fabric } from '@/ui/fabric'
+import { fitWords } from '@/ui/kit'
+import { Chip } from '@/ui/misc'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
@@ -49,37 +51,40 @@ export default async function EditionLayout({
   ]
   return (
     <div>
-      <header className="relative overflow-hidden bg-ink text-white">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{
-            background: `radial-gradient(60% 120% at 100% 0%, ${e.primary_color} 0%, transparent 70%)`,
-          }}
-        />
-        <div className="relative mx-auto max-w-6xl px-4 pb-4 pt-8 sm:px-6 sm:pt-12">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
-            <Avatar name={e.competition.name} color={e.primary_color} size="xl" square />
-            <div className="min-w-0 flex-1">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
+      <header>
+        <Fabric color={e.primary_color}>
+          <div className="mx-auto flex min-h-44 max-w-6xl items-end px-9 pb-6 pt-10 sm:min-h-60 sm:pb-8">
+            <h1
+              className="font-display font-black leading-[0.92] text-balance [overflow-wrap:anywhere]"
+              style={{
+                fontSize: fitWords(
+                  e.competition.name,
+                  'min(100vw, 72rem) - 4.5rem',
+                  'clamp(2.5rem, 9vw, 5.5rem)',
+                ),
+              }}
+            >
+              {e.competition.name}
+            </h1>
+          </div>
+        </Fabric>
+        <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <PhaseChip edition={e} />
-                <Chip className="bg-white/10 text-white/85">{e.season_label}</Chip>
-                <RegistrationChip
-                  edition={e}
-                  className={e.registration_open ? 'bg-volt text-ink' : 'bg-white/10 text-white/85'}
-                />
+                <Chip>{e.season_label}</Chip>
+                <RegistrationChip edition={e} />
                 {e.competition.org && (
                   <Link
                     href={`/org/${e.competition.org.actor.handle}`}
-                    className="text-sm text-white/85 hover:underline"
+                    className="text-sm text-ink/75 hover:underline"
                   >
                     by {e.competition.org.actor.display_name}
                   </Link>
                 )}
               </div>
-              <h1 className="font-display text-4xl font-extrabold uppercase italic leading-[0.9] tracking-tight sm:text-6xl">
-                {e.competition.name}
-              </h1>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-white/75">
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink/70">
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarDays className="size-4" aria-hidden />
                   {dateRange(e.starts_on, e.ends_on)}
@@ -107,7 +112,7 @@ export default async function EditionLayout({
             {role === 'organizer' ? (
               <ButtonLink
                 href={`${base}/manage`}
-                variant="volt"
+                variant="primary"
                 size="sm"
                 className="self-start sm:self-auto"
               >
@@ -119,7 +124,7 @@ export default async function EditionLayout({
               e.registration_open && (
                 <ButtonLink
                   href={`${base}/request`}
-                  variant="volt"
+                  variant="primary"
                   size="sm"
                   className="self-start sm:self-auto"
                 >
@@ -128,8 +133,8 @@ export default async function EditionLayout({
               )
             )}
           </div>
-          <div className="mt-8">
-            <TabNav tabs={tabs} dark />
+          <div className="mt-6">
+            <TabNav tabs={tabs} />
           </div>
         </div>
       </header>

@@ -28,19 +28,19 @@ export default async function TablePage({ params }: { params: Promise<{ slug: st
   return (
     <div className="flex flex-col gap-8">
       {e.format === 'knockout' && (
-        <p className="rounded-2xl bg-volt/50 px-4 py-3 text-sm font-medium">
+        <p className="rounded-2xl bg-ink/5 px-4 py-3 text-sm font-medium">
           This is a knockout competition, so the table is a running record of results.
         </p>
       )}
       {tables.map(({ group, rows }) => (
         <section key={group ?? 'all'}>
           {group && <SectionTitle>Group {group}</SectionTitle>}
-          <div className="overflow-x-auto rounded-3xl bg-white ring-1 ring-ink/5">
+          <div className="overflow-x-auto border-t-2 border-ink">
             <table className="w-full min-w-[560px] text-sm">
               <caption className="sr-only">{group ? `Group ${group} table` : 'League table'}</caption>
               <thead>
-                <tr className="border-b border-ink/5 text-[11px] font-bold uppercase tracking-wider text-ink/65">
-                  <th scope="col" className="w-10 py-3 pl-4 text-left">
+                <tr className="border-b border-ink/10 text-xs font-medium text-ink/65">
+                  <th scope="col" className="w-11 py-3 pl-1.5 text-left">
                     #
                   </th>
                   <th scope="col" className="py-3 text-left">
@@ -74,12 +74,12 @@ export default async function TablePage({ params }: { params: Promise<{ slug: st
               </thead>
               <tbody>
                 {rows.map((r, i) => (
-                  <tr key={r.team.id} className="border-b border-ink/5 last:border-0">
-                    <td className="py-3 pl-4">
+                  <tr key={r.team.id} className="border-b border-ink/15 last:border-0">
+                    <td className="py-3 pr-3">
                       <span
                         className={cx(
                           'grid size-6 place-items-center rounded-md font-display text-sm font-bold',
-                          i === 0 && r.played > 0 ? 'bg-volt' : 'text-ink/65',
+                          i === 0 && r.played > 0 ? 'bg-ink text-white' : 'text-ink/65',
                         )}
                       >
                         {i + 1}
@@ -120,7 +120,7 @@ export default async function TablePage({ params }: { params: Promise<{ slug: st
                             key={j}
                             title={FORM_LABEL[f]}
                             className={cx(
-                              'grid size-5 place-items-center rounded text-[10px] font-bold',
+                              'grid size-5 place-items-center rounded text-xs font-bold',
                               FORM_STYLE[f],
                             )}
                           >

@@ -24,8 +24,8 @@ const ROLE_OPTIONS = [
 function RolePicker({ defaultRoles, errors }: { defaultRoles: string[]; errors?: string[] }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">
-        What do you do? <span className="normal-case tracking-normal">(pick all that apply)</span>
+      <legend className="mb-1.5 text-xs font-medium text-ink/65">
+        What do you do? <span className="">(pick all that apply)</span>
       </legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {ROLE_OPTIONS.map((r) => (
@@ -37,8 +37,8 @@ function RolePicker({ defaultRoles, errors }: { defaultRoles: string[]; errors?:
               defaultChecked={defaultRoles.includes(r.value)}
               className="peer sr-only"
             />
-            <span className="flex h-full flex-col rounded-2xl border-2 border-ink/10 bg-white p-3 transition-colors peer-checked:border-ink peer-checked:bg-volt/40 peer-focus-visible:ring-4 peer-focus-visible:ring-volt hover:border-ink/30">
-              <span className="font-display text-lg font-extrabold uppercase">{r.label}</span>
+            <span className="flex h-full flex-col rounded-2xl border-2 border-ink/10 bg-white p-3 transition-colors peer-checked:border-ink peer-checked:bg-ink/5 peer-focus-visible:ring-4 peer-focus-visible:ring-ink hover:border-ink/30">
+              <span className="font-display text-lg font-extrabold">{r.label}</span>
               <span className="text-xs text-ink/65">{r.hint}</span>
             </span>
           </label>
@@ -177,7 +177,7 @@ export function FollowButton({
   const [, start] = useTransition()
   if (!signedIn) {
     return (
-      <a href="/log-in" className={buttonClasses('volt', 'sm')}>
+      <a href="/log-in" className={buttonClasses('primary', 'sm')}>
         Follow
       </a>
     )
@@ -186,7 +186,7 @@ export function FollowButton({
     <button
       type="button"
       aria-pressed={optimistic}
-      className={buttonClasses(optimistic ? 'secondary' : 'volt', 'sm')}
+      className={buttonClasses(optimistic ? 'secondary' : 'primary', 'sm')}
       onClick={() =>
         start(async () => {
           setOptimistic(!optimistic)

@@ -24,10 +24,8 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
       .slice(0, 30) ?? ''
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
-      <p className="font-display text-sm font-bold uppercase tracking-[0.25em] text-ink/65">Welcome</p>
-      <h1 className="font-display text-5xl font-extrabold uppercase italic leading-none tracking-tight">
-        Set up your profile
-      </h1>
+      <p className="font-display text-sm font-bold text-ink/65">Welcome</p>
+      <h1 className="font-display text-5xl font-extrabold leading-none">Set up your profile</h1>
       <p className="mb-8 mt-3 text-ink/70">This is how teammates, coaches and fans will find you.</p>
       <OnboardingForm
         next={next ? safeNextPath(next) : undefined}

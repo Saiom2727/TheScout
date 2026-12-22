@@ -10,8 +10,8 @@ import { PageHeading, SectionTitle } from '@/ui/misc'
 
 export const metadata: Metadata = { title: 'Notifications' }
 
-const yes = 'rounded-full bg-ink px-4 py-1.5 text-sm font-bold text-white'
-const no = 'rounded-full px-4 py-1.5 text-sm font-semibold hover:bg-ink/5'
+const yes = 'bg-ink px-4 py-1.5 text-sm font-bold text-white'
+const no = 'px-4 py-1.5 text-sm font-semibold hover:bg-ink/5'
 
 export default async function NotificationsPage() {
   await requireMe('/notifications')
@@ -31,7 +31,7 @@ export default async function NotificationsPage() {
           </SectionTitle>
           <ul className="flex flex-col gap-2">
             {pending.teamInvites.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-volt p-4">
+              <li key={i.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-ink/5 p-4">
                 <p className="flex-1 text-sm">
                   <Link href={`/teams/${i.team.slug}`} className="font-bold underline">
                     {i.team.name}
@@ -48,7 +48,7 @@ export default async function NotificationsPage() {
               </li>
             ))}
             {pending.entryInvites.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-volt p-4">
+              <li key={i.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-ink/5 p-4">
                 <p className="flex-1 text-sm">
                   <b>{i.team.name}</b> is invited to{' '}
                   <Link href={`/tournaments/${i.edition.slug}`} className="font-bold underline">
@@ -65,7 +65,7 @@ export default async function NotificationsPage() {
               </li>
             ))}
             {pending.friendlies.map((m) => (
-              <li key={m.id} className="flex flex-col gap-3 rounded-2xl bg-volt p-4">
+              <li key={m.id} className="flex flex-col gap-3 rounded-2xl bg-ink/5 p-4">
                 <p className="text-sm">
                   Confirm the result:{' '}
                   <Link href={`/matches/${m.id}`} className="font-bold underline">
@@ -96,9 +96,9 @@ export default async function NotificationsPage() {
         {items.length === 0 ? (
           <p className="text-sm text-ink/65">Nothing yet. Invites and result confirmations show up here.</p>
         ) : (
-          <ul className="divide-y divide-ink/5 rounded-3xl bg-white ring-1 ring-ink/5">
+          <ul className="divide-y divide-ink/10 rounded-3xl bg-white ring-1 ring-ink/10">
             {items.map((n) => (
-              <li key={n.id} className={cx('flex items-start gap-3 p-4', !n.read_at && 'bg-volt/15')}>
+              <li key={n.id} className={cx('flex items-start gap-3 p-4', !n.read_at && 'bg-ink/5')}>
                 <p className="flex-1 text-sm">{describe(n)}</p>
                 <span className="shrink-0 text-xs text-ink/65">
                   <LocalTime iso={n.created_at} mode="ago" />

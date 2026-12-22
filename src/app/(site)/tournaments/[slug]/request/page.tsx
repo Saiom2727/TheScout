@@ -65,7 +65,7 @@ export default async function RequestToJoinPage({ params }: { params: Promise<{ 
     const entered = new Set(entries.map((x) => x.team.id))
     if (mine?.status === 'pending') {
       body = (
-        <p role="status" className="rounded-2xl bg-volt p-4 font-semibold">
+        <p role="status" className="rounded-2xl bg-ink/5 p-4 font-semibold">
           Your request for {mine.team?.name ?? mine.team_name} is waiting for the organiser. They’ll review it
           and may call you.
         </p>
@@ -91,11 +91,11 @@ export default async function RequestToJoinPage({ params }: { params: Promise<{ 
 
   return (
     <div className="mx-auto w-full max-w-lg">
-      <h2 className="font-display text-3xl font-extrabold uppercase">Ask to join</h2>
+      <h2 className="font-display text-3xl font-extrabold">Ask to join</h2>
       <p className="mb-6 mt-1 text-sm text-ink/70">
         Send your team and contact details to the organisers. They’ll review it and may call you.
       </p>
-      <div className="rounded-3xl bg-white p-6 ring-1 ring-ink/5">{body}</div>
+      <div className="rounded-3xl bg-white p-6 ring-1 ring-ink/10">{body}</div>
     </div>
   )
 }

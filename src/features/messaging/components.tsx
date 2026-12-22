@@ -98,7 +98,7 @@ export function ChatThread({
   }, [state, router])
 
   return (
-    <div className="flex h-[min(70vh,640px)] flex-col overflow-hidden rounded-3xl border border-ink/5 bg-white">
+    <div className="flex h-[min(70vh,640px)] flex-col overflow-hidden rounded-3xl border border-ink/15 bg-white">
       <ol className="flex flex-1 flex-col gap-2 overflow-y-auto p-4" aria-live="polite" aria-label="Messages">
         {messages.length === 0 && <li className="m-auto text-sm text-ink/65">Say hello 👋</li>}
         {messages.map((m) => {
@@ -119,7 +119,7 @@ export function ChatThread({
               >
                 {m.body}
               </span>
-              <span className="mt-0.5 text-[10px] text-ink/65" suppressHydrationWarning>
+              <span className="mt-0.5 text-xs text-ink/65" suppressHydrationWarning>
                 {formatTime(m.created_at, 'time')}
               </span>
             </li>
@@ -127,7 +127,7 @@ export function ChatThread({
         })}
         <li ref={endRef} aria-hidden className="h-px" />
       </ol>
-      <ActionForm ref={formRef} action={action} className="flex gap-2 border-t border-ink/5 p-3">
+      <ActionForm ref={formRef} action={action} className="flex gap-2 border-t border-ink/15 p-3">
         <input type="hidden" name="conversation_id" value={conversationId} />
         <label htmlFor="message-body" className="sr-only">
           Message
@@ -138,7 +138,7 @@ export function ChatThread({
           autoComplete="off"
           maxLength={2000}
           placeholder="Type a message…"
-          className="h-11 min-w-0 flex-1 rounded-full border-2 border-ink/10 px-4 outline-none focus:border-ink"
+          className="h-11 min-w-0 flex-1 border-2 border-ink/10 px-4 outline-none focus:border-ink"
         />
         <button
           type="submit"

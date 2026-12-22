@@ -93,12 +93,10 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
         {steps.map((s, i) => (
           <li
             key={s.label}
-            className={cx('rounded-2xl p-4', s.done ? 'bg-volt' : 'bg-white ring-1 ring-ink/5')}
+            className={cx('rounded-2xl p-4', s.done ? 'bg-white' : 'bg-white ring-1 ring-ink/10')}
           >
-            <span className="font-display text-3xl font-extrabold italic leading-none">
-              {s.done ? '✓' : i + 1}
-            </span>
-            <span className="mt-1 block text-xs font-bold uppercase tracking-wider">
+            <span className="font-display text-3xl font-extrabold leading-none">{s.done ? '✓' : i + 1}</span>
+            <span className="mt-1 block text-xs font-bold">
               {s.label}
               <span className="sr-only">{s.done ? ' (done)' : ' (to do)'}</span>
             </span>
@@ -114,7 +112,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
           {entries.length === 0 ? (
             <p className="text-sm text-ink/65">No teams yet. Add the first one →</p>
           ) : (
-            <ul className="divide-y divide-ink/5 rounded-3xl bg-white ring-1 ring-ink/5">
+            <ul className="divide-y divide-ink/10 rounded-3xl bg-white ring-1 ring-ink/10">
               {entries.map(({ team, group_label }) => (
                 <li key={team.id} className="flex items-center gap-3 p-3">
                   <TeamBadge
@@ -141,14 +139,14 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
                   )}
                   <Link
                     href={`/teams/${team.slug}/manage`}
-                    className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"
                   >
                     Roster <ArrowRight className="size-4" aria-hidden />
                   </Link>
                   <ActionButton
                     action={removeEntry.bind(null, e.id, team.id)}
                     confirm={`Remove ${team.name} from this competition? Their matches stay.`}
-                    className="rounded-full px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
+                    className="px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
                   >
                     Remove
                   </ActionButton>
@@ -157,17 +155,17 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
             </ul>
           )}
         </div>
-        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
-          <h3 className="mb-4 font-display text-xl font-extrabold uppercase">Enter a team</h3>
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/10">
+          <h3 className="mb-4 font-display text-xl font-extrabold">Enter a team</h3>
           <EntryForm
             editionId={e.id}
             myTeams={myTeams.filter((t) => !entered.has(t.id))}
             usesGroups={e.format === 'groups'}
           />
-          <h3 className="mb-4 mt-8 font-display text-xl font-extrabold uppercase">Invite a team</h3>
+          <h3 className="mb-4 mt-8 font-display text-xl font-extrabold">Invite a team</h3>
           <InviteTeamToEditionForm editionId={e.id} usesGroups={e.format === 'groups'} />
           <OpenInvites editionId={e.id} />
-          <h3 className="mb-3 mt-8 font-display text-xl font-extrabold uppercase">Invite link</h3>
+          <h3 className="mb-3 mt-8 font-display text-xl font-extrabold">Invite link</h3>
           {e.concluded_at ? (
             <p className="text-sm text-ink/65">The tournament is concluded, so the link is off.</p>
           ) : (
@@ -212,7 +210,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
         <div className="flex flex-col gap-4">
           {matches.length === 0 && entries.length >= 2 && e.format === 'knockout' && (
             <div className="flex flex-col gap-3 rounded-3xl bg-ink p-5 text-white">
-              <h3 className="font-display text-xl font-extrabold uppercase text-volt">Draw the bracket</h3>
+              <h3 className="font-display text-xl font-extrabold text-white">Draw the bracket</h3>
               <p className="text-sm text-white/75">
                 Creates the first-round matches. Byes go to the first seeds; later rounds appear automatically
                 as results come in.
@@ -220,14 +218,14 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
               <ActionButton
                 action={drawBracket.bind(null, e.id, true)}
                 confirm="Draw the bracket now? Teams are placed in random order."
-                className="rounded-full bg-volt px-5 py-3 font-display font-bold uppercase text-ink"
+                className="bg-white px-5 py-3 font-display font-bold text-ink"
               >
                 Draw bracket (random)
               </ActionButton>
               <ActionButton
                 action={drawBracket.bind(null, e.id, false)}
                 confirm="Draw the bracket in the order teams were entered?"
-                className="rounded-full bg-white/10 px-5 py-2 text-sm font-semibold"
+                className="bg-white/10 px-5 py-2 text-sm font-semibold"
               >
                 Use entry order as seeding
               </ActionButton>
@@ -237,8 +235,8 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
             <GenerateFixturesForm editionId={e.id} timezone={e.timezone} />
           )}
           {e.format !== 'knockout' && unplayed > 0 && (
-            <div className="flex flex-col gap-2 rounded-3xl bg-white p-5 ring-1 ring-ink/5">
-              <h3 className="font-display text-lg font-extrabold uppercase">Change groups?</h3>
+            <div className="flex flex-col gap-2 rounded-3xl bg-white p-5 ring-1 ring-ink/10">
+              <h3 className="font-display text-lg font-extrabold">Change groups?</h3>
               <p className="text-sm text-ink/70">
                 Fixtures don’t move when a team changes group. Reset the {unplayed} unplayed{' '}
                 {e.format === 'groups' ? 'group ' : ''}fixtures, edit the groups, then generate again.
@@ -246,7 +244,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
               <ActionButton
                 action={resetUnplayedFixtures.bind(null, e.id)}
                 confirm={`Delete ${unplayed} unplayed fixtures? Matches that started or finished are kept.`}
-                className="self-start rounded-full px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
+                className="self-start px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
               >
                 Reset unplayed fixtures
               </ActionButton>
@@ -257,9 +255,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
           )}
           {e.format === 'groups' && !!e.bracket_size && (
             <div className="flex flex-col gap-2 rounded-3xl bg-ink p-5 text-white">
-              <h3 className="font-display text-xl font-extrabold uppercase text-volt">
-                Knockout stage is on
-              </h3>
+              <h3 className="font-display text-xl font-extrabold text-white">Knockout stage is on</h3>
               <p className="text-sm text-white/75">Later rounds appear as results come in.</p>
               <Link
                 href={`/tournaments/${e.slug}/bracket`}
@@ -270,8 +266,8 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
             </div>
           )}
           {entries.length >= 2 && (
-            <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
-              <h3 className="mb-4 font-display text-xl font-extrabold uppercase">Add a fixture</h3>
+            <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/10">
+              <h3 className="mb-4 font-display text-xl font-extrabold">Add a fixture</h3>
               <FixtureForm editionId={e.id} teams={entries.map((x) => x.team)} timezone={e.timezone} />
             </div>
           )}
@@ -281,19 +277,19 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <SectionTitle count={staff.length}>Organisers & scorekeepers</SectionTitle>
-          <ul className="divide-y divide-ink/5 rounded-3xl bg-white ring-1 ring-ink/5">
+          <ul className="divide-y divide-ink/10 rounded-3xl bg-white ring-1 ring-ink/10">
             {staff.map((s) => (
               <li key={s.profile_id} className="flex items-center gap-3 p-3">
                 <Avatar name={s.profile.actor.display_name} color={s.profile.actor.avatar_color} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{s.profile.actor.display_name}</p>
-                  <p className="text-xs font-bold uppercase tracking-wider text-ink/65">{s.role}</p>
+                  <p className="text-xs font-medium capitalize text-ink/65">{s.role}</p>
                 </div>
                 {s.profile_id !== me.id && (
                   <ActionButton
                     action={removeStaff.bind(null, e.id, s.profile_id)}
                     confirm={`Remove @${s.profile.actor.handle}?`}
-                    className="rounded-full px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
+                    className="px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
                   >
                     Remove
                   </ActionButton>
@@ -302,8 +298,8 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
             ))}
           </ul>
         </div>
-        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
-          <h3 className="mb-4 font-display text-xl font-extrabold uppercase">Add a helper</h3>
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/10">
+          <h3 className="mb-4 font-display text-xl font-extrabold">Add a helper</h3>
           <StaffForm editionId={e.id} />
         </div>
       </section>
@@ -319,7 +315,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
             shows the winners, the Golden Boot and the other awards. You can reopen it any time.
           </p>
         </div>
-        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/10">
           {e.concluded_at ? (
             <div className="flex flex-col gap-3">
               <p className="font-semibold">
@@ -328,7 +324,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
               <ActionButton
                 action={reopenEdition.bind(null, e.id)}
                 confirm="Reopen the tournament? The champion and awards are hidden until you conclude again."
-                className="self-start rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"
+                className="self-start px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"
               >
                 Reopen tournament
               </ActionButton>
@@ -336,7 +332,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
           ) : (
             <>
               {matches.some((m) => m.status === 'scheduled' || m.status === 'live') && (
-                <p className="mb-3 rounded-xl bg-volt/50 px-3 py-2 text-sm">
+                <p className="mb-3 rounded-xl bg-ink/5 px-3 py-2 text-sm">
                   Some matches haven’t been played yet.
                 </p>
               )}
@@ -352,7 +348,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
           <EditionSettingsForm edition={e} />
         </div>
         <div className="self-start rounded-3xl border-2 border-dashed border-live/30 p-5">
-          <h3 className="font-display text-lg font-extrabold uppercase text-live">Danger zone</h3>
+          <h3 className="font-display text-lg font-extrabold text-live">Danger zone</h3>
           <p className="mb-4 text-sm text-ink/70">
             Deletes this competition and all its matches. Teams and players are kept.
           </p>
@@ -376,7 +372,7 @@ async function OpenInvites({ editionId }: { editionId: string }) {
           </span>
           <ActionButton
             action={cancelEntryInvite.bind(null, i.id)}
-            className="rounded-full px-3 py-1 text-xs font-semibold text-live hover:bg-live/10"
+            className="px-3 py-1 text-xs font-semibold text-live hover:bg-live/10"
           >
             Cancel
           </ActionButton>

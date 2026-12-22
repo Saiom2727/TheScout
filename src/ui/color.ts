@@ -28,5 +28,5 @@ export function contrastRatio(a: string, b: string) {
 
 /** Ink or white, whichever has the higher contrast on `background`. */
 export function readableOn(background: string) {
-  return contrastRatio(background, '#0c0d10') >= contrastRatio(background, '#ffffff') ? '#0c0d10' : '#ffffff'
+  return contrastRatio(background, '#0b0b0c') >= contrastRatio(background, '#ffffff') ? '#0b0b0c' : '#ffffff'
 }

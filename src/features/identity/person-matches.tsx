@@ -28,8 +28,8 @@ function plural(n: number, one: string, many = `${one}s`) {
 /** Short chips for what the person did in one match. */
 function involvementChips(i: MatchInvolvement) {
   const out: { text: string; cls: string }[] = []
-  if (i.motm) out.push({ text: 'Player of the match', cls: 'bg-volt text-ink' })
-  if (i.goals) out.push({ text: plural(i.goals, 'goal'), cls: 'bg-ink text-white' })
+  if (i.motm) out.push({ text: 'Player of the match', cls: 'bg-ink text-white' })
+  if (i.goals) out.push({ text: plural(i.goals, 'goal'), cls: 'bg-ink/10 text-ink' })
   if (i.assists) out.push({ text: plural(i.assists, 'assist'), cls: 'bg-ink/10 text-ink' })
   if (i.ownGoals) out.push({ text: plural(i.ownGoals, 'own goal'), cls: 'bg-ink/5 text-ink/75' })
   if (i.penMisses)
@@ -45,9 +45,9 @@ function Item({ match, involvement }: { match: MatchRow; involvement?: MatchInvo
     <li className="flex flex-col gap-1.5">
       <MatchCard match={match} showCompetition />
       {chips.length > 0 && (
-        <ul aria-label="Their part" className="flex flex-wrap gap-1.5 px-2">
+        <ul aria-label="Their part" className="flex flex-wrap gap-1.5">
           {chips.map((c) => (
-            <li key={c.text} className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${c.cls}`}>
+            <li key={c.text} className={`px-2.5 py-0.5 text-xs font-bold ${c.cls}`}>
               {c.text}
             </li>
           ))}
@@ -100,7 +100,7 @@ export function PersonMatches({
   return (
     <section id="matches" className="scroll-mt-[calc(5rem_+_env(safe-area-inset-top))]">
       <SectionTitle count={count}>Matches</SectionTitle>
-      <nav aria-label="Match history" className="mb-2 flex flex-wrap gap-1.5">
+      <nav aria-label="Match history" className="mb-3 flex gap-6 border-b border-ink/15">
         {TABS.map((t) => {
           const q = new URLSearchParams({ matches: t.key })
           return (
@@ -111,8 +111,8 @@ export function PersonMatches({
               aria-current={t.key === tab ? 'true' : undefined}
               className={
                 t.key === tab
-                  ? 'rounded-full bg-ink px-3 py-1 text-xs font-bold uppercase tracking-wider text-white'
-                  : 'rounded-full bg-ink/5 px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink/75 hover:bg-ink/10'
+                  ? 'border-b-[3px] border-ink py-2 font-bold'
+                  : 'border-b-[3px] border-transparent py-2 font-semibold text-ink/65 hover:text-ink'
               }
             >
               {t.label}

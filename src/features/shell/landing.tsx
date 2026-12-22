@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import type { EventRow, MatchRow, TeamLite } from '@/lib/sports/types'
+import type { EventRow, MatchRow } from '@/lib/sports/types'
 import { LiveRefresher } from '@/features/matches/components'
 import { MATCH_SELECT, MatchCard } from '@/features/matches/match-card'
 import { getMatchEvents } from '@/features/matches/queries'
+import { MatchPanel } from '@/features/matches/score-fabric'
 import { scorerLines, teamScorers } from '@/features/share/scorers'
 import { ButtonLink } from '@/ui/button'
 import { cx } from '@/ui/cx'
-import { TeamBadge } from '@/ui/team-badge'
 import { isFrontPageSafe, pickFeatured } from './featured'
 
 const AUDIENCES = [
@@ -79,26 +79,26 @@ export async function Landing() {
   return (
     <>
       {featured?.status === 'live' && <LiveRefresher matchId={featured.id} />}
-      <section className="bg-ink text-white">
+      <section>
         <div
           className={cx(
             'mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 sm:py-20',
-            featured && 'lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-14',
+            featured && 'lg:grid-cols-[minmax(0,1fr)_30rem] lg:gap-14',
           )}
         >
           <div>
-            <h1 className="font-display text-6xl font-extrabold uppercase italic leading-[0.88] tracking-tight sm:text-8xl">
+            <h1 className="font-display text-6xl font-extrabold leading-[0.88] sm:text-8xl">
               Your career. <br />
-              <span className="text-volt">On the record.</span>
+              On the record.
             </h1>
-            <p className="mt-6 max-w-md text-lg text-white/75">
+            <p className="mt-6 max-w-md text-lg text-ink/70">
               Every goal. Every game. Yours forever. Get seen.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/sign-up" variant="volt" size="lg">
+              <ButtonLink href="/sign-up" variant="primary" size="lg">
                 Create your account
               </ButtonLink>
-              <ButtonLink href="/log-in" variant="outlineLight" size="lg">
+              <ButtonLink href="/log-in" variant="secondary" size="lg">
                 Log in
               </ButtonLink>
             </div>
@@ -110,9 +110,7 @@ export async function Landing() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 py-12 sm:px-6 sm:py-16">
         {results.length > 0 && (
           <section>
-            <h2 className="mb-5 font-display text-3xl font-extrabold uppercase tracking-tight">
-              Latest results
-            </h2>
+            <h2 className="mb-5 font-display text-3xl font-extrabold">Latest results</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {results.map((m) => (
                 <MatchCard key={m.id} match={m} showCompetition />
@@ -123,10 +121,8 @@ export async function Landing() {
 
         <section aria-label="What you get" className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
           {AUDIENCES.map((a) => (
-            <div key={a.title} className="border-t-4 border-ink pt-4">
-              <h2 className="font-display text-3xl font-extrabold uppercase italic leading-none">
-                {a.title}
-              </h2>
+            <div key={a.title} className="border-t-2 border-ink pt-4">
+              <h2 className="font-display text-3xl font-extrabold leading-none">{a.title}</h2>
               <p className="mt-3 text-ink/70">{a.body}</p>
               <Link
                 href={a.href}
@@ -138,14 +134,14 @@ export async function Landing() {
           ))}
         </section>
 
-        <section className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-volt p-6 sm:flex-row sm:items-center sm:p-10">
+        <section className="flex flex-col items-start justify-between gap-6 bg-ink p-6 text-white sm:flex-row sm:items-center sm:p-10">
           <div>
-            <h2 className="font-display text-4xl font-extrabold uppercase italic leading-none sm:text-5xl">
+            <h2 className="font-display text-4xl font-extrabold leading-none sm:text-5xl">
               Start your record today
             </h2>
-            <p className="mt-3 max-w-md text-ink/80">From your next match on, it all counts.</p>
+            <p className="mt-3 max-w-md text-white/75">From your next match on, it all counts.</p>
           </div>
-          <ButtonLink href="/sign-up" size="lg" className="shrink-0">
+          <ButtonLink href="/sign-up" size="lg" variant="light" className="shrink-0">
             Create your profile
           </ButtonLink>
         </section>
@@ -154,7 +150,7 @@ export async function Landing() {
   )
 }
 
-/** A real match as a stadium scoreboard; the whole board opens the match. */
+/** A real match on the two teams' shirts; the whole board opens the match. */
 function Scoreboard({ match, events }: { match: MatchRow; events: EventRow[] }) {
   const live = match.status === 'live'
   // A shootout always has a winner: equal numbers mean there wasn't one.
@@ -162,89 +158,59 @@ function Scoreboard({ match, events }: { match: MatchRow; events: EventRow[] }) 
   const known = events.filter((e) => e.scorer && isFrontPageSafe(e.scorer.display_name))
   const title = match.edition ? `${match.edition.competition.name} ${match.edition.season_label}` : 'Friendly'
   return (
-    <Link
-      href={`/matches/${match.id}`}
-      className="block min-w-0 overflow-hidden rounded-2xl bg-ink-2 ring-1 ring-white/15 transition-shadow hover:ring-white/40 focus-visible:outline-volt"
-    >
-      <div className="flex items-center justify-between gap-3 px-5 py-3.5 text-sm">
-        <span className="min-w-0 truncate font-semibold text-white/85">{title}</span>
-        {live ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-live px-2.5 py-1 text-xs font-bold text-white">
-            <span className="live-dot bg-white" /> Live
-          </span>
-        ) : (
-          <span className="shrink-0 font-semibold text-white/75">Full time</span>
-        )}
+    <Link href={`/matches/${match.id}`} className="group -mx-4 block min-w-0 sm:mx-0">
+      <MatchPanel match={match} flip />
+      <div className="px-4 sm:px-0">
+        <div className="flex items-center justify-between gap-3 pt-3">
+          <span className="min-w-0 truncate font-bold group-hover:underline">{title}</span>
+          {live ? (
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-live">
+              <span className="live-dot" /> Live
+            </span>
+          ) : (
+            <span className="shrink-0 text-sm font-semibold">Full time</span>
+          )}
+        </div>
+        <div className="mt-1.5 grid grid-cols-2 gap-4 text-sm leading-snug text-ink/70">
+          <SideNotes scorers={teamScorers(known, match.home.id)} pens={shootout ? match.home_pens : null} />
+          <SideNotes
+            scorers={teamScorers(known, match.away.id)}
+            pens={shootout ? match.away_pens : null}
+            right
+          />
+        </div>
+        <p className="mt-2 text-sm text-ink/70">
+          {live ? (
+            'Scored live from the touchline'
+          ) : match.trust === 'verified' ? (
+            <>
+              <span className="font-semibold text-ink">Verified</span> by the organiser
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-ink">Confirmed</span> by both teams
+            </>
+          )}
+        </p>
       </div>
-      <BoardRow
-        team={match.home}
-        score={match.home_score}
-        pens={shootout ? match.home_pens : null}
-        scorers={teamScorers(known, match.home.id)}
-      />
-      <BoardRow
-        team={match.away}
-        score={match.away_score}
-        pens={shootout ? match.away_pens : null}
-        scorers={teamScorers(known, match.away.id)}
-        second
-      />
-      <p className="px-5 py-3.5 text-sm text-white/75">
-        {live ? (
-          'Scored live from the touchline'
-        ) : match.trust === 'verified' ? (
-          <>
-            <span className="font-semibold text-volt">Verified</span> by the organiser
-          </>
-        ) : (
-          <>
-            <span className="font-semibold text-volt">Confirmed</span> by both teams
-          </>
-        )}
-      </p>
     </Link>
   )
 }
 
-function BoardRow({
-  team,
-  score,
-  pens,
+/** One side's scorers and penalties, under its half of the board. */
+function SideNotes({
   scorers,
-  second = false,
+  pens,
+  right = false,
 }: {
-  team: TeamLite
-  score: number
-  pens: number | null
   scorers: string[]
-  second?: boolean
+  pens: number | null
+  right?: boolean
 }) {
   return (
-    <div className="flex items-center gap-4 border-t border-white/10 px-5 py-4">
-      <TeamBadge
-        name={team.name}
-        shortName={team.short_name}
-        color={team.primary_color}
-        logoPath={team.logo_path}
-      />
-      <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 break-words font-display text-2xl font-extrabold uppercase leading-none">
-          {team.name}
-        </p>
-        {scorers.length > 0 && (
-          <p className="mt-1.5 text-sm leading-snug text-white/75">{scorerLines(scorers, 3).join(', ')}</p>
-        )}
-        {pens != null && <p className="mt-1 text-sm text-white/75">{pens} on penalties</p>}
-      </div>
-      {/* Keyed by the score, so a goal in a live match flips only that plate. */}
-      <span
-        key={score}
-        className="plate-flip relative grid h-20 min-w-16 shrink-0 place-items-center rounded-lg bg-ink px-3 font-display text-6xl font-extrabold tabular-nums leading-none text-white ring-1 ring-white/10"
-        style={{ animationDelay: second ? '0.4s' : '0.2s' }}
-      >
-        {score}
-        <span aria-hidden className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-ink-2" />
-      </span>
+    <div className={cx('min-w-0', right && 'text-right')}>
+      {scorers.length > 0 && <p>{scorerLines(scorers, 3).join(', ')}</p>}
+      {pens != null && <p>{pens} on penalties</p>}
     </div>
   )
 }

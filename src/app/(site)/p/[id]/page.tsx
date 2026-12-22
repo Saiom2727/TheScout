@@ -30,7 +30,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
       </Link>
       <PostCard post={post} me={me} />
       <section className="mt-6" aria-label="Comments">
-        <h2 className="mb-3 font-display text-xl font-extrabold uppercase">Comments ({comments.length})</h2>
+        <h2 className="mb-3 font-display text-xl font-extrabold">Comments ({comments.length})</h2>
         {me ? (
           <CommentForm postId={post.id} />
         ) : (
@@ -43,7 +43,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
         )}
         <ul className="mt-4 flex flex-col gap-3">
           {comments.map((c) => (
-            <li key={c.id} className="flex gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/5">
+            <li key={c.id} className="flex gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/10">
               <Avatar name={c.author.actor.display_name} color={c.author.actor.avatar_color} size="sm" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm">

@@ -8,10 +8,13 @@
  */
 import QRCode from 'qrcode'
 import { isTileLogo } from '@/lib/avatar'
+import { luminance } from '@/ui/color'
+import { matchKits, printOn, shirtName, trimOf } from '@/ui/kit'
 import { scorerLines } from './scorers'
 
 export type CardFormat = 'story' | 'feed'
-export type CardTemplate = 'ink' | 'volt' | 'paper'
+/** kit: the team's shirt fabric; ink and paper: plain black or white. */
+export type CardTemplate = 'kit' | 'ink' | 'paper'
 export type TrustLabel = 'Verified' | 'Confirmed' | 'Pending' | 'Disputed'
 
 export type MatchCardData = {
@@ -32,7 +35,11 @@ export type PlayerCardData = {
   name: string
   handle: string
   team: string | null
-  /** The current team's badge, drawn above the name. */
+  /** Shirt number with the current team. */
+  number: number | null
+  /** The current team's shirt colour, or the player's own without a team. */
+  color: string
+  /** The current team's badge. */
   badge: CardBadge | null
   stats: { label: string; value: number }[]
   filterLabel: string
@@ -61,26 +68,19 @@ export const SIZES: Record<CardFormat, { w: number; h: number }> = {
   feed: { w: 1080, h: 1350 },
 }
 
-const THEMES: Record<CardTemplate, { bg: string; fg: string; accent: string; muted: string }> = {
-  ink: { bg: '#0c0d10', fg: '#ffffff', accent: '#d4ff3a', muted: 'rgba(255,255,255,0.7)' },
-  volt: { bg: '#d4ff3a', fg: '#0c0d10', accent: '#0c0d10', muted: 'rgba(12,13,16,0.7)' },
-  paper: { bg: '#f4f4ef', fg: '#0c0d10', accent: '#0c0d10', muted: 'rgba(12,13,16,0.65)' },
-}
+const BLACK = '#0b0b0c'
 
-function fontFamilies() {
-  const css = getComputedStyle(document.documentElement)
-  const display = css.getPropertyValue('--font-barlow').trim() || 'sans-serif'
-  const sans = css.getPropertyValue('--font-geist-sans').trim() || 'sans-serif'
-  return { display, sans }
+function fontFamily() {
+  return (
+    getComputedStyle(document.documentElement).getPropertyValue('--font-inter-tight').trim() || 'sans-serif'
+  )
 }
 
 export async function ensureFonts() {
-  const { display, sans } = fontFamilies()
-  await Promise.all([
-    document.fonts.load(`italic 800 96px ${display}`),
-    document.fonts.load(`800 96px ${display}`),
-    document.fonts.load(`600 40px ${sans}`),
-  ]).catch(() => {})
+  const family = fontFamily()
+  await Promise.all([500, 700, 900].map((weight) => document.fonts.load(`${weight} 96px ${family}`))).catch(
+    () => {},
+  )
 }
 
 /** Local photo → bitmap, EXIF-rotated and capped at 2160px (W4). */
@@ -140,7 +140,7 @@ function drawBadge(
 ) {
   const logo = badge.logo ? logos.get(badge.logo) : undefined
   const tile = !!logo && isTileLogo(badge.logo)
-  const radius = size * 0.2
+  const radius = size * 0.02
   ctx.save()
   ctx.beginPath()
   ctx.roundRect(x, y, size, size, radius)
@@ -169,7 +169,7 @@ function drawBadge(
     ctx.drawImage(logo, x + (size - dw) / 2, y + (size - dh) / 2, dw, dh)
   } else {
     const text = badge.short.slice(0, 4)
-    ctx.fillStyle = luminance(badge.color) > 0.4 ? '#0c0d10' : '#ffffff'
+    ctx.fillStyle = luminance(badge.color) > 0.4 ? '#0b0b0c' : '#ffffff'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     fitText(ctx, text, size * 0.85, font, size * 0.44)
@@ -194,6 +194,122 @@ function fitText(
   return size
 }
 
+/** Height of the upper panel (shirt fabric, flat colour or photo); details go below it. */
+const PANEL: Record<CardFormat, number> = { story: 1330, feed: 850 }
+const PAD = 72
+
+/**
+ * Where the photo goes: a small framed card over the shirt on a player card,
+ * the whole upper panel on match and award cards. The studio needs its size to
+ * turn a drag into a photo position.
+ */
+export function photoBox(kind: CardData['kind'], format: CardFormat) {
+  if (kind !== 'player') return { x: 0, y: 0, w: SIZES[format].w, h: PANEL[format] }
+  return format === 'story' ? { x: PAD, y: 1090, w: 380, h: 475 } : { x: PAD, y: 705, w: 300, h: 375 }
+}
+
+function drawPhoto(
+  ctx: CanvasRenderingContext2D,
+  p: ImageBitmap,
+  box: { x: number; y: number; w: number; h: number },
+  at: { photoX: number; photoY: number; zoom: number },
+) {
+  const scale = Math.max(box.w / p.width, box.h / p.height) * Math.max(1, at.zoom)
+  const dw = p.width * scale
+  const dh = p.height * scale
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(box.x, box.y, box.w, box.h)
+  ctx.clip()
+  // Both axes can overflow (zoom, or a photo wider/taller than the box), so both can move.
+  ctx.drawImage(p, box.x + (box.w - dw) * at.photoX, box.y + (box.h - dh) * at.photoY, dw, dh)
+  ctx.restore()
+}
+
+/** Shirt fabric under the lettering: team colour(s), side panels and mesh (see src/ui/fabric.tsx). */
+function drawFabric(ctx: CanvasRenderingContext2D, w: number, h: number, color: string, away?: string) {
+  ctx.fillStyle = color
+  ctx.fillRect(0, 0, w, h)
+  if (away) {
+    ctx.fillStyle = away
+    ctx.fillRect(w / 2, 0, w / 2, h)
+  }
+  for (const right of [false, true]) {
+    ctx.save()
+    if (right) {
+      ctx.translate(w, 0)
+      ctx.scale(-1, 1)
+    }
+    ctx.fillStyle = trimOf(right ? (away ?? color) : color)
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.lineTo(54, 0)
+    ctx.bezierCurveTo(82, h * 0.4, 66, h * 0.7, 38, h)
+    ctx.lineTo(0, h)
+    ctx.fill()
+    ctx.restore()
+  }
+  const mesh = document.createElement('canvas')
+  mesh.width = mesh.height = 14
+  const m = mesh.getContext('2d')!
+  for (const [x, y, a] of [
+    [4, 4, 0.2],
+    [11, 11, 0.12],
+  ] as const) {
+    m.fillStyle = `rgba(0,0,0,${a})`
+    m.beginPath()
+    m.arc(x, y, 2.1, 0, Math.PI * 2)
+    m.fill()
+  }
+  ctx.fillStyle = ctx.createPattern(mesh, 'repeat')!
+  ctx.fillRect(0, 0, w, h)
+}
+
+/** Folds, light and hem stitching over the lettering, so it looks printed on. */
+function drawFolds(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, 0, w, h)
+  ctx.clip()
+  // Soft strokes: only the shadow lands on the card, the stroke itself is drawn
+  // far off to the left. (Canvas blur filters don't work in Safari.)
+  const off = 4000
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = '#000'
+  ctx.shadowBlur = 72
+  ctx.shadowOffsetX = off
+  for (const [x1, cx1, cx2, x2, width, shade] of [
+    [-0.03, 0.15, 0.23, 0.18, 56, 'rgba(0,0,0,0.34)'],
+    [1.03, 0.82, 0.74, 0.8, 56, 'rgba(0,0,0,0.34)'],
+    [0.36, 0.3, 0.42, 0.36, 66, 'rgba(255,255,255,0.3)'],
+    [0.62, 0.68, 0.58, 0.66, 66, 'rgba(0,0,0,0.2)'],
+    [0.08, 0.2, 0.31, 0.27, 34, 'rgba(255,255,255,0.22)'],
+  ] as const) {
+    ctx.shadowColor = shade
+    ctx.lineWidth = width
+    ctx.beginPath()
+    ctx.moveTo(x1 * w - off, h * 0.08)
+    ctx.bezierCurveTo(cx1 * w - off, h * 0.38, cx2 * w - off, h * 0.7, x2 * w - off, h * 1.06)
+    ctx.stroke()
+  }
+  ctx.restore()
+  const g = ctx.createLinearGradient(0, 0, 0, h)
+  g.addColorStop(0, 'rgba(0,0,0,0.2)')
+  g.addColorStop(0.16, 'rgba(255,255,255,0.1)')
+  g.addColorStop(1, 'rgba(0,0,0,0.2)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, w, h)
+  ctx.save()
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)'
+  ctx.lineWidth = 4
+  ctx.setLineDash([14, 8])
+  ctx.beginPath()
+  ctx.moveTo(0, 20)
+  ctx.lineTo(w, 20)
+  ctx.stroke()
+  ctx.restore()
+}
+
 export async function renderCard(
   canvas: HTMLCanvasElement,
   data: CardData,
@@ -201,218 +317,185 @@ export async function renderCard(
     format: CardFormat
     template: CardTemplate
     photo: ImageBitmap | null
-    /** Where the photo sits when it overflows the card: 0 = left/top edge, 1 = right/bottom edge. */
+    /** Where the photo sits when it overflows its box: 0 = left/top edge, 1 = right/bottom edge. */
     photoX: number
     photoY: number
-    /** 1 = just covers the card; up to 3× closer. */
+    /** 1 = just covers its box; up to 3× closer. */
     zoom: number
     /** Team logos loaded by loadLogos, keyed by URL. */
     logos?: Map<string, ImageBitmap>
   },
 ) {
   const { w, h } = SIZES[opts.format]
+  const panelH = PANEL[opts.format]
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')!
-  const t = THEMES[opts.photo ? 'ink' : opts.template]
-  const { display, sans } = fontFamilies()
-  const D = (px: number, italic = true) => `${italic ? 'italic ' : ''}800 ${px}px ${display}`
-  const S = (px: number, weight = 600) => `${weight} ${px}px ${sans}`
-  const pad = 72
+  const family = fontFamily()
+  /** Display lettering. */
+  const D = (px: number) => `900 ${px}px ${family}`
+  const S = (px: number, weight = 500) => `${weight} ${px}px ${family}`
   const logos = opts.logos ?? new Map<string, ImageBitmap>()
-  const badgeAt = (x: number, y: number, size: number, b: CardBadge) =>
-    drawBadge(ctx, x, y, size, b, logos, t.bg, t.muted, (px) => D(px))
-
-  // Background: template colour, or the user's photo (cover) under a dark gradient.
-  ctx.fillStyle = t.bg
-  ctx.fillRect(0, 0, w, h)
-  if (opts.photo) {
-    const p = opts.photo
-    const scale = Math.max(w / p.width, h / p.height) * Math.max(1, opts.zoom)
-    const dw = p.width * scale
-    const dh = p.height * scale
-    // Both axes can overflow (zoom, or a photo wider/taller than the card), so both can move.
-    ctx.drawImage(p, (w - dw) * opts.photoX, (h - dh) * opts.photoY, dw, dh)
-    const g = ctx.createLinearGradient(0, 0, 0, h)
-    g.addColorStop(0, 'rgba(12,13,16,0.55)')
-    g.addColorStop(0.45, 'rgba(12,13,16,0.25)')
-    g.addColorStop(1, 'rgba(12,13,16,0.92)')
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, w, h)
+  // On match and award cards a photo takes the place of the shirt.
+  const photoPanel = !!opts.photo && data.kind !== 'player'
+  const paper = opts.template === 'paper' && !photoPanel
+  const fabric = opts.template === 'kit' && !photoPanel
+  const bg = paper ? '#ffffff' : BLACK
+  const fg = paper ? BLACK : '#ffffff'
+  const muted = paper ? 'rgba(11,11,12,0.68)' : 'rgba(255,255,255,0.72)'
+  const text = (
+    s: string,
+    x: number,
+    y: number,
+    font: string,
+    color: string,
+    align: CanvasTextAlign = 'left',
+  ) => {
+    ctx.font = font
+    ctx.fillStyle = color
+    ctx.textAlign = align
+    ctx.fillText(s, x, y)
+  }
+  /** Same, shrunk until it fits `max` pixels wide. */
+  const fitted = (
+    s: string,
+    x: number,
+    y: number,
+    max: number,
+    font: (px: number) => string,
+    px: number,
+    color: string,
+    align: CanvasTextAlign = 'left',
+  ) => text(s, x, y, font(fitText(ctx, s, max, font, px)), color, align)
+  /** An uploaded logo always shows; a plain monogram only where no shirt carries the team's colour. */
+  const badgeAt = (x: number, y: number, size: number, b: CardBadge) => {
+    if ((b.logo && logos.has(b.logo)) || !fabric) {
+      drawBadge(ctx, x, y, size, b, logos, bg, muted, (px) => D(px))
+    }
   }
 
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, w, h)
   ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = t.accent
-  ctx.font = D(44)
-  ctx.fillText('THE SCOUT', pad, pad + 40)
+
+  const [homeKit, awayKit] =
+    data.kind === 'match' ? matchKits(data.home.color, data.away.color) : [panelColor(data), undefined]
+  if (photoPanel) {
+    drawPhoto(ctx, opts.photo!, photoBox(data.kind, opts.format), opts)
+    const g = ctx.createLinearGradient(0, 0, 0, panelH)
+    g.addColorStop(0, 'rgba(11,11,12,0.6)')
+    g.addColorStop(0.4, 'rgba(11,11,12,0.25)')
+    g.addColorStop(1, 'rgba(11,11,12,0.8)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, panelH)
+  } else if (fabric) {
+    drawFabric(ctx, w, panelH, homeKit, awayKit)
+  }
+  const print = fabric ? printOn(homeKit) : fg
+  const awayPrint = fabric && awayKit ? printOn(awayKit) : fg
+  const footerTop = h - PAD - 150
 
   if (data.kind === 'match') {
-    ctx.fillStyle = t.muted
-    ctx.font = S(36)
-    ctx.fillText([data.competition, data.round].filter(Boolean).join(' · ').toUpperCase(), pad, pad + 110)
+    fitted(data.home.name, 100, 130, w * 0.39, (px) => S(px, 800), 52, print)
+    fitted(data.away.name, w - 100, 130, w * 0.39, (px) => S(px, 800), 52, awayPrint, 'right')
+    badgeAt(100, 170, 120, data.home)
+    badgeAt(w - 220, 170, 120, data.away)
+    // Both scores at one size, set by the longer: big enough to fill the shirt.
+    const longest = '0'.repeat(Math.max(String(data.home.score).length, String(data.away.score).length))
+    const size = fitText(ctx, longest, w * 0.4, (px) => D(px), opts.format === 'story' ? 880 : 640)
+    ctx.font = D(size)
+    const cap = ctx.measureText('0').actualBoundingBoxAscent
+    const baseline = 220 + (panelH - 220 + cap) / 2
+    text(String(data.home.score), w * 0.27, baseline, D(size), print, 'center')
+    text(String(data.away.score), w * 0.73, baseline, D(size), awayPrint, 'center')
+    if (fabric) drawFolds(ctx, w, panelH)
 
-    const mid = opts.format === 'story' ? h * 0.52 : h * 0.5
-    // Team badges: logo, or monogram
-    badgeAt(w * 0.25 - 110, mid - 380, 220, data.home)
-    badgeAt(w * 0.75 - 110, mid - 380, 220, data.away)
-
-    ctx.fillStyle = t.fg
-    ctx.textAlign = 'center'
-    const namesBaseline = mid - 100
-    for (const [x, team] of [
-      [w * 0.25, data.home],
-      [w * 0.75, data.away],
-    ] as const) {
-      fitText(ctx, team.name.toUpperCase(), w * 0.42, (px) => D(px, false), 56)
-      ctx.fillText(team.name.toUpperCase(), x, namesBaseline)
-    }
-    // Score: placed from its measured height so it always clears the names,
-    // and shrunk to fit the card width for long scores (e.g. 10–10).
-    const score = `${data.home.score}–${data.away.score}`
-    fitText(ctx, score, w - pad * 2, (px) => D(px), opts.format === 'story' ? 300 : 260)
-    const scoreBaseline = namesBaseline + 56 + ctx.measureText(score).actualBoundingBoxAscent
-    ctx.fillText(score, w / 2, scoreBaseline)
-    let below = scoreBaseline
+    let y = panelH + 84
     if (data.pens) {
-      ctx.font = S(40)
-      ctx.fillStyle = t.muted
-      below += 70
-      ctx.fillText(`Pens ${data.pens}`, w / 2, below)
+      text(`Pens ${data.pens}`, w / 2, y, S(40, 700), fg, 'center')
+      y += 62
     }
     // Scorers: as many lines as fit above the footer; the rest become "+N more".
-    ctx.fillStyle = t.muted
-    const top = below + 90
-    const bottom = h - pad - 170 - 40 // footer text + QR code
-    const lineH = 48
-    const fit = Math.max(1, Math.floor((bottom - top) / lineH) + 1)
-    for (const [x, list] of [
-      [w * 0.25, data.scorers.home],
-      [w * 0.75, data.scorers.away],
+    const lineH = 50
+    const fit = Math.max(1, Math.floor((footerTop - 40 - y) / lineH) + 1)
+    for (const [x, align, list] of [
+      [PAD, 'left', data.scorers.home],
+      [w - PAD, 'right', data.scorers.away],
     ] as const) {
-      const shown = scorerLines(list, fit)
-      shown.forEach((line, i) => {
-        fitText(ctx, line, w * 0.46, (px) => S(px, 500), 34)
-        ctx.fillText(line, x, top + i * lineH)
-      })
+      scorerLines(list, fit).forEach((line, i) =>
+        fitted(line, x, y + i * lineH, w * 0.42, (px) => S(px), 36, muted, align),
+      )
     }
-    ctx.textAlign = 'left'
-    drawFooter(ctx, w, h, pad, t, data.date ? `FULL TIME · ${data.date}` : 'FULL TIME', data.trust, S, D)
+    drawFooter(
+      [data.competition, data.round].filter(Boolean).join(' · '),
+      // The trust level is always on result cards (I6).
+      [data.date ? `Full time · ${data.date}` : 'Full time', data.trust].join(' · '),
+    )
   } else if (data.kind === 'award') {
-    ctx.fillStyle = t.muted
-    ctx.font = S(36)
-    fitText(ctx, data.tournament.toUpperCase(), w - pad * 2, (px) => S(px), 36)
-    ctx.fillText(data.tournament.toUpperCase(), pad, pad + 110)
-    let y = opts.format === 'story' ? h * 0.3 : h * 0.22
-    if (data.badge) {
-      badgeAt(pad, y, 200, data.badge)
-      y += 290
-    } else {
-      y += 120
-    }
-    // Award title as a pill in the accent colour.
-    const label = data.title.toUpperCase()
-    ctx.font = D(44, false)
-    const lw = ctx.measureText(label).width + 56
-    ctx.fillStyle = t.accent
-    ctx.beginPath()
-    ctx.roundRect(pad, y - 54, lw, 76, 38)
-    ctx.fill()
-    ctx.fillStyle = t.bg === '#0c0d10' || opts.photo ? '#0c0d10' : t.bg
-    ctx.fillText(label, pad + 28, y + 2)
-    y += 170
-    ctx.fillStyle = t.fg
-    fitText(ctx, data.headline.toUpperCase(), w - pad * 2, (px) => D(px), 140)
-    ctx.fillText(data.headline.toUpperCase(), pad, y)
-    if (data.sub) {
-      ctx.font = S(40)
-      ctx.fillStyle = t.muted
-      fitText(ctx, data.sub, w - pad * 2, (px) => S(px), 40)
-      ctx.fillText(data.sub, pad, y + 70)
-    }
-    if (data.stats.length) {
-      const cw = (w - pad * 2) / data.stats.length
-      data.stats.forEach((s, i) => {
-        const x = pad + i * cw
-        ctx.fillStyle = t.accent === '#d4ff3a' ? '#d4ff3a' : t.fg
-        fitText(ctx, String(s.value), cw - 24, (px) => D(px), 170)
-        ctx.fillText(String(s.value), x, y + 330)
-        ctx.font = S(32, 700)
-        ctx.fillStyle = t.muted
-        fitText(ctx, s.label.toUpperCase(), cw - 24, (px) => S(px, 700), 32)
-        ctx.fillText(s.label.toUpperCase(), x, y + 380)
-      })
-    }
-    drawFooter(ctx, w, h, pad, t, 'TOURNAMENT AWARDS', 'Pending', S, D, true)
+    fitted(data.title, 100, 150, w - 200, (px) => S(px, 800), 60, print)
+    if (data.badge) badgeAt(100, 210, 200, data.badge)
+    fitted(data.headline, 100, panelH - (data.sub ? 170 : 100), w - 200, (px) => D(px), 210, print)
+    if (data.sub) fitted(data.sub, 100, panelH - 90, w - 200, (px) => S(px, 600), 44, print)
+    if (fabric) drawFolds(ctx, w, panelH)
+    drawStats(data.stats, PAD)
+    drawFooter(data.tournament, 'Tournament awards')
   } else {
-    const top = opts.format === 'story' ? h * 0.42 : h * 0.3
-    // Current team's badge above the name; smaller on the shorter feed card so it clears the header.
-    if (data.badge) {
-      const size = opts.format === 'story' ? 180 : 120
-      badgeAt(pad, top - 140 - size, size, data.badge)
+    // The back of the shirt: name across the shoulders, number below.
+    const story = opts.format === 'story'
+    ctx.letterSpacing = '10px'
+    // Without a photo card over the hem, the lettering sits lower to fill the shirt.
+    const nameY = story ? (opts.photo ? 290 : 380) : 200
+    fitted(shirtName(data.name), w / 2, nameY, w - 260, (px) => S(px, 800), 150, print, 'center')
+    ctx.letterSpacing = '0px'
+    if (data.number != null) {
+      const size = fitText(ctx, String(data.number), w * 0.74, (px) => D(px), story ? 860 : 600)
+      ctx.font = D(size)
+      const top = nameY + (story ? (opts.photo ? 90 : 120) : 50)
+      const baseline = top + ctx.measureText('0').actualBoundingBoxAscent
+      text(String(data.number), w / 2, baseline, D(size), print, 'center')
     }
-    ctx.fillStyle = t.fg
-    fitText(ctx, data.name.toUpperCase(), w - pad * 2, (px) => D(px), 150)
-    ctx.fillText(data.name.toUpperCase(), pad, top)
-    ctx.font = S(40)
-    ctx.fillStyle = t.muted
-    ctx.fillText(`@${data.handle}${data.team ? ` · ${data.team}` : ''}`, pad, top + 70)
-    const cols = data.stats.length
-    const cw = (w - pad * 2) / cols
-    data.stats.forEach((s, i) => {
-      const x = pad + i * cw
-      ctx.fillStyle = t.accent === '#d4ff3a' ? '#d4ff3a' : t.fg
-      ctx.font = D(170)
-      ctx.fillText(String(s.value), x, top + 300)
-      ctx.font = S(32, 700)
-      ctx.fillStyle = t.muted
-      ctx.fillText(s.label.toUpperCase(), x, top + 350)
-    })
-    drawFooter(ctx, w, h, pad, t, data.filterLabel.toUpperCase(), 'Pending', S, D, true)
+    if (data.badge?.logo) badgeAt(100, 60, 110, data.badge)
+    if (fabric) drawFolds(ctx, w, panelH)
+    let x = PAD
+    if (opts.photo) {
+      const box = photoBox('player', opts.format)
+      ctx.save()
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'
+      ctx.shadowBlur = 40
+      ctx.shadowOffsetY = 14
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(box.x - 12, box.y - 12, box.w + 24, box.h + 24)
+      ctx.restore()
+      drawPhoto(ctx, opts.photo, box, opts)
+      x = box.x + box.w + 70
+    }
+    drawStats(data.stats, x)
+    drawFooter([data.name, data.team].filter(Boolean).join(', '), data.filterLabel)
   }
 
   // QR to the page (scan from a story to open the match/profile).
   const qr = document.createElement('canvas')
-  await QRCode.toCanvas(qr, data.url, { margin: 1, width: 170, color: { dark: '#0c0d10', light: '#ffffff' } })
-  ctx.drawImage(qr, w - pad - 170, h - pad - 170)
-}
+  await QRCode.toCanvas(qr, data.url, { margin: 1, width: 170, color: { dark: BLACK, light: '#ffffff' } })
+  ctx.drawImage(qr, w - PAD - 170, h - PAD - 170)
 
-function drawFooter(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  pad: number,
-  t: (typeof THEMES)[CardTemplate],
-  line: string,
-  trust: TrustLabel,
-  S: (px: number, weight?: number) => string,
-  D: (px: number, italic?: boolean) => string,
-  hideTrust = false,
-) {
-  ctx.textAlign = 'left'
-  ctx.fillStyle = t.muted
-  ctx.font = S(32)
-  ctx.fillText(line, pad, h - pad - 120)
-  if (!hideTrust) {
-    // Trust badge is always on result cards (I6).
-    const label = trust.toUpperCase()
-    ctx.font = D(40, false)
-    const bw = ctx.measureText(label).width + 48
-    ctx.fillStyle = trust === 'Verified' ? '#d4ff3a' : 'rgba(255,255,255,0.18)'
-    ctx.beginPath()
-    ctx.roundRect(pad, h - pad - 90, bw, 64, 32)
-    ctx.fill()
-    ctx.fillStyle = trust === 'Verified' ? '#0c0d10' : t.fg
-    ctx.fillText(label, pad + 24, h - pad - 44)
+  function drawStats(stats: { label: string; value: number | string }[], x: number) {
+    if (!stats.length) return
+    const cw = (w - PAD - x) / stats.length
+    stats.forEach((s, i) => {
+      fitted(String(s.value), x + i * cw, panelH + 180, cw - 24, (px) => D(px), 170, fg)
+      fitted(s.label, x + i * cw, panelH + 234, cw - 24, (px) => S(px), 38, muted)
+    })
   }
-  ctx.fillStyle = t.muted
-  ctx.font = S(28)
-  ctx.fillText('thescout · scan for live stats', pad, h - pad)
-  void w
+
+  function drawFooter(line: string, detail: string) {
+    const max = w - PAD * 2 - 170 - 40 // clear of the QR code
+    fitted(line, PAD, h - PAD - 122, max, (px) => S(px, 700), 38, fg)
+    fitted(detail, PAD, h - PAD - 70, max, (px) => S(px), 34, muted)
+    text('The Scout', PAD, h - PAD, D(50), fg)
+  }
 }
 
-function luminance(hex: string) {
-  const h = hex.replace('#', '')
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number]
-  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+/** Shirt colour for a player or award card; black when no team is involved. */
+function panelColor(data: PlayerCardData | AwardCardData) {
+  return data.kind === 'player' ? data.color : (data.badge?.color ?? BLACK)
 }

@@ -44,26 +44,16 @@ export default async function TeamsPage({
 
   return (
     <div>
-      {/* Only the stripes clip: the search suggestions hang below the header. */}
-      <section className="relative bg-ink text-white">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 overflow-hidden opacity-[0.07]"
-          style={{
-            backgroundImage: 'repeating-linear-gradient(115deg, #fff 0 18px, transparent 18px 64px)',
-          }}
-        />
-        <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-end md:justify-between">
+      <section>
+        <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-2 pt-10 sm:px-6 sm:pt-14 md:flex-row md:items-end md:justify-between">
           <div className="max-w-xl">
-            <h1 className="font-display text-5xl font-extrabold uppercase italic leading-[0.9] tracking-tight sm:text-6xl">
-              Teams
-            </h1>
-            <p className="mt-3 text-white/75">
+            <h1 className="font-display text-5xl font-extrabold leading-[0.9] sm:text-6xl">Teams</h1>
+            <p className="mt-3 text-ink/70">
               Find a side to follow or play against, or set up your own and invite your squad.
             </p>
             <SearchForm q={q} />
           </div>
-          <ButtonLink href="/teams/new" variant="volt" className="self-start md:self-auto">
+          <ButtonLink href="/teams/new" variant="primary" className="self-start md:self-auto">
             <Plus className="size-5" aria-hidden /> Create team
           </ButtonLink>
         </div>
@@ -106,7 +96,7 @@ export default async function TeamsPage({
         ) : (
           <Link
             href="/teams?all=1"
-            className="self-start rounded-full bg-ink/5 px-4 py-2 text-sm font-semibold hover:bg-ink/10"
+            className="self-start bg-ink/5 px-4 py-2 text-sm font-semibold hover:bg-ink/10"
           >
             Browse all teams
           </Link>

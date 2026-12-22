@@ -46,9 +46,7 @@ export default async function BracketPage({ params }: { params: Promise<{ slug: 
           const slots = e.bracket_size! / 2 ** r
           return (
             <section key={r} aria-label={roundName(r, e.bracket_size!)}>
-              <h2 className="mb-3 font-display text-lg font-extrabold uppercase">
-                {roundName(r, e.bracket_size!)}
-              </h2>
+              <h2 className="mb-3 font-display text-lg font-extrabold">{roundName(r, e.bracket_size!)}</h2>
               <ol
                 className="flex flex-col justify-around gap-3"
                 style={{ minHeight: `${(e.bracket_size! / 2) * 7}rem` }}

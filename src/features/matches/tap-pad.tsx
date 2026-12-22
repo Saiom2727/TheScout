@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation'
 import { ChevronLeft, RotateCcw, X } from 'lucide-react'
 import type { MatchRow } from '@/lib/sports/types'
 import { cx } from '@/ui/cx'
+import { Fabric } from '@/ui/fabric'
+import { matchKits, printOn } from '@/ui/kit'
 import { uuid } from '@/lib/uuid'
 import { logTap, setMatchStatus, undoLastEvent } from './actions'
 
@@ -22,7 +24,7 @@ type Tap = {
 }
 
 const BUTTONS: { type: TapType; label: string; cls: string }[] = [
-  { type: 'goal', label: 'Goal', cls: 'bg-volt text-ink col-span-2 h-24 text-3xl' },
+  { type: 'goal', label: 'Goal', cls: 'bg-white text-ink col-span-2 h-24 text-3xl' },
   { type: 'penalty_goal', label: 'Pen goal', cls: 'bg-white/10 h-14' },
   { type: 'own_goal', label: 'Own goal', cls: 'bg-white/10 h-14' },
   { type: 'yellow_card', label: 'Yellow', cls: 'bg-yellow-400 text-ink h-14' },
@@ -97,6 +99,7 @@ export function TapPad({
   const players = sheet ? (sheet.side === 'home' ? homePlayers : awayPlayers) : []
   const choosingAssist = sheet?.type === 'goal' && sheet.scorer !== undefined
   const locked = !!match.locked_at
+  const [homeKit, awayKit] = matchKits(match.home.primary_color, match.away.primary_color)
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -121,21 +124,20 @@ export function TapPad({
         </label>
       </header>
 
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center">
-        <p className="truncate font-display text-xl font-extrabold uppercase">
-          {match.home.short_name ?? match.home.name}
+      <Fabric color={homeKit} away={awayKit} className="-mx-4 grid grid-cols-2 pb-3 pt-4 text-center">
+        <p className="truncate pl-8 pr-2 text-lg font-bold">{match.home.short_name ?? match.home.name}</p>
+        <p className="truncate pl-2 pr-8 text-lg font-bold" style={{ color: printOn(awayKit) }}>
+          {match.away.short_name ?? match.away.name}
         </p>
         <p
-          className="font-display text-6xl font-extrabold italic tabular-nums"
+          className="col-span-2 grid grid-cols-2 font-display text-8xl font-black leading-[0.9] tabular-nums"
           aria-live="polite"
           aria-label={`Score ${match.home_score} to ${match.away_score}`}
         >
-          {match.home_score}–{match.away_score}
+          <span>{match.home_score}</span>
+          <span style={{ color: printOn(awayKit) }}>{match.away_score}</span>
         </p>
-        <p className="truncate font-display text-xl font-extrabold uppercase">
-          {match.away.short_name ?? match.away.name}
-        </p>
-      </div>
+      </Fabric>
 
       <div className="flex justify-center gap-2" role="group" aria-label="Match status">
         {(['live', 'finished'] as const).map((st) => (
@@ -152,8 +154,8 @@ export function TapPad({
               })
             }
             className={cx(
-              'rounded-full px-5 py-2 text-sm font-bold',
-              match.status === st ? 'bg-volt text-ink' : 'bg-white/10',
+              'px-5 py-2 text-sm font-bold',
+              match.status === st ? 'bg-white text-ink' : 'bg-white/10',
             )}
           >
             {st === 'live' ? 'Live' : 'Full time'}
@@ -175,7 +177,7 @@ export function TapPad({
                   type="button"
                   disabled={pending}
                   onClick={() => setSheet({ side, type: b.type })}
-                  className={cx('rounded-2xl font-display font-extrabold uppercase active:scale-95', b.cls)}
+                  className={cx('rounded-2xl font-display font-extrabold active:scale-95', b.cls)}
                   aria-label={`${b.label} for ${(side === 'home' ? match.home : match.away).name}`}
                 >
                   {b.label}
@@ -194,7 +196,7 @@ export function TapPad({
               key={t.client_event_id}
               type="button"
               onClick={() => send(t)}
-              className="rounded-full bg-white px-3 py-1 text-sm font-bold text-ink"
+              className="bg-white px-3 py-1 text-sm font-bold text-ink"
             >
               Retry {t.label}
             </button>
@@ -213,7 +215,7 @@ export function TapPad({
               router.refresh()
             })
           }
-          className="inline-flex h-12 items-center gap-2 rounded-full bg-white/10 px-5 font-bold"
+          className="inline-flex h-12 items-center gap-2 bg-white/10 px-5 font-bold"
         >
           <RotateCcw className="size-4" aria-hidden /> Undo
         </button>
@@ -230,9 +232,7 @@ export function TapPad({
           className="fixed inset-0 z-50 flex flex-col bg-ink/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]"
         >
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-2xl font-extrabold uppercase">
-              {choosingAssist ? 'Assist by?' : 'Who?'}
-            </h2>
+            <h2 className="font-display text-2xl font-extrabold">{choosingAssist ? 'Assist by?' : 'Who?'}</h2>
             <button
               type="button"
               aria-label="Cancel"
@@ -271,7 +271,7 @@ export function TapPad({
                   }
                   className="flex h-16 items-center gap-2 rounded-2xl bg-white/10 px-3 text-left font-semibold"
                 >
-                  <span className="font-display text-2xl font-extrabold italic text-volt">
+                  <span className="font-display text-2xl font-extrabold text-white">
                     {p.jersey_number ?? '–'}
                   </span>
                   <span className="truncate">{p.display_name}</span>

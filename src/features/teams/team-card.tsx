@@ -1,6 +1,7 @@
 import { MapPin, Settings, Users } from 'lucide-react'
 import { IntentLink as Link } from '@/ui/link'
-import { readableOn } from '@/ui/color'
+import { Fabric } from '@/ui/fabric'
+import { fitWords } from '@/ui/kit'
 import { TeamBadge } from '@/ui/team-badge'
 
 export type TeamCardData = {
@@ -15,44 +16,30 @@ export type TeamCardData = {
   players?: { count: number }[]
 }
 
-/** Team card painted in the team's colour, with a kit-style sash across it. */
+/** Team card: the name printed on the team's shirt. */
 export function TeamCard({ team: t, manage }: { team: TeamCardData; manage?: boolean }) {
-  const ink = readableOn(t.primary_color)
   const players = t.players?.[0]?.count
   return (
-    <div className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-ink/5 transition-transform hover:-translate-y-1 hover:ring-ink/15">
-      <div
-        className="theme-fixed relative h-24"
-        style={{
-          backgroundColor: t.primary_color,
-          backgroundImage: `linear-gradient(115deg, transparent 0 46%, ${ink}22 46% 58%, transparent 58%)`,
-        }}
+    <div className="group relative flex h-full flex-col">
+      <Fabric
+        color={t.primary_color}
+        className="@container flex h-32 flex-col justify-end px-7 pb-3 pt-3 sm:h-36"
       >
-        {t.age_group && (
-          <span
-            className="absolute right-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold"
-            style={{ background: `${ink}1f`, color: ink }}
-          >
-            {t.age_group}
-          </span>
+        {/* Only an uploaded logo: the shirt already carries the team's colour. */}
+        {t.logo_path && (
+          <TeamBadge name={t.name} logoPath={t.logo_path} size="md" className="absolute left-7 top-4" />
         )}
-      </div>
-      <div className="-mt-9 flex flex-1 flex-col gap-2 px-4 pb-4">
-        <TeamBadge
-          name={t.name}
-          shortName={t.short_name}
-          color={t.primary_color}
-          logoPath={t.logo_path}
-          size="lg"
-          className="relative ring-4 ring-white"
-        />
+        {t.age_group && <span className="absolute right-7 top-4 text-[13px] font-bold">{t.age_group}</span>}
         <Link
           href={`/teams/${t.slug}`}
-          className="font-display text-xl font-extrabold uppercase italic leading-none tracking-tight after:absolute after:inset-0 group-hover:underline"
+          className="line-clamp-2 font-display font-extrabold leading-[1.12] [overflow-wrap:anywhere] after:absolute after:inset-0 after:z-[2] group-hover:underline"
+          style={{ fontSize: fitWords(t.name, '100cqw', '1.5rem') }}
         >
           {t.name}
         </Link>
-        <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink/65">
+      </Fabric>
+      <div className="flex flex-1 flex-col gap-2 pt-2">
+        <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-ink/65">
           {t.city && (
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-3.5" aria-hidden /> {t.city}
@@ -67,7 +54,7 @@ export function TeamCard({ team: t, manage }: { team: TeamCardData; manage?: boo
         {manage && (
           <Link
             href={`/teams/${t.slug}/manage`}
-            className="relative z-10 mt-1 inline-flex items-center gap-1 self-start rounded-full bg-ink px-3 py-1.5 text-xs font-bold text-white"
+            className="relative z-10 mt-1 inline-flex items-center gap-1 self-start bg-ink px-3 py-1.5 text-xs font-bold text-white"
             aria-label={`Manage ${t.name}`}
           >
             <Settings className="size-3.5" aria-hidden /> Manage

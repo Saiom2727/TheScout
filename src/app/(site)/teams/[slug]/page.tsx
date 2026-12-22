@@ -7,7 +7,6 @@ import { MapPin, Settings } from 'lucide-react'
 import { getMe } from '@/lib/auth/viewer'
 import { computePlayerStats } from '@/lib/sports/standings'
 import { POSITION_LABELS, POSITIONS, type Position } from '@/lib/sports/types'
-import { readableOn } from '@/ui/color'
 import { FollowButton } from '@/features/identity/components'
 import { isFollowing } from '@/features/identity/queries'
 import { getTitles } from '@/features/competitions/queries'
@@ -27,6 +26,9 @@ import {
 import { ButtonLink } from '@/ui/button'
 import { ActionButton } from '@/ui/client'
 import { Avatar, Chip, SectionTitle } from '@/ui/misc'
+import { Fabric } from '@/ui/fabric'
+import { fitWords, shirtName } from '@/ui/kit'
+import { Shirt } from '@/ui/shirt'
 import { TeamBadge } from '@/ui/team-badge'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -62,7 +64,6 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
     .filter((m) => m.status === 'scheduled' || m.status === 'live')
     .reverse()
     .slice(0, 4)
-  const fg = readableOn(team.primary_color)
 
   const byPosition = new Map<string, RosterRow[]>()
   for (const p of players) {
@@ -73,61 +74,69 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
 
   return (
     <div>
-      <header
-        className="theme-fixed relative overflow-hidden"
-        style={{ background: team.primary_color, color: fg }}
-      >
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
-        <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-10 sm:px-6">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
-            <div className="relative self-start">
-              <TeamBadge
-                name={team.name}
-                shortName={team.short_name}
-                color={team.primary_color}
-                logoPath={team.logo_path}
-                size="xl"
-                className="ring-4 ring-white/25"
-              />
-              {manager && !team.logo_path && (
-                <Link
-                  href={`/teams/${team.slug}/manage`}
-                  className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-volt px-2.5 py-1 text-[11px] font-bold text-[#0c0d10] shadow"
-                >
-                  Add logo
-                </Link>
-              )}
+      <header>
+        <Fabric color={team.primary_color}>
+          <div className="mx-auto flex min-h-56 max-w-6xl flex-col justify-between gap-8 px-9 pb-7 pt-7 sm:min-h-80 sm:pb-10">
+            <div className="flex items-start justify-between gap-4">
+              <div className="relative">
+                {team.logo_path && (
+                  <TeamBadge
+                    name={team.name}
+                    shortName={team.short_name}
+                    color={team.primary_color}
+                    logoPath={team.logo_path}
+                    size="lg"
+                  />
+                )}
+                {manager && !team.logo_path && (
+                  <Link
+                    href={`/teams/${team.slug}/manage`}
+                    className="relative z-[2] block whitespace-nowrap bg-white px-2.5 py-1 text-xs font-bold text-[#0b0b0c]"
+                  >
+                    Add logo
+                  </Link>
+                )}
+              </div>
+              <div className="flex shrink-0 gap-2">
+                {flags.social && (
+                  <FollowButton actorId={team.org.actor.id} following={following} signedIn={!!me} />
+                )}
+                {manager && (
+                  <ButtonLink
+                    href={`/teams/${team.slug}/manage`}
+                    variant="secondary"
+                    size="sm"
+                    className="relative z-[2]"
+                  >
+                    <Settings className="size-4" aria-hidden /> Manage
+                  </ButtonLink>
+                )}
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-[0.25em] opacity-85">
-                <Link href={`/org/${team.org.actor.handle}`} className="hover:underline">
-                  {team.org.actor.display_name}
-                </Link>
-                {team.age_group && ` · ${team.age_group}`}
-              </p>
-              <h1 className="font-display text-5xl font-extrabold uppercase italic leading-none tracking-tight sm:text-7xl">
-                {team.name}
-              </h1>
-              {team.city && (
-                <p className="mt-2 flex items-center gap-1.5 text-sm opacity-85">
-                  <MapPin className="size-4" aria-hidden /> {team.city}
-                </p>
-              )}
-            </div>
-            <div className="flex gap-2">
-              {flags.social && (
-                <FollowButton actorId={team.org.actor.id} following={following} signedIn={!!me} />
-              )}
-              {manager && (
-                <ButtonLink href={`/teams/${team.slug}/manage`} variant="secondary" size="sm">
-                  <Settings className="size-4" aria-hidden /> Manage
-                </ButtonLink>
-              )}
-            </div>
+            {/* Shirt lettering: capitals, smaller for long names. */}
+            <h1
+              className="text-center font-display font-black uppercase leading-[0.88] tracking-tight text-balance [overflow-wrap:anywhere]"
+              style={{ fontSize: fitWords(team.name, 'min(100vw, 72rem) - 5rem', 'min(17vw, 9rem)', true) }}
+            >
+              {team.name}
+            </h1>
           </div>
-          <dl
-            className={`mt-8 grid gap-2 ${titles.length ? 'max-w-xl grid-cols-5' : 'max-w-lg grid-cols-4'}`}
-          >
+        </Fabric>
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-4 sm:px-6">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink/70">
+            <span>
+              <Link href={`/org/${team.org.actor.handle}`} className="font-semibold text-ink hover:underline">
+                {team.org.actor.display_name}
+              </Link>
+              {team.age_group && ` · ${team.age_group}`}
+            </span>
+            {team.city && (
+              <span className="flex items-center gap-1.5">
+                <MapPin className="size-4" aria-hidden /> {team.city}
+              </span>
+            )}
+          </p>
+          <dl className="flex flex-wrap gap-x-8 gap-y-3 border-y border-ink/15 py-3 sm:gap-x-12">
             {[
               ['Players', players.length],
               ...(titles.length ? [['Titles', titles.length] as const] : []),
@@ -135,9 +144,9 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
               ['Drawn', record.D],
               ['Lost', record.L],
             ].map(([k, v]) => (
-              <div key={k} className="rounded-2xl bg-black/20 px-3 py-2 text-white">
-                <dd className="font-display text-3xl font-extrabold tabular-nums leading-none">{v}</dd>
-                <dt className="text-[10px] font-bold uppercase tracking-widest">{k}</dt>
+              <div key={k}>
+                <dd className="font-display text-4xl font-extrabold leading-none tabular-nums">{v}</dd>
+                <dt className="mt-1 text-[13px] text-ink/65">{k}</dt>
               </div>
             ))}
           </dl>
@@ -152,42 +161,27 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
             <div className="flex flex-col gap-6">
               {order.map((pos) => (
                 <div key={pos}>
-                  <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-ink/65">
+                  <h3 className="mb-2 text-xs font-medium text-ink/65">
                     {POSITION_LABELS[pos as Position] ?? 'Squad'}
                   </h3>
-                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4">
                     {byPosition.get(pos)!.map((p) => (
-                      <li
-                        key={p.id}
-                        className="flex flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-ink/5"
-                      >
-                        <div
-                          className="relative flex h-20 items-end px-4 pb-1"
-                          style={{ background: team.primary_color, color: fg }}
-                        >
-                          <span className="font-display text-6xl font-extrabold italic leading-none tabular-nums">
-                            {p.jersey_number ?? '–'}
-                          </span>
-                          {p.is_captain && (
-                            <span
-                              title="Captain"
-                              className="absolute left-3 top-3 grid size-6 place-items-center rounded-full bg-volt font-display text-xs font-extrabold text-ink"
-                            >
-                              C
-                            </span>
-                          )}
-                          <Avatar
-                            name={p.display_name}
-                            color={p.person?.actor.avatar_color ?? '#6b7280'}
-                            src={avatarUrl(p.person?.actor.avatar_path)}
-                            size="lg"
-                            className="absolute -bottom-6 right-3 ring-4 ring-white"
-                          />
-                        </div>
-                        <div className="flex flex-1 flex-col gap-1 p-3 pr-20">
+                      <li key={p.id} className="flex min-w-0 flex-col">
+                        <Shirt
+                          color={team.primary_color}
+                          name={shirtName(p.display_name)}
+                          number={p.jersey_number}
+                          className="w-full"
+                        />
+                        <div className="mt-1 flex min-w-0 flex-1 flex-col gap-0.5 text-[15px]">
                           <PersonName row={p} />
-                          <p className="text-xs text-ink/65">
+                          <p className="text-[13px] text-ink/65">
                             {stats.get(p.id)?.goals ?? 0}G · {stats.get(p.id)?.assists ?? 0}A
+                            {p.is_captain && (
+                              <span title="Captain" className="ml-1.5 font-bold text-ink">
+                                C
+                              </span>
+                            )}
                           </p>
                           <ClaimControl row={p} meId={me?.id ?? null} manager={manager} />
                         </div>
@@ -204,9 +198,9 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
             {staff.length === 0 ? (
               <p className="text-sm text-ink/65">No staff listed.</p>
             ) : (
-              <ul className="divide-y divide-ink/5 rounded-3xl bg-white ring-1 ring-ink/5">
+              <ul className="divide-y divide-ink/15 border-y border-ink/15">
                 {staff.map((s) => (
-                  <li key={s.id} className="flex items-center gap-3 p-4">
+                  <li key={s.id} className="flex items-center gap-3 py-3">
                     <Avatar
                       name={s.display_name}
                       color={s.person?.actor.avatar_color ?? '#6b7280'}
@@ -214,9 +208,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
                     />
                     <div className="min-w-0 flex-1">
                       <PersonName row={s} />
-                      <p className="text-xs font-bold uppercase tracking-wider text-ink/65">
-                        {s.staff_title || s.role}
-                      </p>
+                      <p className="text-xs font-medium text-ink/65">{s.staff_title || s.role}</p>
                     </div>
                     <ClaimControl row={s} meId={me?.id ?? null} manager={manager} />
                   </li>
@@ -246,7 +238,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
           {pending && (pending.toConfirm.length > 0 || pending.waiting.length > 0) && (
             <section
               aria-label="Results awaiting confirmation"
-              className="rounded-3xl bg-white p-4 ring-2 ring-volt"
+              className="rounded-3xl bg-white p-4 ring-2 ring-ink"
             >
               <SectionTitle>Awaiting confirmation</SectionTitle>
               <p className="-mt-2 mb-3 text-xs text-ink/70">Only {team.name}’s admins see this.</p>
@@ -341,14 +333,14 @@ function ClaimControl({ row, meId, manager }: { row: RosterRow; meId: string | n
           <div className="flex gap-1">
             <ActionButton
               action={resolveClaim.bind(null, row.id, true)}
-              className="rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white"
+              className="bg-ink px-2.5 py-1 text-xs font-bold text-white"
             >
               Approve
             </ActionButton>
             <ActionButton
               action={resolveClaim.bind(null, row.id, false)}
               confirm={`Reject this claim on “${row.display_name}”?`}
-              className="rounded-full px-2.5 py-1 text-xs font-semibold text-ink/70 hover:bg-ink/5"
+              className="px-2.5 py-1 text-xs font-semibold text-ink/70 hover:bg-ink/5"
             >
               Reject
             </ActionButton>
@@ -363,7 +355,7 @@ function ClaimControl({ row, meId, manager }: { row: RosterRow; meId: string | n
     <ActionButton
       action={requestClaim.bind(null, row.id)}
       confirm={`Is this you? We’ll ask the team admins to link “${row.display_name}” to your profile.`}
-      className="self-start rounded-full px-2 py-1 text-xs font-semibold text-ink/70 hover:bg-ink/5"
+      className="self-start py-1 text-xs font-semibold text-ink/70 hover:underline"
     >
       This is me
     </ActionButton>

@@ -1,28 +1,43 @@
 @import 'tailwindcss';
 
 /* ------------------------------------------------------------------
-   The Scout design tokens (identity carried over from the prototype)
-   ink   – near-black: text, scoreboards, primary buttons
-   volt  – electric lime accent: fills and highlights only, never as
-           text on a light background (fails contrast)
-   paper – warm off-white page background
+   The Scout design tokens
+   Plain white pages, near-black type, hairlines and square corners.
+   The only loud colour is the teams' own, on shirt fabric (.fabric,
+   src/ui/fabric.tsx) and shirt backs (src/ui/shirt.tsx).
+   ink   – near-black: text, primary buttons, dark panels
+   paper – page background
    Text contrast: muted text uses text-ink/65 (≥5.9:1), never lighter;
    axe checks every page in tests/e2e/a11y.spec.ts.
    ------------------------------------------------------------------ */
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-display: var(--font-barlow), var(--font-geist-sans), sans-serif;
+  --font-display: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme {
-  --color-ink: #0c0d10;
+  --color-ink: #0b0b0c;
   --color-ink-2: #1a1c22;
-  --color-volt: #d4ff3a;
-  --color-volt-dim: #b8e61f;
-  --color-paper: #f4f4ef;
+  --color-paper: #ffffff;
   --color-live: #b42318; /* ≥5:1 on white, paper and its own 10% tint */
-  --color-success: #15803d;
+  --color-success: #166534;
+
+  /* Square, printed look: every corner size is the same hair of rounding. */
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-3xl: 2px;
+}
+
+@layer base {
+  /* The display voice: big, heavy and tight. */
+  .font-display {
+    letter-spacing: -0.03em;
+    word-spacing: 0.06em;
+  }
 }
 
 /* ------------------------------------------------------------------
@@ -32,47 +47,42 @@
    existing utility follows:
      ink   → light text            white → dark card surface
      paper → dark page             live  → lighter red (text on dark)
-   Surfaces that are dark or lime *by design* keep the light palette
-   inside them (scope reset below): non-interactive bg-ink panels
-   (scoreboards, heroes), bg-volt, and anything marked .theme-fixed
-   (e.g. headers painted in a team's colour). Interactive bg-ink
+   Surfaces that are dark *by design* keep the light palette inside
+   them (scope reset below): non-interactive bg-ink panels and anything
+   marked .theme-fixed (e.g. shirt fabric in a team's colour). Interactive bg-ink
    (primary buttons, selected pills) invert to light-on-dark instead.
    ------------------------------------------------------------------ */
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root.dark {
   color-scheme: dark;
-  --color-ink: #eceef2;
-  --color-ink-2: #cfd3da;
-  --color-paper: #0b0c0f;
-  --color-white: #17191f;
+  --color-ink: #f1f1f2;
+  --color-ink-2: #d2d2d6;
+  --color-paper: #0b0b0c;
+  --color-white: #161618;
   --color-live: #ff8f80; /* ≥6:1 on the dark page, cards and its 10% tint */
   --color-success: #4ade80;
 }
 
-:where(.dark) :where(.theme-fixed, .bg-volt, .bg-ink:not(a, button, label, summary)) {
+:where(.dark) :where(.theme-fixed, .bg-ink:not(a, button, label, summary)) {
   color-scheme: light;
-  --color-ink: #0c0d10;
+  --color-ink: #0b0b0c;
   --color-ink-2: #1a1c22;
-  --color-paper: #f4f4ef;
+  --color-paper: #ffffff;
   --color-white: #ffffff;
   --color-live: #b42318;
-  --color-success: #15803d;
+  --color-success: #166534;
 }
 /* Back to the dark palette inside such a scope, for pieces that float over
    the page rather than belong to the panel (search suggestions in a hero). */
 :where(.dark) :where(.theme-follow) {
   color-scheme: dark;
-  --color-ink: #eceef2;
-  --color-ink-2: #cfd3da;
-  --color-paper: #0b0c0f;
-  --color-white: #17191f;
+  --color-ink: #f1f1f2;
+  --color-ink-2: #d2d2d6;
+  --color-paper: #0b0b0c;
+  --color-white: #161618;
   --color-live: #ff8f80;
   --color-success: #4ade80;
-}
-/* Lime surfaces have no text class of their own in places: keep them ink. */
-:where(.dark) :where(.bg-volt) {
-  color: var(--color-ink);
 }
 /* Dark panels would vanish into the dark page: give them an edge. */
 :where(.dark) :where(.bg-ink:not(a, button, label, summary, span)) {
@@ -85,8 +95,8 @@ body {
 }
 
 ::selection {
-  background: var(--color-volt);
-  color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-white);
 }
 
 :focus-visible {
@@ -111,7 +121,7 @@ body {
   animation: live-pulse 1.4s ease-in-out infinite;
 }
 
-/* Landing scoreboard: a number plate falls into place. Plays on load, and
+/* Landing scoreboard: a score falls into place. Plays on load, and
    again for a score that changes during a live match. */
 @keyframes plate-flip {
   from {
@@ -128,6 +138,53 @@ body {
 @utility plate-flip {
   transform-origin: top;
   animation: plate-flip 0.55s cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
+}
+
+/* Shirt fabric: a close-up of the team shirt. The team colour comes from
+   <Fabric> (src/ui/fabric.tsx); this adds the mesh under the lettering, and the
+   folds, light and hem stitching over it, so the lettering looks printed on. */
+@utility fabric {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  &::before {
+    z-index: -1;
+    background-image:
+      radial-gradient(circle at 1.4px 1.4px, rgb(0 0 0 / 0.2) 0.75px, transparent 1.1px),
+      radial-gradient(circle at 3.9px 3.9px, rgb(0 0 0 / 0.12) 0.75px, transparent 1.1px);
+    background-size: 5px 5px;
+  }
+  &::after {
+    z-index: 1;
+    background-image:
+      repeating-linear-gradient(90deg, rgb(0 0 0 / 0.45) 0 5px, transparent 5px 8px),
+      linear-gradient(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.1) 16%, rgb(0 0 0 / 0.18)),
+      url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 390 280%22 preserveAspectRatio=%22none%22%3E%3Cfilter id=%22b%22 x=%22-20%25%22 y=%22-20%25%22 width=%22140%25%22 height=%22140%25%22%3E%3CfeGaussianBlur stdDeviation=%2213%22/%3E%3C/filter%3E%3Cg filter=%22url(%23b)%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M-10 70C60 112 90 210 70 300M400 34C320 98 290 196 314 300%22 stroke=%22%23000%22 stroke-opacity=%22.3%22 stroke-width=%2220%22/%3E%3Cpath d=%22M140 -10C117 112 164 196 140 300%22 stroke=%22%23fff%22 stroke-opacity=%22.28%22 stroke-width=%2224%22/%3E%3Cpath d=%22M242 -10C265 98 226 196 257 300%22 stroke=%22%23000%22 stroke-opacity=%22.17%22 stroke-width=%2224%22/%3E%3Cpath d=%22M30 28C80 84 120 168 104 280%22 stroke=%22%23fff%22 stroke-opacity=%22.2%22 stroke-width=%2212%22/%3E%3C/g%3E%3C/svg%3E');
+    background-repeat: no-repeat;
+    background-position:
+      0 6px,
+      0 0,
+      0 0;
+    background-size:
+      100% 1.5px,
+      100% 100%,
+      100% 100%;
+  }
+}
+
+/* The grey photo-studio backdrop behind a full shirt. */
+@utility studio {
+  background-image: radial-gradient(120% 90% at 50% 30%, #f4f4f5 0%, #dcdce0 60%, #c4c4ca 100%);
+  :where(.dark) & {
+    background-image: radial-gradient(120% 90% at 50% 30%, #4a4a50 0%, #2a2a2e 60%, #161618 100%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

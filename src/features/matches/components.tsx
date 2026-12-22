@@ -101,10 +101,10 @@ export function ScorekeeperPanel({
     })
 
   return (
-    <section aria-label="Scorekeeper" className="overflow-hidden rounded-3xl bg-white ring-1 ring-ink/5">
-      <div className="flex items-center gap-2 bg-volt px-5 py-3">
+    <section aria-label="Scorekeeper" className="overflow-hidden rounded-3xl bg-white ring-1 ring-ink/10">
+      <div className="flex items-center gap-2 bg-white px-5 py-3">
         <Radio className="size-4" aria-hidden />
-        <h2 className="font-display text-lg font-extrabold uppercase">Scorekeeper</h2>
+        <h2 className="font-display text-lg font-extrabold">Scorekeeper</h2>
         <span className="ml-auto text-xs font-semibold text-ink/75">
           {friendly ? 'Only your team’s admins see this' : 'Only organisers and scorekeepers see this'}
         </span>
@@ -116,17 +116,14 @@ export function ScorekeeperPanel({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={`/matches/${match.id}/score`}
-            className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white"
-          >
+          <a href={`/matches/${match.id}/score`} className="bg-ink px-4 py-2 text-sm font-bold text-white">
             Open Tap-Pad
           </a>
           <button
             type="button"
             disabled={pending}
             onClick={() => run(() => undoLastEvent(match.id))}
-            className="rounded-full bg-ink/5 px-4 py-2 text-sm font-bold text-ink/75 hover:bg-ink/10"
+            className="bg-ink/5 px-4 py-2 text-sm font-bold text-ink/75 hover:bg-ink/10"
           >
             Undo last event
           </button>
@@ -135,14 +132,14 @@ export function ScorekeeperPanel({
               type="button"
               disabled={pending}
               onClick={() => run(() => lockMatch(match.id, !match.locked_at))}
-              className="rounded-full bg-volt px-4 py-2 text-sm font-bold text-ink"
+              className="bg-white px-4 py-2 text-sm font-bold text-ink"
             >
               {match.locked_at ? 'Unlock result' : friendly ? 'Lock result' : 'Lock result (Verified)'}
             </button>
           )}
         </div>
         <div>
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">Status</p>
+          <p className="mb-1.5 text-xs font-medium text-ink/65">Status</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Match status">
             {STATUS_OPTIONS.map((s) => (
               <button
@@ -152,7 +149,7 @@ export function ScorekeeperPanel({
                 aria-pressed={match.status === s.value}
                 onClick={() => run(() => setMatchStatus(match.id, s.value))}
                 className={cx(
-                  'rounded-full px-4 py-2 text-sm font-bold transition-colors',
+                  'px-4 py-2 text-sm font-bold transition-colors',
                   match.status === s.value ? 'bg-ink text-white' : 'bg-ink/5 text-ink/75 hover:bg-ink/10',
                 )}
               >
@@ -163,15 +160,13 @@ export function ScorekeeperPanel({
         </div>
 
         <div>
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">
-            Quick score (scorer unknown)
-          </p>
+          <p className="mb-1.5 text-xs font-medium text-ink/65">Quick score (scorer unknown)</p>
           <div className="grid grid-cols-2 gap-3">
             {([true, false] as const).map((home) => {
               const team = home ? match.home : match.away
               const score = home ? match.home_score : match.away_score
               return (
-                <div key={String(home)} className="flex items-center gap-2 rounded-2xl bg-paper p-2 sm:p-3">
+                <div key={String(home)} className="flex items-center gap-1.5 bg-ink/5 p-2 sm:gap-2 sm:p-3">
                   <TeamBadge
                     name={team.name}
                     shortName={team.short_name}
@@ -184,12 +179,12 @@ export function ScorekeeperPanel({
                     aria-label={`Remove a goal from ${team.name}`}
                     disabled={pending || score === 0}
                     onClick={() => run(() => adjustScore(match.id, home, -1))}
-                    className="grid size-9 place-items-center rounded-full bg-white ring-1 ring-ink/10 disabled:opacity-30"
+                    className="grid size-9 shrink-0 place-items-center rounded-full bg-white ring-1 ring-ink/10 disabled:opacity-30"
                   >
                     <Minus className="size-4" aria-hidden />
                   </button>
                   <span
-                    className="flex-1 text-center font-display text-4xl font-extrabold tabular-nums"
+                    className="flex-1 text-center font-display text-3xl font-extrabold tabular-nums"
                     aria-label={`${team.name} score`}
                   >
                     {score}
@@ -199,7 +194,7 @@ export function ScorekeeperPanel({
                     aria-label={`Add a goal to ${team.name}`}
                     disabled={pending}
                     onClick={() => run(() => adjustScore(match.id, home, 1))}
-                    className="grid size-9 place-items-center rounded-full bg-ink text-white disabled:opacity-30"
+                    className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-white disabled:opacity-30"
                   >
                     <Plus className="size-4" aria-hidden />
                   </button>
@@ -218,16 +213,14 @@ export function ScorekeeperPanel({
         />
 
         <details className="rounded-2xl bg-paper p-4">
-          <summary className="cursor-pointer font-display text-base font-bold uppercase">
-            Match details
-          </summary>
+          <summary className="cursor-pointer font-display text-base font-bold">Match details</summary>
           <DetailsForm match={match} />
           {canDelete && (
             <div className="mt-6 border-t border-ink/10 pt-4">
               <ActionButton
                 action={deleteMatch.bind(null, match.id, backHref)}
                 confirm="Delete this match and all its events?"
-                className="rounded-full px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
+                className="px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
               >
                 Delete match
               </ActionButton>
@@ -279,7 +272,7 @@ function EventForm({
       action={action}
       className="flex flex-col gap-4 rounded-2xl border-2 border-ink/10 p-4"
     >
-      <h3 className="font-display text-lg font-extrabold uppercase">Log an event</h3>
+      <h3 className="font-display text-lg font-extrabold">Log an event</h3>
       <input type="hidden" name="match_id" value={match.id} />
       <input type="hidden" name="team_id" value={team.id} />
       <div role="radiogroup" aria-label="Team" className="grid grid-cols-2 gap-2">
@@ -401,9 +394,7 @@ function DetailsForm({ match }: { match: MatchRow }) {
         <Field label="Venue" name="venue" defaultValue={match.venue ?? ''} />
       </div>
       <fieldset>
-        <legend className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">
-          Penalty shoot-out
-        </legend>
+        <legend className="mb-1.5 text-xs font-medium text-ink/65">Penalty shoot-out</legend>
         <div className="grid grid-cols-2 gap-3">
           <Field
             label={match.home.name}
@@ -531,10 +522,7 @@ export function UnknownPlayerPicker({
             }}
           >
             <div>
-              <h2
-                id={`who-${eventId}`}
-                className="font-display text-xl font-extrabold uppercase leading-tight"
-              >
+              <h2 id={`who-${eventId}`} className="font-display text-xl font-extrabold leading-tight">
                 {title}
               </h2>
               <p className="mt-1 text-sm text-ink/70">{teamName}. The score and minute stay the same.</p>
@@ -580,7 +568,7 @@ export function UnknownPlayerPicker({
               <button
                 type="button"
                 onClick={close}
-                className="h-11 rounded-full px-5 text-sm font-bold text-ink/75 hover:bg-ink/5"
+                className="h-11 px-5 text-sm font-bold text-ink/75 hover:bg-ink/5"
               >
                 Cancel
               </button>
@@ -588,7 +576,7 @@ export function UnknownPlayerPicker({
                 <button
                   type="submit"
                   disabled={!player || pending}
-                  className="h-11 rounded-full bg-ink px-5 text-sm font-bold text-white hover:bg-ink-2 disabled:opacity-50"
+                  className="h-11 bg-ink px-5 text-sm font-bold text-white hover:bg-ink-2 disabled:opacity-50"
                 >
                   {pending ? 'Saving…' : 'Save'}
                 </button>

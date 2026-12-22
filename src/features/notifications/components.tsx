@@ -55,7 +55,7 @@ export function NotificationBell({ initial, meId }: { initial: number; meId: str
     >
       <Bell className="size-5" aria-hidden />
       {count > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-live px-1 text-[11px] font-bold text-white">
+        <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center bg-live px-1 text-xs font-bold text-white">
           {count > 9 ? '9+' : count}
         </span>
       )}
@@ -146,14 +146,7 @@ export function InviteTeamToEditionForm({
         errors={errors?.team}
       />
       {usesGroups && (
-        <Field
-          label="Group"
-          name="group_label"
-          required
-          maxLength={4}
-          placeholder="A"
-          className="uppercase"
-        />
+        <Field label="Group" name="group_label" required maxLength={4} placeholder="A" className="" />
       )}
       <FormAlert state={state} />
       <SubmitButton size="md" variant="ghost" pendingText="Sending…">
@@ -185,7 +178,7 @@ export function LogFriendlyForm({
       <input ref={tzRef} type="hidden" name="timezone" defaultValue="UTC" />
       <input ref={requestRef} type="hidden" name="request_id" defaultValue="" />
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 font-display text-lg font-extrabold uppercase">1 · Your team</legend>
+        <legend className="mb-2 font-display text-lg font-extrabold">1 · Your team</legend>
         <SelectField label="Your team" name="my_team" errors={errors?.my_team}>
           {myTeams.map((t) => (
             <option key={t.id} value={t.id}>
@@ -196,7 +189,7 @@ export function LogFriendlyForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 font-display text-lg font-extrabold uppercase">2 · Opponent</legend>
+        <legend className="mb-2 font-display text-lg font-extrabold">2 · Opponent</legend>
         <div className="flex gap-2" role="radiogroup" aria-label="Is the opponent on The Scout?">
           {[true, false].map((v) => (
             <button
@@ -206,7 +199,7 @@ export function LogFriendlyForm({
               aria-checked={onScout === v}
               onClick={() => setOnScout(v)}
               className={cx(
-                'rounded-full px-4 py-2 text-sm font-bold',
+                'px-4 py-2 text-sm font-bold',
                 onScout === v ? 'bg-ink text-white' : 'bg-ink/5 text-ink/75',
               )}
             >
@@ -241,7 +234,7 @@ export function LogFriendlyForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 font-display text-lg font-extrabold uppercase">3 · When & where</legend>
+        <legend className="mb-2 font-display text-lg font-extrabold">3 · When & where</legend>
         <div className="grid grid-cols-2 gap-3">
           <Field
             label="Date"
@@ -260,7 +253,7 @@ export function LogFriendlyForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 font-display text-lg font-extrabold uppercase">4 · Final score</legend>
+        <legend className="mb-2 font-display text-lg font-extrabold">4 · Final score</legend>
         <div className="grid grid-cols-2 gap-3">
           <Field
             label="Your goals"

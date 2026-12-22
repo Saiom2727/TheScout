@@ -64,29 +64,27 @@ function Board({
   const [leader, ...rest] = rows
   const listed = highlight ? rest : rows
   return (
-    <section className="overflow-hidden rounded-3xl bg-white ring-1 ring-ink/5">
-      <h2 className="border-b border-ink/5 px-5 py-4 font-display text-xl font-extrabold uppercase">
-        {title}
-      </h2>
+    <section className="overflow-hidden rounded-3xl bg-white ring-1 ring-ink/10">
+      <h2 className="border-b border-ink/10 px-5 py-4 font-display text-xl font-extrabold">{title}</h2>
       {highlight && leader && (
         <div className="flex items-center gap-4 bg-ink px-5 py-5 text-white">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-volt">Leader</p>
+            <p className="text-xs font-bold text-white">Leader</p>
             <Name r={leader} className="block truncate text-lg font-bold" />
-            <p className="text-xs uppercase tracking-wider text-white/75">{teams.get(leader.teamId)?.name}</p>
+            <p className="text-xs text-white/75">{teams.get(leader.teamId)?.name}</p>
           </div>
           <div className="shrink-0 text-right" aria-label={`${value(leader)} ${unit}`}>
-            <span className="block font-display text-6xl font-extrabold italic leading-none text-volt tabular-nums">
+            <span className="block font-display text-6xl font-extrabold leading-none text-white tabular-nums">
               {value(leader)}
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-white/75">{unit}</span>
+            <span className="text-xs font-medium text-white/75">{unit}</span>
           </div>
         </div>
       )}
       {listed.length > 0 && (
         <div
           aria-hidden
-          className="flex items-center justify-between border-b border-ink/5 px-5 py-2 text-[10px] font-bold uppercase tracking-widest text-ink/65"
+          className="flex items-center justify-between border-b border-ink/10 px-5 py-2 text-xs font-medium text-ink/65"
         >
           <span>Player</span>
           <span>{unit}</span>
@@ -98,7 +96,7 @@ function Board({
           return (
             <li
               key={r.membershipId}
-              className="flex items-center gap-3 border-b border-ink/5 px-5 py-3 last:border-0"
+              className="flex items-center gap-3 border-b border-ink/15 px-5 py-3 last:border-0"
             >
               <span className="w-5 text-right font-display text-sm font-bold text-ink/65">
                 {i + (highlight ? 2 : 1)}

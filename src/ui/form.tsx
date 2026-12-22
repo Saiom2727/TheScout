@@ -44,9 +44,9 @@ export function ActionForm({
 
 const controlClasses = (invalid: boolean, className?: string) =>
   cx(
-    'w-full rounded-xl border-2 bg-white px-4 text-base font-medium text-ink outline-none transition-colors',
-    'placeholder:text-ink/40 focus:border-ink focus:ring-4 focus:ring-volt/60',
-    invalid ? 'border-live' : 'border-ink/10',
+    'w-full rounded-xl border bg-white px-4 text-base font-medium text-ink outline-none transition-colors',
+    'placeholder:text-ink/40 focus:border-ink focus:ring-4 focus:ring-ink/10',
+    invalid ? 'border-live' : 'border-ink/30',
     className,
   )
 
@@ -63,7 +63,7 @@ function FieldShell({ label, errors, hint, children }: ShellProps) {
   const describedBy = [hint && `${id}-hint`, errors?.length && `${id}-error`].filter(Boolean).join(' ')
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs font-bold uppercase tracking-widest text-ink/65">
+      <label htmlFor={id} className="text-xs font-medium text-ink/65">
         {label}
       </label>
       {children({
@@ -236,7 +236,7 @@ export function FormAlert({ state }: { state: FormState<unknown> }) {
   }
   if (state.message) {
     return (
-      <p role="status" className="rounded-xl bg-volt/50 px-4 py-3 text-sm font-semibold text-ink">
+      <p role="status" className="rounded-xl bg-ink/5 px-4 py-3 text-sm font-semibold text-ink">
         {state.message}
       </p>
     )
@@ -269,7 +269,7 @@ export function ColorPicker({
   const [color, setColor] = useState(defaultValue)
   return (
     <fieldset>
-      <legend className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">{label}</legend>
+      <legend className="mb-1.5 text-xs font-medium text-ink/65">{label}</legend>
       <input type="hidden" name={name} value={color} />
       <div className="flex flex-wrap items-center gap-2">
         {SWATCHES.map((c) => (
@@ -280,7 +280,7 @@ export function ColorPicker({
             aria-pressed={color.toLowerCase() === c}
             onClick={() => setColor(c)}
             className={cx(
-              'size-8 rounded-full ring-1 ring-ink/15 transition-transform hover:scale-110',
+              'size-8 rounded-full ring-1 ring-ink/15 hover:scale-110',
               color.toLowerCase() === c && 'outline-2 outline-offset-2 outline-ink',
             )}
             style={{ background: c }}

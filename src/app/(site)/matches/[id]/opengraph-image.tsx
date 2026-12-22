@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og'
+import { matchKits, printOn } from '@/ui/kit'
 import { getMatch } from '@/features/matches/queries'
 import type { MatchStatus, TrustLevel } from '@/lib/sports/types'
 
@@ -27,6 +28,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const { id } = await params
   const m = /^[0-9a-f-]{36}$/i.test(id) ? await getMatch(id) : null
   const showScore = m && (m.status === 'live' || m.status === 'finished')
+  const [homeKit, awayKit] = m ? matchKits(m.home.primary_color, m.away.primary_color) : []
   return new ImageResponse(
     <div
       style={{
@@ -34,44 +36,76 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        background: '#0c0d10',
+        background: '#0b0b0c',
         color: '#fff',
-        padding: 64,
       }}
     >
-      <div style={{ display: 'flex', color: '#d4ff3a', fontSize: 36, fontWeight: 800, fontStyle: 'italic' }}>
-        THE SCOUT
-      </div>
-      {m ? (
+      {m && homeKit && awayKit ? (
+        // Both shirts, with the names and scores printed on.
+        <div style={{ display: 'flex', flex: 1 }}>
+          {(
+            [
+              [m.home.name, m.home_score, homeKit],
+              [m.away.name, m.away_score, awayKit],
+            ] as const
+          ).map(([name, score, kit], i) => (
+            <div
+              key={i}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 600,
+                padding: '0 40px',
+                background: kit,
+                color: printOn(kit),
+                textAlign: 'center',
+                fontWeight: 800,
+              }}
+            >
+              <span style={{ fontSize: name.length > 18 ? 40 : 54 }}>{name}</span>
+              {showScore && <span style={{ fontSize: 300, lineHeight: 1.05 }}>{score}</span>}
+            </div>
+          ))}
+        </div>
+      ) : (
         <div
           style={{
             display: 'flex',
             flex: 1,
-            flexDirection: 'column',
-            justifyContent: 'center',
             alignItems: 'center',
-            gap: 24,
+            padding: 64,
+            fontSize: 60,
+            fontWeight: 800,
           }}
         >
-          <div style={{ display: 'flex', fontSize: 30, color: 'rgba(255,255,255,0.7)' }}>
-            {[m.edition?.competition.name, m.round_label].filter(Boolean).join(' · ') || 'Match'}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 48, fontSize: 56, fontWeight: 800 }}>
-            <span>{m.home.name}</span>
-            <span style={{ fontSize: 130, color: '#d4ff3a' }}>
-              {showScore ? `${m.home_score}–${m.away_score}` : 'vs'}
-            </span>
-            <span>{m.away.name}</span>
-          </div>
-          <div style={{ display: 'flex', fontSize: 30, color: 'rgba(255,255,255,0.7)' }}>
-            {m.status === 'finished' ? `${STATUS.finished} · ${TRUST[m.trust]}` : STATUS[m.status]}
-          </div>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flex: 1, alignItems: 'center', fontSize: 60, fontWeight: 800 }}>
           Local football, verified.
         </div>
       )}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          height: 100,
+          padding: '0 64px',
+          fontSize: 30,
+        }}
+      >
+        <span style={{ color: 'rgba(255,255,255,0.8)' }}>
+          {m
+            ? [
+                m.edition?.competition.name,
+                m.round_label,
+                m.status === 'finished' ? `${STATUS.finished}, ${TRUST[m.trust]}` : STATUS[m.status],
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : ''}
+        </span>
+        <span style={{ fontSize: 38, fontWeight: 800 }}>The Scout</span>
+      </div>
     </div>,
     size,
   )

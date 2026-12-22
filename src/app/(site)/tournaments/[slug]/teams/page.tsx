@@ -23,7 +23,7 @@ export default async function EditionTeamsPage({ params }: { params: Promise<{ s
               <li key={team.id}>
                 <Link
                   href={`/teams/${team.slug}`}
-                  className="flex h-full flex-col items-center gap-3 rounded-3xl bg-white p-5 text-center ring-1 ring-ink/5 transition-transform hover:-translate-y-1"
+                  className="flex h-full flex-col items-center gap-3 rounded-3xl bg-white p-5 text-center ring-1 ring-ink/10"
                   style={{ boxShadow: `inset 0 4px 0 ${team.primary_color}` }}
                 >
                   <TeamBadge
@@ -33,9 +33,7 @@ export default async function EditionTeamsPage({ params }: { params: Promise<{ s
                     logoPath={team.logo_path}
                     size="lg"
                   />
-                  <span className="font-display text-lg font-extrabold uppercase leading-tight">
-                    {team.name}
-                  </span>
+                  <span className="font-display text-lg font-extrabold leading-tight">{team.name}</span>
                 </Link>
               </li>
             ))}

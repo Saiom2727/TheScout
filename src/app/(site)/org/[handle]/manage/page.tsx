@@ -47,19 +47,19 @@ export default async function ManageOrgPage({ params }: { params: Promise<{ hand
         </section>
         <section>
           <SectionTitle count={members.length}>Admins & roles</SectionTitle>
-          <ul className="mb-6 flex flex-col divide-y divide-ink/5 rounded-2xl bg-white ring-1 ring-ink/5">
+          <ul className="mb-6 flex flex-col divide-y divide-ink/10 rounded-2xl bg-white ring-1 ring-ink/10">
             {members.map((m) => (
               <li key={m.profile_id} className="flex items-center gap-3 p-3">
                 <Avatar name={m.profile.actor.display_name} color={m.profile.actor.avatar_color} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{m.profile.actor.display_name}</p>
-                  <p className="text-xs font-bold uppercase tracking-wider text-ink/65">{m.role}</p>
+                  <p className="text-xs font-medium capitalize text-ink/65">{m.role}</p>
                 </div>
                 {m.profile_id !== me.id && (
                   <ActionButton
                     action={removeOrgMember.bind(null, org.id, m.profile_id)}
                     confirm={`Remove @${m.profile.actor.handle} from ${org.actor.display_name}?`}
-                    className="rounded-full px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
+                    className="px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
                   >
                     Remove
                   </ActionButton>

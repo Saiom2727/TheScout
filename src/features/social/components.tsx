@@ -22,11 +22,7 @@ export function Composer({
   }, [state])
   const errors = state && !state.ok ? state.fieldErrors : undefined
   return (
-    <ActionForm
-      ref={formRef}
-      action={action}
-      className="rounded-3xl border border-ink/5 bg-white p-4 shadow-[0_8px_24px_-12px_rgba(12,13,16,0.12)]"
-    >
+    <ActionForm ref={formRef} action={action} className="rounded-3xl border border-ink/10 bg-white p-4">
       <label htmlFor="composer" className="sr-only">
         New post
       </label>
@@ -39,7 +35,7 @@ export function Composer({
         className="w-full resize-none bg-transparent text-base outline-none placeholder:text-ink/45"
       />
       {errors?.body && <p className="text-xs font-semibold text-live">{errors.body[0]}</p>}
-      <div className="mt-2 flex flex-wrap items-center justify-end gap-3 border-t border-ink/5 pt-3">
+      <div className="mt-2 flex flex-wrap items-center justify-end gap-3 border-t border-ink/15 pt-3">
         {postAs.length > 0 && (
           <label className="mr-auto flex items-center gap-2 text-sm text-ink/70">
             Post as
@@ -85,7 +81,7 @@ export function LikeButton({
       <Link
         href="/log-in"
         aria-label={label}
-        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-ink/70 hover:bg-ink/5"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-ink/70 hover:bg-ink/5"
       >
         <Heart className="size-4" aria-hidden /> {count}
       </Link>
@@ -103,7 +99,7 @@ export function LikeButton({
         })
       }
       className={cx(
-        'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-ink/5',
+        'inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-ink/5',
         state.liked ? 'text-live' : 'text-ink/70',
       )}
     >
@@ -118,7 +114,7 @@ export function CommentsLink({ postId, count }: { postId: string; count: number 
     <Link
       href={`/p/${postId}`}
       aria-label={`${count} comment${count === 1 ? '' : 's'}`}
-      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-ink/70 hover:bg-ink/5"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-ink/70 hover:bg-ink/5"
     >
       <MessageCircle className="size-4" aria-hidden /> {count}
     </Link>
@@ -151,7 +147,7 @@ export function PostMenu({ postId, body, canEdit }: { postId: string; body: stri
           <button
             type="button"
             disabled={pending}
-            className="rounded-full bg-ink px-4 py-1.5 text-sm font-bold text-white disabled:opacity-50"
+            className="bg-ink px-4 py-1.5 text-sm font-bold text-white disabled:opacity-50"
             onClick={() =>
               start(async () => {
                 const r = await editPost(postId, text)
@@ -164,7 +160,7 @@ export function PostMenu({ postId, body, canEdit }: { postId: string; body: stri
           </button>
           <button
             type="button"
-            className="rounded-full px-4 py-1.5 text-sm font-semibold text-ink/70 hover:bg-ink/5"
+            className="px-4 py-1.5 text-sm font-semibold text-ink/70 hover:bg-ink/5"
             onClick={() => setEditing(false)}
           >
             Cancel
@@ -228,7 +224,7 @@ export function CommentForm({ postId }: { postId: string }) {
           name="body"
           maxLength={1000}
           placeholder="Add a comment…"
-          className="h-11 min-w-0 flex-1 rounded-full border-2 border-ink/10 bg-white px-4 outline-none focus:border-ink"
+          className="h-11 min-w-0 flex-1 border-2 border-ink/10 bg-white px-4 outline-none focus:border-ink"
         />
         <SubmitButton size="sm" fullWidth={false} pendingText="…">
           Send

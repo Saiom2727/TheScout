@@ -94,8 +94,8 @@ export function PhotoCarousel({
             className="grid h-full w-full shrink-0 snap-center place-items-center bg-ink text-white"
           >
             <span className="flex flex-col items-center gap-2 text-center">
-              <Images className="size-8 text-volt" aria-hidden />
-              <span className="font-display text-2xl font-extrabold uppercase">+{more} more</span>
+              <Images className="size-8 text-white" aria-hidden />
+              <span className="font-display text-2xl font-extrabold">+{more} more</span>
               <span className="text-sm text-white/70">See the full album</span>
             </span>
           </Link>
@@ -104,7 +104,7 @@ export function PhotoCarousel({
 
       {slides > 1 && (
         <>
-          <span className="theme-fixed pointer-events-none absolute right-3 top-3 rounded-full bg-ink/60 px-2.5 py-1 text-xs font-bold tabular-nums text-white">
+          <span className="theme-fixed pointer-events-none absolute right-3 top-3 bg-ink/60 px-2.5 py-1 text-xs font-bold tabular-nums text-white">
             {Math.min(index, slides - 1) + 1}/{slides}
           </span>
           {index > 0 && (

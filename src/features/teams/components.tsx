@@ -44,7 +44,7 @@ export function TeamFields({
           defaultValue={defaults?.short_name ?? ''}
           maxLength={4}
           placeholder="RFC"
-          className="uppercase"
+          className=""
           errors={errors?.short_name}
         />
       </div>
@@ -139,7 +139,7 @@ export function AddSpotForm({ teamId, takenNumbers }: { teamId: string; takenNum
       <div
         role="radiogroup"
         aria-label="Role"
-        className="grid grid-cols-3 gap-1 rounded-full bg-ink/5 p-1 text-sm font-bold"
+        className="grid grid-cols-3 gap-1 bg-ink/5 p-1 text-sm font-bold"
       >
         {(['player', 'coach', 'staff'] as const).map((r) => (
           <button
@@ -148,7 +148,7 @@ export function AddSpotForm({ teamId, takenNumbers }: { teamId: string; takenNum
             role="radio"
             aria-checked={role === r}
             onClick={() => setRole(r)}
-            className={cx('rounded-full py-1.5 capitalize', role === r ? 'bg-ink text-white' : 'text-ink/70')}
+            className={cx('py-1.5 capitalize', role === r ? 'bg-ink text-white' : 'text-ink/70')}
           >
             {r}
           </button>
@@ -230,7 +230,7 @@ export function RosterSpotEditor({
   return (
     <details ref={ref} className="group">
       <summary
-        className="cursor-pointer list-none rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"
+        className="cursor-pointer list-none px-3 py-1.5 text-sm font-semibold hover:bg-ink/5"
         aria-label={`Edit ${spot.display_name}`}
       >
         Edit
@@ -341,7 +341,7 @@ export function CaptainPicker({
   const [pending, start] = useTransition()
   return (
     <form
-      className="mb-3 flex flex-wrap items-end gap-2 rounded-2xl bg-white p-3 ring-1 ring-ink/5"
+      className="mb-3 flex flex-wrap items-end gap-2 rounded-2xl bg-white p-3 ring-1 ring-ink/10"
       onSubmit={(ev) => {
         ev.preventDefault()
         start(async () => {
@@ -371,7 +371,7 @@ export function CaptainPicker({
       <button
         type="submit"
         disabled={pending || !value || value === current}
-        className="h-12 rounded-full bg-ink px-5 text-sm font-bold text-white disabled:opacity-40"
+        className="h-12 bg-ink px-5 text-sm font-bold text-white disabled:opacity-40"
       >
         {pending ? 'Saving…' : 'Set captain'}
       </button>

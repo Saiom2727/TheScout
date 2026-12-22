@@ -49,20 +49,14 @@ export default async function TournamentsPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      {/* Only the glow clips: the search suggestions hang below the header. */}
-      <section className="relative bg-ink text-white">
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -right-24 -top-24 size-96 rounded-full bg-volt/20 blur-3xl" />
-        </div>
-        <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-end md:justify-between">
+      <section>
+        <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-2 pt-10 sm:px-6 sm:pt-14 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="mb-3 font-display text-sm font-bold uppercase tracking-[0.3em] text-volt">
-              Tournaments
-            </p>
-            <h1 className="max-w-xl font-display text-5xl font-extrabold uppercase italic leading-[0.9] tracking-tight sm:text-7xl">
-              Every match. <span className="text-volt">Every goal.</span>
+            <p className="mb-2 text-sm font-semibold text-ink/65">Tournaments</p>
+            <h1 className="max-w-xl font-display text-5xl font-extrabold leading-[0.9] sm:text-7xl">
+              Every match. Every goal.
             </h1>
-            <p className="mt-4 max-w-md text-white/75">
+            <p className="mt-4 max-w-md text-ink/70">
               Host a tournament, enter teams, and log results live. Tables and top scorers update themselves.
             </p>
             <form className="mt-5 w-full" role="search">
@@ -74,7 +68,7 @@ export default async function TournamentsPage({ searchParams }: { searchParams: 
               />
             </form>
           </div>
-          <ButtonLink href="/tournaments/new" variant="volt" className="self-start md:self-auto">
+          <ButtonLink href="/tournaments/new" variant="primary" className="self-start md:self-auto">
             <Plus className="size-5" aria-hidden /> Host a tournament
           </ButtonLink>
         </div>

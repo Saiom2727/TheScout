@@ -86,15 +86,15 @@ export function ActionButton({
   )
 }
 
-/** Pill tabs; the longest matching href is active. */
-export function TabNav({ tabs, dark = false }: { tabs: { href: string; label: string }[]; dark?: boolean }) {
+/** Underlined tabs; the longest matching href is active. */
+export function TabNav({ tabs }: { tabs: { href: string; label: string }[] }) {
   const pathname = usePathname()
   const active = tabs
     .filter((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href
   return (
     <nav aria-label="Sections" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
-      <div className="flex w-max gap-1.5">
+      <div className="flex w-max min-w-full gap-6 border-b border-ink/15">
         {tabs.map((t) => {
           const on = t.href === active
           return (
@@ -104,14 +104,8 @@ export function TabNav({ tabs, dark = false }: { tabs: { href: string; label: st
               scroll={false}
               aria-current={on ? 'page' : undefined}
               className={cx(
-                'rounded-full px-4 py-2 font-display text-[15px] font-bold uppercase tracking-wide transition-colors',
-                dark
-                  ? on
-                    ? 'bg-volt text-ink'
-                    : 'text-white/75 hover:bg-white/10 hover:text-white'
-                  : on
-                    ? 'bg-ink text-white'
-                    : 'text-ink/65 hover:bg-ink/5 hover:text-ink',
+                '-mb-px border-b-[3px] py-2.5 text-base font-bold tracking-tight transition-colors',
+                on ? 'border-ink text-ink' : 'border-transparent text-ink/65 hover:text-ink',
               )}
             >
               {t.label}

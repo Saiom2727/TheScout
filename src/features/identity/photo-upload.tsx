@@ -102,10 +102,10 @@ export function PhotoUpload({
   }
 
   return (
-    <section className="mb-8 flex items-center gap-5 rounded-3xl bg-white p-5 ring-1 ring-ink/5">
-      <div className="relative">
+    <section className="mb-8 flex items-center gap-5 rounded-3xl bg-white p-5 ring-1 ring-ink/10">
+      <div className="relative shrink-0">
         {fit === 'contain' && preview ? (
-          <span aria-hidden>
+          <span aria-hidden className="shrink-0">
             <TeamBadge name={name} logoUrl={preview} tile={previewTile} size="xl" />
           </span>
         ) : (
@@ -113,16 +113,16 @@ export function PhotoUpload({
         )}
         {busy && (
           <span
-            className={`absolute inset-0 grid place-items-center bg-ink/50 ${square ? 'rounded-2xl' : 'rounded-full'}`}
+            className={`absolute inset-0 grid place-items-center bg-ink/50 ${square ? 'rounded-2xl' : ''}`}
           >
             <Loader2 className="size-6 animate-spin text-white" aria-hidden />
           </span>
         )}
       </div>
       <div className="flex flex-col gap-2">
-        <p className="font-display text-lg font-extrabold uppercase">{title}</p>
+        <p className="font-display text-lg font-extrabold">{title}</p>
         <div className="flex flex-wrap gap-2">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-bold text-white focus-within:ring-4 focus-within:ring-volt/60">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 bg-ink px-4 py-2 text-sm font-bold text-white focus-within:ring-4 focus-within:ring-ink/20">
             <Camera className="size-4" aria-hidden />
             {preview ? `Change ${noun}` : `Upload ${noun}`}
             <input
@@ -147,7 +147,7 @@ export function PhotoUpload({
               type="button"
               disabled={busy}
               onClick={() => void adjust()}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-ink/80 ring-1 ring-ink/15 hover:bg-ink/5"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-ink/80 ring-1 ring-ink/15 hover:bg-ink/5"
             >
               <Crop className="size-4" aria-hidden /> Adjust
             </button>
@@ -165,7 +165,7 @@ export function PhotoUpload({
                   )
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-live hover:bg-live/10"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-live hover:bg-live/10"
             >
               <Trash2 className="size-4" aria-hidden /> Remove
             </button>

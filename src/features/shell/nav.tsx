@@ -41,7 +41,7 @@ function Badge({ n }: { n?: number }) {
   if (!n) return null
   return (
     <span
-      className="ml-1 inline-grid min-w-5 place-items-center rounded-full bg-volt px-1 text-[11px] font-bold leading-5 text-ink"
+      className="ml-1 inline-grid min-w-5 place-items-center rounded-full bg-live px-1 text-[11px] font-bold leading-5 text-white"
       aria-label={`${n} unread`}
     >
       {n > 99 ? '99+' : n}
@@ -63,8 +63,8 @@ export function DesktopNav({ signedIn, unread = 0 }: { signedIn: boolean; unread
               href={item.href}
               aria-current={active ? 'page' : undefined}
               className={cx(
-                'inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors',
-                active ? 'bg-ink text-white' : 'text-ink/65 hover:bg-ink/5 hover:text-ink',
+                'inline-flex items-center px-4 py-2 text-sm font-semibold transition-colors',
+                active ? 'text-ink underline decoration-2 underline-offset-8' : 'text-ink/65 hover:text-ink',
               )}
             >
               {item.label}
@@ -93,17 +93,17 @@ export function MobileTabBar({ signedIn, unread = 0 }: { signedIn: boolean; unre
               href={item.href}
               aria-current={active ? 'page' : undefined}
               className={cx(
-                'relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-bold uppercase tracking-wider',
+                'relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold',
                 active ? 'text-ink' : 'text-ink/65',
               )}
             >
-              <span className={cx('grid h-7 w-11 place-items-center rounded-full', active && 'bg-volt')}>
+              <span className={cx('grid h-7 w-11 place-items-center rounded-full', active && 'text-ink')}>
                 <Icon className="size-[18px]" strokeWidth={active ? 2.5 : 2} aria-hidden />
               </span>
               {item.short ?? item.label}
               {item.badge ? (
                 <span
-                  className="absolute right-2 top-1.5 grid min-w-4 place-items-center rounded-full bg-live px-1 text-[9px] leading-4 text-white"
+                  className="absolute right-2 top-1.5 grid min-w-4 place-items-center bg-live px-1 text-[9px] leading-4 text-white"
                   aria-label={`${item.badge} unread`}
                 >
                   {item.badge}

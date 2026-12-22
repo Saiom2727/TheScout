@@ -68,7 +68,7 @@ export function PwaSupport() {
       className="fixed inset-x-3 bottom-[calc(6rem_+_env(safe-area-inset-bottom))] z-50 rounded-2xl bg-ink p-4 text-white shadow-xl md:bottom-6 md:left-auto md:right-6 md:max-w-sm"
     >
       <div className="flex items-center gap-3">
-        <Download className="size-5 shrink-0 text-volt" aria-hidden />
+        <Download className="size-5 shrink-0 text-white" aria-hidden />
         <p className="flex-1 text-sm">
           {installEvent
             ? 'Install The Scout for one-tap scoring and live results.'
@@ -80,7 +80,7 @@ export function PwaSupport() {
           <button
             type="button"
             onClick={() => void installEvent.prompt().finally(dismiss)}
-            className="rounded-full bg-volt px-3 py-1.5 text-sm font-bold text-ink"
+            className="bg-white px-3 py-1.5 text-sm font-bold text-ink"
           >
             Install
           </button>
@@ -90,7 +90,7 @@ export function PwaSupport() {
             type="button"
             aria-expanded={steps}
             onClick={() => setSteps(true)}
-            className="shrink-0 rounded-full bg-volt px-3 py-1.5 text-sm font-bold text-ink"
+            className="shrink-0 bg-white px-3 py-1.5 text-sm font-bold text-ink"
           >
             Show me how
           </button>
@@ -115,7 +115,7 @@ export function PwaSupport() {
           <li className="flex items-center gap-2">
             <StepNo n={1} />
             <span>
-              Tap the Share button <Share className="inline size-4 -translate-y-0.5 text-volt" aria-hidden />{' '}
+              Tap the Share button <Share className="inline size-4 -translate-y-0.5 text-white" aria-hidden />{' '}
               in the toolbar. If you can’t see it, tap <span aria-hidden>•••</span>
               <span className="sr-only">the More button</span> first.
             </span>
@@ -124,7 +124,7 @@ export function PwaSupport() {
             <StepNo n={2} />
             <span>
               Scroll down and tap “Add to Home Screen”{' '}
-              <SquarePlus className="inline size-4 -translate-y-0.5 text-volt" aria-hidden />
+              <SquarePlus className="inline size-4 -translate-y-0.5 text-white" aria-hidden />
             </span>
           </li>
           <li className="flex items-center gap-2">

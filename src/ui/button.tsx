@@ -1,22 +1,21 @@
 import Link from 'next/link'
 import { cx } from './cx'
 
-export type ButtonVariant = 'primary' | 'volt' | 'secondary' | 'outlineLight' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'light' | 'secondary' | 'ghost' | 'danger'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-full font-display font-bold uppercase tracking-wide ' +
+  'inline-flex items-center justify-center gap-2 font-bold ' +
   'transition-[background-color,border-color,transform] active:scale-[0.98] ' +
   'disabled:pointer-events-none disabled:opacity-50'
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-ink text-white hover:bg-ink-2',
-  volt: 'bg-volt text-ink hover:bg-volt-dim',
-  secondary: 'border-2 border-ink/15 bg-white text-ink hover:border-ink/40',
-  // For dark backgrounds (hero, scoreboards)
-  outlineLight: 'border-2 border-white/25 bg-transparent text-white hover:border-white/60',
-  ghost: 'text-ink/70 hover:bg-ink/5 hover:text-ink normal-case font-sans font-semibold tracking-normal',
-  danger: 'border-2 border-live/30 bg-white text-live hover:border-live',
+  // The main action on a dark background
+  light: 'bg-white text-ink hover:bg-white/85',
+  secondary: 'border border-ink/25 bg-white text-ink hover:border-ink',
+  ghost: 'text-ink/70 hover:bg-ink/5 hover:text-ink font-sans font-semibold',
+  danger: 'border border-live/40 bg-white text-live hover:border-live',
 }
 
 const sizes: Record<ButtonSize, string> = {

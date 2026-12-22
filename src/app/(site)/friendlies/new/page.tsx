@@ -16,12 +16,12 @@ export default async function LogFriendlyPage() {
     <div className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
       <PageHeading title="Log a friendly" kicker="Result" />
       {teams.length === 0 ? (
-        <div className="flex flex-col items-start gap-4 rounded-3xl bg-white p-6 ring-1 ring-ink/5">
+        <div className="flex flex-col items-start gap-4 rounded-3xl bg-white p-6 ring-1 ring-ink/10">
           <p className="text-sm text-ink/75">You need a team you run before you can log its results.</p>
           <ButtonLink href="/teams/new">Create a team</ButtonLink>
         </div>
       ) : (
-        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/10 sm:p-6">
           <LogFriendlyForm myTeams={teams.map((t) => ({ id: t.id, name: t.name }))} today={today} />
         </div>
       )}

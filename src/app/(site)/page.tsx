@@ -78,7 +78,7 @@ export default async function HomePage({
         <div className="mx-auto flex w-full min-w-0 max-w-[32rem] flex-col gap-6">
           {!before && (
             <>
-              <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none">
+              <h1 className="font-display text-4xl font-extrabold leading-none">
                 Hi, {me.displayName.split(' ')[0]}
               </h1>
               {myTeams.length > 0 && <TeamStrip teams={myTeams} />}
@@ -86,14 +86,11 @@ export default async function HomePage({
           )}
           <section aria-labelledby="latest-results" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="latest-results" className="font-display text-xl font-extrabold uppercase">
+              <h2 id="latest-results" className="font-display text-xl font-extrabold">
                 Latest results
               </h2>
               {hasScope && (
-                <nav
-                  aria-label="Filter results"
-                  className="flex gap-1 rounded-full bg-ink/5 p-1 text-sm font-semibold"
-                >
+                <nav aria-label="Filter results" className="flex gap-1 bg-ink/5 p-1 text-sm font-semibold">
                   {(
                     [
                       ['all', 'Everyone', '/'],
@@ -104,7 +101,7 @@ export default async function HomePage({
                       key={key}
                       href={href}
                       aria-current={(mine ? 'mine' : 'all') === key ? 'page' : undefined}
-                      className="rounded-full px-3 py-1 text-ink/65 aria-[current=page]:bg-white aria-[current=page]:text-ink aria-[current=page]:shadow-sm"
+                      className="px-3 py-1 text-ink/65 aria-[current=page]:bg-white aria-[current=page]:text-ink aria-[current=page]:shadow-sm"
                     >
                       {label}
                     </Link>
@@ -119,7 +116,7 @@ export default async function HomePage({
                     {i === dividerAt && (
                       <div role="separator" className="flex items-center gap-3 py-2 text-ink/65">
                         <span className="h-px flex-1 bg-ink/10" />
-                        <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+                        <span className="flex items-center gap-1.5 text-xs font-bold">
                           <CircleCheck className="size-4 text-success" aria-hidden /> You’re all caught up ·
                           older results
                         </span>
@@ -132,7 +129,7 @@ export default async function HomePage({
                 {olderHref ? (
                   <Link
                     href={olderHref}
-                    className="self-center rounded-full px-5 py-2 text-sm font-semibold text-ink/70 hover:bg-ink/5"
+                    className="self-center px-5 py-2 text-sm font-semibold text-ink/70 hover:bg-ink/5"
                   >
                     Show older results
                   </Link>
@@ -155,7 +152,7 @@ export default async function HomePage({
         </div>
       ) : (
         <div className="mx-auto flex w-full min-w-0 max-w-[32rem] flex-col gap-5">
-          <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none">Feed</h1>
+          <h1 className="font-display text-4xl font-extrabold leading-none">Feed</h1>
           {!before && <Composer postAs={postAs} />}
           {posts.length ? (
             <FeedList posts={posts} me={me} orgActorIds={postAs.map((p) => p.actorId)} moreHref={moreHref} />
@@ -177,21 +174,19 @@ export default async function HomePage({
       <aside className="mx-auto flex w-full max-w-[32rem] flex-col gap-6 lg:max-w-none">
         {!flags.social && (
           <section>
-            <h2 className="mb-3 font-display text-xl font-extrabold uppercase">Your tournaments</h2>
+            <h2 className="mb-3 font-display text-xl font-extrabold">Your tournaments</h2>
             {myEditions?.length ? (
               <ul className="flex flex-col gap-2">
                 {myEditions.map((s) => (
                   <li key={s.edition.slug}>
                     <Link
                       href={`/tournaments/${s.edition.slug}${s.role === 'organizer' ? '/manage' : ''}`}
-                      className="flex items-center justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/5 hover:ring-ink/20"
+                      className="flex items-center justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/10 hover:ring-ink/20"
                     >
                       <span className="min-w-0 truncate text-sm font-semibold">
                         {s.edition.competition.name} {s.edition.season_label}
                       </span>
-                      <span className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-ink/65">
-                        {s.role}
-                      </span>
+                      <span className="shrink-0 text-xs font-medium capitalize text-ink/65">{s.role}</span>
                     </Link>
                   </li>
                 ))}
@@ -211,7 +206,7 @@ export default async function HomePage({
         )}
         {(live as unknown as MatchRow[] | null)?.length ? (
           <section>
-            <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-extrabold uppercase">
+            <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-extrabold">
               <span className="live-dot" /> Live now
             </h2>
             <div className="flex flex-col gap-3">
@@ -222,7 +217,7 @@ export default async function HomePage({
           </section>
         ) : null}
         <section className="rounded-3xl bg-ink p-5 text-white">
-          <h2 className="font-display text-xl font-extrabold uppercase text-volt">Get started</h2>
+          <h2 className="font-display text-xl font-extrabold text-white">Get started</h2>
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             <li>
               <Link href="/tournaments/new" className="flex items-center gap-2 hover:underline">
@@ -275,7 +270,7 @@ function TeamStrip({
             <Link href={`/teams/${t.slug}`} className="flex flex-col items-center gap-1.5 text-center">
               {/* A block box: as an inline span, an image logo's baseline added
                   descender space and made its ring taller than a monogram's. */}
-              <span className="flex rounded-[1.1rem] p-0.5 ring-2 ring-volt">
+              <span className="flex p-0.5 ring-2 ring-ink">
                 <TeamBadge
                   name={t.name}
                   shortName={t.short_name}
@@ -290,7 +285,7 @@ function TeamStrip({
         ))}
         <li className="w-[4.5rem] shrink-0">
           <Link href="/teams/new" className="flex flex-col items-center gap-1.5 text-center text-ink/65">
-            <span className="grid size-[4.25rem] place-items-center rounded-[1.1rem] border-2 border-dashed border-ink/15">
+            <span className="grid size-[4.25rem] place-items-center border border-ink/30">
               <Plus className="size-5" aria-hidden />
             </span>
             <span className="text-xs font-semibold">New</span>

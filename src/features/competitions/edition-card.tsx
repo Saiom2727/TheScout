@@ -1,8 +1,10 @@
 import { IntentLink as Link } from '@/ui/link'
-import { CalendarDays, Clock, MapPin, Shirt, Users } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Users } from 'lucide-react'
 import { formatTime } from '@/lib/format-time'
 import { cx } from '@/ui/cx'
-import { Avatar, Chip } from '@/ui/misc'
+import { Fabric } from '@/ui/fabric'
+import { fitWords } from '@/ui/kit'
+import { Chip } from '@/ui/misc'
 import { editionPhase } from './queries'
 
 /** Columns an EditionCard needs. `next` is the next scheduled fixture (see withNextFixture). */
@@ -38,7 +40,7 @@ export function PhaseChip({
       </Chip>
     )
   if (phase === 'completed') return <Chip>Completed</Chip>
-  return <Chip tone="volt">Upcoming</Chip>
+  return <Chip tone="strong">Upcoming</Chip>
 }
 
 /** "Registration open/closed" while a tournament hasn't finished. */
@@ -107,47 +109,27 @@ export function EditionCard({
   const next = e.next?.[0]?.kickoff_at
   const side = sideLabel(e.team_size)
   return (
-    <Link
-      href={`/tournaments/${e.slug}`}
-      className="group relative flex flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-ink/5 transition-transform hover:-translate-y-1 hover:ring-ink/15"
-    >
-      <div
-        className="theme-fixed relative flex items-start justify-between gap-3 overflow-hidden px-5 pb-10 pt-5"
-        style={{ background: `linear-gradient(135deg, ${e.primary_color} 0%, #0c0d10 85%)` }}
-      >
-        <div className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-white/10 blur-2xl" />
-        <div className="relative flex flex-wrap gap-1.5">
+    <Link href={`/tournaments/${e.slug}`} className="group flex flex-col">
+      <Fabric color={e.primary_color} className="@container flex h-36 items-end px-8 pb-4">
+        <h3
+          className="line-clamp-3 font-display font-extrabold leading-[1.1] [overflow-wrap:anywhere] group-hover:underline"
+          style={{ fontSize: fitWords(e.competition.name, '100cqw', '1.7rem') }}
+        >
+          {e.competition.name}
+        </h3>
+      </Fabric>
+      <div className="flex flex-1 flex-col gap-2.5 pt-3">
+        <div className="flex flex-wrap items-center gap-1.5">
           <PhaseChip edition={e} />
           {e.registration_open !== undefined && (
-            <RegistrationChip
-              edition={{ ...e, registration_open: e.registration_open }}
-              className={e.registration_open ? 'bg-volt text-ink' : 'bg-white/15 text-white'}
-            />
+            <RegistrationChip edition={{ ...e, registration_open: e.registration_open }} />
           )}
         </div>
-        {side && (
-          <span className="relative inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
-            <Shirt className="size-3.5" aria-hidden /> {side}
-          </span>
-        )}
-      </div>
-      <div className="-mt-7 flex flex-1 flex-col gap-4 px-5 pb-5">
-        <Avatar
-          name={e.competition.name}
-          color={e.primary_color}
-          size="lg"
-          square
-          className="relative ring-4 ring-white"
-        />
-        <div>
-          <h3 className="font-display text-2xl font-extrabold uppercase leading-none tracking-tight group-hover:underline">
-            {e.competition.name}
-          </h3>
-          <p className="mt-1 text-xs font-bold uppercase tracking-wider text-ink/65">
-            {e.season_label} · {FORMAT_LABEL[e.format]}
-          </p>
-        </div>
-        <ul className="mt-auto grid gap-1.5 text-sm text-ink/75">
+        <p className="text-sm font-semibold">
+          {e.season_label} · {FORMAT_LABEL[e.format]}
+          {side && ` · ${side}`}
+        </p>
+        <ul className="grid gap-1.5 text-sm text-ink/75">
           <li className="flex items-center gap-2">
             <CalendarDays className="size-4 shrink-0" aria-hidden />
             <span>

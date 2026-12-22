@@ -12,13 +12,13 @@ export default function GlobalError({
       <body
         style={{
           fontFamily: 'system-ui, sans-serif',
-          background: '#f4f4ef',
-          color: '#0c0d10',
+          background: '#ffffff',
+          color: '#0b0b0c',
           padding: '4rem 1rem',
         }}
       >
         <main style={{ maxWidth: 560, margin: '0 auto' }}>
-          <h1 style={{ fontSize: 32, fontWeight: 800, textTransform: 'uppercase' }}>Something went wrong</h1>
+          <h1 style={{ fontSize: 32, fontWeight: 800 }}>Something went wrong</h1>
           <p>The Scout couldn’t load. Try again in a moment.</p>
           {error.digest && (
             <p style={{ fontFamily: 'monospace', fontSize: 12, opacity: 0.5 }}>Ref: {error.digest}</p>
@@ -28,8 +28,8 @@ export default function GlobalError({
             style={{
               marginTop: 16,
               padding: '10px 20px',
-              borderRadius: 999,
-              background: '#0c0d10',
+              borderRadius: 2,
+              background: '#0b0b0c',
               color: '#fff',
               border: 0,
               fontWeight: 700,

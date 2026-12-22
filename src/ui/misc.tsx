@@ -5,7 +5,7 @@ import { cx } from './cx'
 /** Monogram avatar for a person or organisation (no photos yet). */
 export function Avatar({
   name,
-  color = '#0c0d10',
+  color = '#0b0b0c',
   size = 'md',
   square = false,
   className,
@@ -19,7 +19,7 @@ export function Avatar({
   className?: string
 }) {
   const sizes = {
-    xs: 'size-6 text-[10px]',
+    xs: 'size-6 text-xs',
     sm: 'size-8 text-xs',
     md: 'size-10 text-sm',
     lg: 'size-16 text-xl',
@@ -43,7 +43,7 @@ export function Avatar({
         loading="lazy"
         className={cx(
           'inline-block shrink-0 object-cover ring-1 ring-ink/10',
-          square ? 'rounded-2xl' : 'rounded-full',
+          square ? 'rounded-2xl' : '',
           sizes[size],
           className,
         )}
@@ -54,8 +54,8 @@ export function Avatar({
     <span
       aria-hidden
       className={cx(
-        'inline-grid shrink-0 place-items-center font-display font-extrabold italic ring-1 ring-ink/10',
-        square ? 'rounded-2xl' : 'rounded-full',
+        'inline-grid shrink-0 place-items-center font-display font-extrabold ring-1 ring-ink/10',
+        square ? 'rounded-2xl' : '',
         sizes[size],
         className,
       )}
@@ -72,22 +72,18 @@ export function Chip({
   className,
 }: {
   children: React.ReactNode
-  tone?: 'muted' | 'volt' | 'ink' | 'live'
+  tone?: 'muted' | 'strong' | 'ink' | 'live'
   className?: string
 }) {
   const tones = {
     muted: 'bg-ink/5 text-ink/70',
-    volt: 'bg-volt text-ink',
+    strong: 'bg-ink/10 text-ink',
     ink: 'bg-ink text-white',
     live: 'bg-live/10 text-live',
   }
   return (
     <span
-      className={cx(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider',
-        tones[tone],
-        className,
-      )}
+      className={cx('inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold', tones[tone], className)}
     >
       {children}
     </span>
@@ -106,11 +102,9 @@ export function EmptyState({
   children?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-ink/10 px-6 py-12 text-center">
-      {icon && (
-        <div className="mb-3 grid size-14 place-items-center rounded-2xl bg-volt text-ink">{icon}</div>
-      )}
-      <p className="font-display text-xl font-extrabold uppercase">{title}</p>
+    <div className="flex flex-col items-center rounded-3xl border border-ink/15 px-6 py-12 text-center">
+      {icon && <div className="mb-3 text-ink">{icon}</div>}
+      <p className="font-display text-xl font-extrabold">{title}</p>
       {hint && <p className="mt-1 max-w-sm text-sm text-ink/65">{hint}</p>}
       {children && <div className="mt-5">{children}</div>}
     </div>
@@ -129,12 +123,8 @@ export function PageHeading({
   return (
     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        {kicker && (
-          <p className="font-display text-sm font-bold uppercase tracking-[0.25em] text-ink/65">{kicker}</p>
-        )}
-        <h1 className="font-display text-5xl font-extrabold uppercase italic leading-none tracking-tight">
-          {title}
-        </h1>
+        {kicker && <p className="font-display text-sm font-bold text-ink/65">{kicker}</p>}
+        <h1 className="font-display text-4xl font-extrabold leading-none sm:text-5xl">{title}</h1>
       </div>
       {children}
     </div>
@@ -143,7 +133,7 @@ export function PageHeading({
 
 export function SectionTitle({ children, count }: { children: React.ReactNode; count?: number }) {
   return (
-    <h2 className="mb-4 flex items-center gap-2 font-display text-2xl font-extrabold uppercase tracking-wide">
+    <h2 className="mb-4 flex items-center gap-2 font-display text-2xl font-extrabold">
       {children}
       {count != null && <span className="text-ink/40">{count}</span>}
     </h2>

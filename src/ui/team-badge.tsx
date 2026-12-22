@@ -5,7 +5,7 @@ import { cx } from './cx'
 
 const SIZES = {
   xs: 'size-6 text-[9px] rounded-md',
-  sm: 'size-8 text-[11px] rounded-lg',
+  sm: 'size-8 text-xs rounded-lg',
   md: 'size-11 text-sm rounded-xl',
   lg: 'size-16 text-xl rounded-2xl',
   xl: 'size-24 text-3xl rounded-3xl',
@@ -17,7 +17,7 @@ export function TeamBadge({
   shortName,
   logoUrl,
   logoPath,
-  color = '#0c0d10',
+  color = '#0b0b0c',
   size = 'md',
   tile,
   className,
@@ -62,7 +62,7 @@ export function TeamBadge({
       aria-label={`${name} badge`}
       className={cx(
         SIZES[size],
-        'inline-grid shrink-0 place-items-center font-display font-extrabold italic leading-none ring-1 ring-ink/10',
+        'inline-grid shrink-0 place-items-center font-display font-extrabold leading-none ring-1 ring-ink/10',
         className,
       )}
       style={{ background: color, color: readableOn(color) }}

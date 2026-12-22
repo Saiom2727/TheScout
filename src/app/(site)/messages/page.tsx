@@ -29,7 +29,7 @@ export default async function MessagesPage() {
             <li key={c.conversation_id}>
               <Link
                 href={`/messages/${c.conversation_id}`}
-                className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/5 hover:ring-ink/20"
+                className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/10 hover:ring-ink/20"
               >
                 <Avatar name={c.other_name} color={c.other_color} />
                 <div className="min-w-0 flex-1">
@@ -46,7 +46,7 @@ export default async function MessagesPage() {
                   <LocalTime iso={c.last_message_at} mode="ago" />
                   {c.unread > 0 && (
                     <span
-                      className="grid min-w-5 place-items-center rounded-full bg-volt px-1.5 font-bold text-ink"
+                      className="grid min-w-5 place-items-center bg-ink px-1.5 font-bold text-white"
                       aria-label={`${c.unread} unread`}
                     >
                       {c.unread}

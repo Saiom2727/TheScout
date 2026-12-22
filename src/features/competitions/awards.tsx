@@ -3,6 +3,8 @@ import { Crown, Footprints, Goal, Share2, Shield, Star, Swords, Trophy } from 'l
 import type { TournamentAwards } from '@/lib/sports/awards'
 import type { PlayerStatRow } from '@/lib/sports/standings'
 import type { TeamLite } from '@/lib/sports/types'
+import { Fabric } from '@/ui/fabric'
+import { fitWords } from '@/ui/kit'
 import { TeamBadge } from '@/ui/team-badge'
 
 /** Shown at the top of a concluded tournament: champion + award cards. */
@@ -24,47 +26,50 @@ export function AwardsSummary({
   return (
     <section aria-label="Tournament summary" className="flex flex-col gap-4">
       {champion && (
-        <div
-          className="relative isolate flex items-center gap-5 overflow-hidden rounded-3xl bg-ink p-6 text-white sm:p-8"
-          style={{ boxShadow: `inset 0 6px 0 ${champion.primary_color}` }}
+        <Fabric
+          color={champion.primary_color}
+          className="@container flex items-center gap-5 px-9 py-8 sm:py-12"
         >
-          <div
-            className="pointer-events-none absolute inset-0 -z-10 opacity-40"
-            style={{
-              background: `radial-gradient(70% 140% at 0% 0%, ${champion.primary_color}, transparent 70%)`,
-            }}
-          />
-          <TeamBadge
-            name={champion.name}
-            shortName={champion.short_name}
-            color={champion.primary_color}
-            logoPath={champion.logo_path}
-            size="xl"
-          />
+          {champion.logo_path && (
+            <TeamBadge
+              name={champion.name}
+              shortName={champion.short_name}
+              color={champion.primary_color}
+              logoPath={champion.logo_path}
+              size="xl"
+            />
+          )}
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-volt">
+            <p className="flex items-center gap-1.5 text-base font-bold">
               <Trophy className="size-4" aria-hidden /> Champions
             </p>
             <Link
               href={`/teams/${champion.slug}`}
-              className="block font-display text-4xl font-extrabold uppercase italic leading-none hover:underline sm:text-5xl"
+              className="block font-display font-black leading-[0.95] hover:underline"
+              style={{
+                fontSize: fitWords(
+                  champion.name,
+                  champion.logo_path ? '100cqw - 7.25rem' : '100cqw',
+                  'min(13cqw, 5rem)',
+                ),
+              }}
             >
               {champion.name}
             </Link>
             {awards.runnerUp && (
-              <p className="mt-2 text-sm text-white/75">Runners-up: {awards.runnerUp.name}</p>
+              <p className="mt-2 text-sm font-semibold">Runners-up: {awards.runnerUp.name}</p>
             )}
             {shareBase && (
               <Link
                 href={`${shareBase}/champion`}
                 aria-label="Share card: Champions"
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-volt px-4 py-2 font-display text-sm font-bold uppercase text-ink"
+                className="mt-4 inline-flex items-center gap-1.5 relative z-[2] bg-[#0b0b0c] px-4 py-2 text-sm font-bold text-white"
               >
                 <Share2 className="size-4" aria-hidden /> Share card
               </Link>
             )}
           </div>
-        </div>
+        </Fabric>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <PlayerAward
@@ -130,7 +135,7 @@ export function AwardsSummary({
             ).map(([k, v]) => (
               <div key={k}>
                 <dd className="font-display text-3xl font-extrabold tabular-nums">{v}</dd>
-                <dt className="text-[10px] font-bold uppercase tracking-widest text-ink/65">{k}</dt>
+                <dt className="text-xs font-medium text-ink/65">{k}</dt>
               </div>
             ))}
           </dl>
@@ -158,12 +163,10 @@ function Card({
   return (
     <div
       className={
-        dark
-          ? 'flex flex-col rounded-3xl bg-volt p-5'
-          : 'flex flex-col rounded-3xl bg-white p-5 ring-1 ring-ink/5'
+        dark ? 'flex flex-col bg-ink/5 p-5' : 'flex flex-col rounded-3xl bg-white p-5 ring-1 ring-ink/10'
       }
     >
-      <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-ink/70">
+      <h3 className="mb-3 flex items-center gap-1.5 text-xs font-medium text-ink/70">
         {icon} {title}
       </h3>
       <div className="flex-1">{children}</div>
@@ -172,7 +175,7 @@ function Card({
           href={share.href}
           aria-label={`Share card: ${share.label}`}
           className={
-            'mt-4 inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wider ' +
+            'mt-4 inline-flex items-center gap-1.5 self-start px-3 py-1.5 text-xs font-bold ' +
             (dark ? 'bg-ink text-white hover:bg-ink-2' : 'bg-ink/5 text-ink hover:bg-ink/10')
           }
         >
@@ -222,7 +225,7 @@ function PlayerAward({
                       size="xs"
                     />
                   )}
-                  <span className="min-w-0 flex-1 truncate font-display text-xl font-extrabold uppercase">
+                  <span className="min-w-0 flex-1 truncate font-display text-xl font-extrabold">
                     {r.name}
                   </span>
                 </li>
@@ -263,7 +266,7 @@ function TeamAwardCard({
           size="md"
         />
         <div className="min-w-0">
-          <p className="truncate font-display text-xl font-extrabold uppercase">{team.name}</p>
+          <p className="truncate font-display text-xl font-extrabold">{team.name}</p>
           <p className="text-sm text-ink/70">{text}</p>
         </div>
       </div>

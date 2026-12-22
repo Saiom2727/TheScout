@@ -77,14 +77,14 @@ export function ConfirmHost() {
             <span
               className={cx(
                 'grid size-10 shrink-0 place-items-center rounded-full',
-                req.danger ? 'bg-live/10 text-live' : 'bg-volt text-ink',
+                req.danger ? 'bg-live/10 text-live' : 'bg-ink/5 text-ink',
               )}
               aria-hidden
             >
               <AlertTriangle className="size-5" />
             </span>
             <div className="min-w-0">
-              <h2 id="confirm-title" className="font-display text-xl font-extrabold uppercase leading-tight">
+              <h2 id="confirm-title" className="font-display text-xl font-extrabold leading-tight">
                 {req.title ?? 'Are you sure?'}
               </h2>
               <p id="confirm-message" className="mt-1 text-sm text-ink/75">
@@ -97,7 +97,7 @@ export function ConfirmHost() {
               type="button"
               autoFocus
               onClick={() => answer(false)}
-              className="h-11 rounded-full px-5 text-sm font-bold text-ink/75 hover:bg-ink/5"
+              className="h-11 px-5 text-sm font-bold text-ink/75 hover:bg-ink/5"
             >
               {req.cancelLabel ?? 'Cancel'}
             </button>
@@ -106,7 +106,7 @@ export function ConfirmHost() {
               data-confirm-ok
               onClick={() => answer(true)}
               className={cx(
-                'h-11 rounded-full px-5 text-sm font-bold',
+                'h-11 px-5 text-sm font-bold',
                 req.danger ? 'bg-live text-white hover:bg-live/90' : 'bg-ink text-white hover:bg-ink-2',
               )}
             >

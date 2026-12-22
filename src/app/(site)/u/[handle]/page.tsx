@@ -2,7 +2,6 @@ import { flags } from '@/lib/flags'
 import type { Metadata } from 'next'
 import { IntentLink as Link } from '@/ui/link'
 import { avatarUrl } from '@/lib/avatar'
-import { luminance } from '@/ui/color'
 import { notFound } from 'next/navigation'
 import { MapPin, Pencil } from 'lucide-react'
 import { getMe } from '@/lib/auth/viewer'
@@ -24,7 +23,10 @@ import { MessageButton } from '@/features/messaging/components'
 import { FeedList } from '@/features/social/post-card'
 import { getFeed } from '@/features/social/queries'
 import { ButtonLink } from '@/ui/button'
-import { Avatar, Chip, EmptyState, SectionTitle } from '@/ui/misc'
+import { Chip, EmptyState, SectionTitle } from '@/ui/misc'
+import { cx } from '@/ui/cx'
+import { shirtName } from '@/ui/kit'
+import { Shirt } from '@/ui/shirt'
 import { TeamBadge } from '@/ui/team-badge'
 
 export async function generateMetadata({
@@ -82,110 +84,104 @@ export default async function PersonPage({
     )
   })
   const teamNames = new Map(playerSpots.map((m) => [m.team.id, m.team.name]))
-  // Near-black default colour → use the brand volt so the banner still has life.
-  const tint = luminance(actor.avatar_color) < 0.01 ? '#c6f432' : actor.avatar_color
+  // The shirt they wear now; without a team, a plain one in their own colour.
+  const shirtTeam = playerSpots.find((m) => m.status === 'active')
+  const photo = avatarUrl(actor.avatar_path)
   const current = memberships.filter((m) => m.status === 'active')
   const former = memberships.filter((m) => m.status !== 'active')
 
   return (
     <div>
       {isMe && saved === '1' && (
-        <p role="status" className="bg-volt px-4 py-2 text-center text-sm font-semibold text-ink">
+        <p role="status" className="bg-white px-4 py-2 text-center text-sm font-semibold text-ink">
           Profile saved.
         </p>
       )}
-      <header>
-        {/* Team-colour banner; the profile card overlaps its lower edge. */}
-        <div
-          aria-hidden
-          className="h-36 sm:h-48"
-          style={{
-            backgroundColor: tint,
-            backgroundImage:
-              'repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.12) 0 24px, transparent 24px 48px)',
-          }}
-        />
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="relative -mt-16 rounded-3xl bg-white px-5 pb-6 shadow-[0_10px_30px_rgb(12_13_16/0.08)] ring-1 ring-ink/5 sm:-mt-20 sm:px-10 sm:pb-8">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-7">
-              <Avatar
-                name={actor.display_name}
-                color={actor.avatar_color}
-                src={avatarUrl(actor.avatar_path)}
-                size="xl"
-                className="-mt-14 size-28 ring-[6px] ring-white sm:-mt-16 sm:size-36"
-              />
-              <div className="min-w-0 flex-1 sm:pb-1">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <h1 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight sm:text-5xl">
-                    {actor.display_name}
-                  </h1>
-                  {roles.map((r) => (
-                    <Chip key={r} tone="volt">
-                      {r}
-                    </Chip>
-                  ))}
-                </div>
-                <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink/65">
-                  <span>
-                    @{actor.handle}
-                    {profile.primary_position &&
-                      ` · ${POSITION_LABELS[profile.primary_position].replace(/s$/, '')}`}
-                  </span>
-                  {(profile.city || profile.country) && (
-                    <span className="flex items-center gap-1">
-                      <MapPin className="size-4" aria-hidden />
-                      {[profile.city, profile.country].filter(Boolean).join(', ')}
-                    </span>
-                  )}
-                </p>
+      {/* The shirt is the picture; the photo, when there is one, is a card tucked over its hem. */}
+      <header className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end lg:gap-14 lg:px-6 lg:pt-8">
+        <div className="studio relative">
+          <Shirt
+            detail
+            color={shirtTeam?.team.primary_color ?? actor.avatar_color}
+            name={shirtName(actor.display_name)}
+            number={shirtTeam?.jersey_number}
+            className="mx-auto w-[min(92vw,27rem)] pt-3 drop-shadow-[0_18px_18px_rgb(0_0_0/0.28)] lg:w-full lg:max-w-[30rem]"
+          />
+          {photo && (
+            // eslint-disable-next-line @next/next/no-img-element -- small public storage image; no optimiser needed
+            <img
+              src={photo}
+              alt=""
+              className="absolute -bottom-20 left-4 h-[186px] w-[148px] border-[5px] border-white object-cover shadow-[0_8px_24px_rgb(0_0_0/0.3)] sm:left-6 lg:-bottom-5 lg:-left-5"
+              style={{ background: actor.avatar_color }}
+            />
+          )}
+        </div>
+        <div className="px-4 pt-4 sm:px-6 lg:px-0 lg:pb-2 lg:pt-0">
+          <div className={cx('min-w-0', photo && 'min-h-20 pl-[164px] lg:min-h-0 lg:pl-0')}>
+            <h1 className="font-display text-4xl font-extrabold leading-[0.95] [overflow-wrap:anywhere] sm:text-6xl">
+              {actor.display_name}
+            </h1>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink/65">
+              <span>
+                @{actor.handle}
+                {profile.primary_position &&
+                  ` · ${POSITION_LABELS[profile.primary_position].replace(/s$/, '')}`}
+              </span>
+              {(profile.city || profile.country) && (
+                <span className="flex items-center gap-1">
+                  <MapPin className="size-4" aria-hidden />
+                  {[profile.city, profile.country].filter(Boolean).join(', ')}
+                </span>
+              )}
+            </p>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {roles.map((r) => (
+              <Chip key={r} tone="strong" className="capitalize">
+                {r}
+              </Chip>
+            ))}
+          </div>
+          {actor.bio && <p className="mt-4 max-w-2xl text-ink/80">{actor.bio}</p>}
+          <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3 border-t border-ink/15 pt-4">
+            {[
+              ['Goals', totals.goals],
+              ['Assists', totals.assists],
+              ...(flags.social
+                ? [
+                    ['Followers', counts.followers],
+                    ['Following', counts.following],
+                  ]
+                : [['Cards', totals.yellow + totals.red]]),
+            ].map(([k, v]) => (
+              <div key={k} className="flex flex-col-reverse">
+                <dt className="mt-1 text-sm text-ink/65">{k}</dt>
+                <dd className="font-display text-6xl font-black leading-none tabular-nums">{v}</dd>
               </div>
-              <div className="flex flex-wrap gap-2 sm:pb-2">
-                {isMe ? (
-                  <>
-                    <ButtonLink href={`/share/player/${actor.handle}`} variant="volt" size="sm">
-                      Share card
-                    </ButtonLink>
-                    <ButtonLink href="/settings/profile" variant="primary" size="sm">
-                      <Pencil className="size-4" aria-hidden /> Edit profile
-                    </ButtonLink>
-                  </>
-                ) : (
-                  flags.social && (
-                    <>
-                      <FollowButton actorId={actor.id} following={following} signedIn={!!me} />
-                      {me && <MessageButton profileId={profile.id} />}
-                    </>
-                  )
-                )}
-              </div>
-            </div>
-            {actor.bio && <p className="mt-4 max-w-2xl text-ink/80">{actor.bio}</p>}
-            <div className="mt-6 flex flex-col gap-4 border-t border-ink/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <dl className="flex flex-wrap gap-2 sm:gap-3">
-                {[
-                  ...(flags.social
-                    ? [
-                        ['Followers', counts.followers],
-                        ['Following', counts.following],
-                      ]
-                    : [['Cards', totals.yellow + totals.red]]),
-                  ['Goals', totals.goals],
-                  ['Assists', totals.assists],
-                ].map(([k, v]) => (
-                  <div
-                    key={k}
-                    className="flex min-w-24 flex-col-reverse rounded-2xl bg-paper px-4 py-3 sm:min-w-28 sm:px-5"
-                  >
-                    <dt className="text-[11px] font-bold uppercase tracking-widest text-ink/65">{k}</dt>
-                    <dd className="font-display text-4xl font-extrabold tabular-nums leading-none">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="text-xs text-ink/65 sm:max-w-56 sm:text-right">
-                Verified tournament results and confirmed friendlies only.
-              </p>
-            </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-[13px] text-ink/65">
+            Verified tournament results and confirmed friendlies only.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2 empty:hidden">
+            {isMe ? (
+              <>
+                <ButtonLink href={`/share/player/${actor.handle}`} variant="primary" size="sm">
+                  Share card
+                </ButtonLink>
+                <ButtonLink href="/settings/profile" variant="secondary" size="sm">
+                  <Pencil className="size-4" aria-hidden /> Edit profile
+                </ButtonLink>
+              </>
+            ) : (
+              flags.social && (
+                <>
+                  <FollowButton actorId={actor.id} following={following} signedIn={!!me} />
+                  {me && <MessageButton profileId={profile.id} />}
+                </>
+              )
+            )}
           </div>
         </div>
       </header>
@@ -208,12 +204,12 @@ export default async function PersonPage({
             {current.length === 0 && former.length === 0 ? (
               <p className="text-sm text-ink/65">Not on any team yet.</p>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col border-b border-ink/15">
                 {[...current, ...former].map((m) => (
                   <li key={m.id}>
                     <Link
                       href={`/teams/${m.team.slug}`}
-                      className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/5 hover:ring-ink/20"
+                      className="flex items-center gap-3 border-t border-ink/15 py-3 hover:bg-ink/[0.03]"
                     >
                       <TeamBadge
                         name={m.team.name}
@@ -224,7 +220,7 @@ export default async function PersonPage({
                       />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{m.team.name}</p>
-                        <p className="text-xs font-bold uppercase tracking-wider text-ink/65">
+                        <p className="text-xs font-medium text-ink/65">
                           {m.role === 'player'
                             ? [
                                 'Player',
@@ -244,9 +240,9 @@ export default async function PersonPage({
               </ul>
             )}
           </section>
-          <section className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
-            <h2 className="font-display text-xl font-extrabold uppercase">Match record</h2>
-            <dl className="mt-3 grid grid-cols-4 gap-2 text-center">
+          <section>
+            <h2 className="font-display text-2xl font-extrabold">Match record</h2>
+            <dl className="mt-3 grid grid-cols-4 gap-2 border-t border-ink/15 pt-3">
               {[
                 ['Goals', totals.goals],
                 ['Assists', totals.assists],
@@ -255,7 +251,7 @@ export default async function PersonPage({
               ].map(([k, v]) => (
                 <div key={k}>
                   <dd className="font-display text-2xl font-extrabold tabular-nums">{v}</dd>
-                  <dt className="text-[10px] font-bold uppercase tracking-widest text-ink/65">{k}</dt>
+                  <dt className="text-xs font-medium text-ink/65">{k}</dt>
                 </div>
               ))}
             </dl>

@@ -26,7 +26,7 @@ const ROLES = ['player', 'coach', 'referee', 'scout'] as const
 const ROLE_PLURAL = { player: 'Players', coach: 'Coaches', referee: 'Referees', scout: 'Scouts' } as const
 // One tint per role so a card says who someone is at a glance.
 const ROLE_TONE: Record<string, string> = {
-  player: 'bg-volt text-[#0c0d10]',
+  player: 'bg-ink/10 text-ink',
   coach: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
   referee: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
   scout: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300',
@@ -69,7 +69,7 @@ export default async function DiscoverPage({
     let rows = data ?? []
     if (role) rows = rows.filter((a) => a.profile?.person_roles.some((r) => r.role === role))
     results = rows.length ? (
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((a) => {
           const city = a.profile?.city
           const position = a.profile?.primary_position
@@ -77,13 +77,8 @@ export default async function DiscoverPage({
             <li key={a.id}>
               <Link
                 href={`/u/${a.handle}`}
-                className="group relative flex h-full items-center gap-4 overflow-hidden rounded-3xl bg-white p-4 pl-5 ring-1 ring-ink/5 hover:ring-ink/20"
+                className="group relative flex h-full items-center gap-4 border-t border-ink/15 py-4"
               >
-                <span
-                  aria-hidden
-                  className="absolute inset-y-0 left-0 w-1.5"
-                  style={{ background: a.avatar_color }}
-                />
                 <Avatar
                   name={a.display_name}
                   color={a.avatar_color}
@@ -91,7 +86,7 @@ export default async function DiscoverPage({
                   size="lg"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-display text-xl font-extrabold uppercase italic leading-none tracking-tight group-hover:underline">
+                  <p className="truncate font-display text-xl font-extrabold leading-none group-hover:underline">
                     {a.display_name}
                   </p>
                   <p className="mt-1 truncate text-sm text-ink/65">@{a.handle}</p>
@@ -100,7 +95,7 @@ export default async function DiscoverPage({
                       <span
                         key={r.role}
                         className={cx(
-                          'rounded-full px-2 py-0.5 text-[11px] font-bold capitalize',
+                          'px-2 py-0.5 text-xs font-bold capitalize',
                           ROLE_TONE[r.role] ?? 'bg-ink/5 text-ink/70',
                         )}
                       >
@@ -150,33 +145,27 @@ export default async function DiscoverPage({
 
   return (
     <div>
-      <section className="relative bg-ink text-white">
-        {/* centre circle of a pitch, cropped by the bottom edge. Only this
-            layer clips: the search suggestions must hang below the header. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -bottom-72 left-1/2 size-[36rem] -translate-x-1/2 rounded-full border-[3px] border-white/[0.07]" />
-        </div>
-        <div className="relative mx-auto max-w-6xl px-4 pb-6 pt-10 sm:px-6">
-          <h1 className="font-display text-5xl font-extrabold uppercase italic leading-[0.9] tracking-tight sm:text-6xl">
-            Discover
-          </h1>
-          <p className="mt-3 max-w-md text-white/75">{current.blurb}</p>
+      <section>
+        <div className="relative mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14">
+          <h1 className="font-display text-5xl font-extrabold leading-[0.9] sm:text-6xl">Discover</h1>
+          <p className="mt-3 max-w-md text-ink/70">{current.blurb}</p>
           <form role="search" className="mt-5 flex gap-2">
             <input type="hidden" name="tab" value={tab} />
             {role && <input type="hidden" name="role" value={role} />}
             <DiscoverSearch key={tab} scope={tab} defaultValue={q} />
           </form>
-          <nav aria-label="Discover sections" className="mt-6 flex gap-1 overflow-x-auto">
+          <nav
+            aria-label="Discover sections"
+            className="mt-6 flex gap-6 overflow-x-auto border-b border-ink/15"
+          >
             {TABS.map((t) => (
               <Link
                 key={t.key}
                 href={link({ tab: t.key, role: undefined })}
                 aria-current={tab === t.key ? 'page' : undefined}
                 className={cx(
-                  'shrink-0 rounded-full px-4 py-2 font-display text-[15px] font-bold uppercase tracking-wide',
-                  tab === t.key
-                    ? 'bg-volt text-[#0c0d10]'
-                    : 'text-white/75 hover:bg-white/10 hover:text-white',
+                  'shrink-0 border-b-[3px] py-2.5 text-base font-bold tracking-tight',
+                  tab === t.key ? 'border-ink text-ink' : 'border-transparent text-ink/65 hover:text-ink',
                 )}
               >
                 {t.label}
@@ -192,7 +181,7 @@ export default async function DiscoverPage({
             <Link
               href={link({ role: undefined })}
               className={cx(
-                'rounded-full px-3 py-1 text-sm font-semibold',
+                'px-3 py-1 text-sm font-semibold',
                 !role ? 'bg-ink text-white' : 'bg-ink/5 hover:bg-ink/10',
               )}
             >
@@ -203,7 +192,7 @@ export default async function DiscoverPage({
                 key={r}
                 href={link({ role: r })}
                 className={cx(
-                  'rounded-full px-3 py-1 text-sm font-semibold',
+                  'px-3 py-1 text-sm font-semibold',
                   role === r ? 'bg-ink text-white' : 'bg-ink/5 hover:bg-ink/10',
                 )}
               >

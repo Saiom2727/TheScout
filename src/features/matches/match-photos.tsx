@@ -135,9 +135,9 @@ export function MatchPhotos({
     setStaged((all) => all && all.map((x) => (x.preview === preview ? change(x) : x)))
 
   return (
-    <section aria-labelledby="match-photos" className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
+    <section aria-labelledby="match-photos" className="rounded-3xl bg-white p-5 ring-1 ring-ink/10 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="match-photos" className="font-display text-2xl font-extrabold uppercase">
+        <h2 id="match-photos" className="font-display text-2xl font-extrabold">
           Photos
           {photos.length > 0 && (
             <span className="ml-2 align-middle text-sm font-bold text-ink/65">{photos.length}</span>
@@ -145,7 +145,7 @@ export function MatchPhotos({
         </h2>
         {canAdd &&
           (left > 0 ? (
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-bold text-white focus-within:ring-4 focus-within:ring-volt/60">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 bg-ink px-4 py-2 text-sm font-bold text-white focus-within:ring-4 focus-within:ring-ink/20">
               <ImagePlus className="size-4" aria-hidden /> Add photos
               <input
                 type="file"
@@ -187,7 +187,7 @@ export function MatchPhotos({
                 type="button"
                 onClick={() => setOpen(i)}
                 aria-label={`Open photo ${i + 1}${p.caption ? `: ${p.caption}` : ''}`}
-                className="block aspect-square w-full overflow-hidden rounded-xl bg-ink/5 outline-none focus-visible:ring-4 focus-visible:ring-volt/60"
+                className="block aspect-square w-full overflow-hidden rounded-xl bg-ink/5 outline-none focus-visible:ring-4 focus-visible:ring-ink/20"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- public storage image, already resized */}
                 <img
@@ -336,7 +336,7 @@ function StagingDialog({
     >
       <div className="flex max-h-[90dvh] flex-col gap-4 p-5 sm:p-6">
         <div>
-          <h2 id="staging-title" className="font-display text-xl font-extrabold uppercase">
+          <h2 id="staging-title" className="font-display text-xl font-extrabold">
             Add {staged.length === 1 ? 'photo' : `${staged.length} photos`}
           </h2>
           <p className="mt-1 text-sm text-ink/70">
@@ -401,7 +401,7 @@ function StagingDialog({
             type="button"
             disabled={busy}
             onClick={onClose}
-            className="h-11 rounded-full px-5 text-sm font-bold text-ink/75 hover:bg-ink/5"
+            className="h-11 px-5 text-sm font-bold text-ink/75 hover:bg-ink/5"
           >
             Cancel
           </button>
@@ -409,7 +409,7 @@ function StagingDialog({
             type="button"
             disabled={busy || !frame}
             onClick={() => void post()}
-            className="inline-flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-bold text-white hover:bg-ink-2 disabled:opacity-50"
+            className="inline-flex h-11 items-center gap-1.5 bg-ink px-5 text-sm font-bold text-white hover:bg-ink-2 disabled:opacity-50"
           >
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
             Post {staged.length === 1 ? 'photo' : `${staged.length} photos`}
@@ -423,7 +423,7 @@ function StagingDialog({
           size={480}
           kind="post"
           name=""
-          color="#0c0d10"
+          color="#0b0b0c"
           aspect={frame}
           initialCrop={editing.cropAspect === frame ? editing.crop : undefined}
           onCancel={() => setAdjusting(null)}
@@ -486,17 +486,17 @@ function FeedPreview({
         disabled={!onAdjust}
         onClick={onAdjust}
         aria-label={`Adjust ${staged.file.name}`}
-        className="inline-flex h-8 items-center justify-center gap-1 rounded-full text-xs font-semibold ring-1 ring-ink/15 hover:bg-ink/5 disabled:opacity-50"
+        className="inline-flex h-8 items-center justify-center gap-1 text-xs font-semibold ring-1 ring-ink/15 hover:bg-ink/5 disabled:opacity-50"
       >
         <CropIcon className="size-3.5" aria-hidden /> Adjust
       </button>
       {adjusted ? (
-        <span className="text-[11px] leading-tight text-ink/65">Adjusted</span>
+        <span className="text-xs leading-tight text-ink/65">Adjusted</span>
       ) : (
         own &&
         frame &&
         kept < 0.9 && (
-          <span className="text-[11px] leading-tight text-ink/65">
+          <span className="text-xs leading-tight text-ink/65">
             {own < frame ? 'Top and bottom' : 'Sides'} trimmed in the feed
           </span>
         )
@@ -621,7 +621,7 @@ function Lightbox({
                   else setError(res.error)
                 })
               }}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 hover:bg-live/80"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 hover:bg-live/80"
             >
               {pending ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden />

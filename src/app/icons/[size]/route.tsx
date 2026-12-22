@@ -15,11 +15,10 @@ export async function GET(_: Request, { params }: { params: Promise<{ size: stri
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#0c0d10',
-        color: '#d4ff3a',
+        background: '#0b0b0c',
+        color: '#ffffff',
         fontSize: size * 0.42,
         fontWeight: 800,
-        fontStyle: 'italic',
         letterSpacing: -size * 0.02,
       }}
     >

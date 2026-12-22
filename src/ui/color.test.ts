@@ -19,10 +19,10 @@ describe('contrast', () => {
   })
 
   it.each([
-    ['#d4ff3a', '#0c0d10'], // volt → ink text
-    ['#ffffff', '#0c0d10'],
-    ['#facc15', '#0c0d10'],
-    ['#0c0d10', '#ffffff'],
+    ['#d4ff3a', '#0b0b0c'], // volt → ink text
+    ['#ffffff', '#0b0b0c'],
+    ['#facc15', '#0b0b0c'],
+    ['#0b0b0c', '#ffffff'],
     ['#2563eb', '#ffffff'],
     ['#e11d48', '#ffffff'],
   ])('readableOn(%s) → %s', (bg, expected) => {

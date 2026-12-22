@@ -23,6 +23,8 @@ export default async function SharePlayerPage({ params }: { params: Promise<{ ha
     name: person.actor.display_name,
     handle: person.actor.handle,
     team: current?.team.name ?? null,
+    number: current?.role === 'player' ? current.jersey_number : null,
+    color: current?.team.primary_color ?? person.actor.avatar_color,
     badge: current
       ? {
           short: current.team.short_name || current.team.name.slice(0, 3).toUpperCase(),

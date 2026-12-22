@@ -59,7 +59,7 @@ export default async function OrgPage({ params }: { params: Promise<{ handle: st
           />
           <div className="min-w-0 flex-1">
             <Chip tone="ink">{ORG_KIND_LABELS[org.kind]}</Chip>
-            <h1 className="mt-2 font-display text-5xl font-extrabold uppercase italic leading-none tracking-tight">
+            <h1 className="mt-2 font-display text-5xl font-extrabold leading-none">
               {org.actor.display_name}
             </h1>
             <p className="mt-1 opacity-85">
@@ -107,7 +107,7 @@ export default async function OrgPage({ params }: { params: Promise<{ handle: st
                 <li key={t.id}>
                   <Link
                     href={`/teams/${t.slug}`}
-                    className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/5 hover:ring-ink/20"
+                    className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/10 hover:ring-ink/20"
                   >
                     <TeamBadge
                       name={t.name}
@@ -143,9 +143,7 @@ export default async function OrgPage({ params }: { params: Promise<{ handle: st
                       size="sm"
                     />
                     <span className="font-semibold">{m.profile.actor.display_name}</span>
-                    <span className="ml-auto text-xs font-bold uppercase tracking-wider text-ink/65">
-                      {m.role}
-                    </span>
+                    <span className="ml-auto text-xs font-medium text-ink/65">{m.role}</span>
                   </Link>
                 </li>
               ))}

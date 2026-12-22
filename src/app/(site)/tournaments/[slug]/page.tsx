@@ -63,12 +63,12 @@ export default async function EditionMatchesPage({ params }: { params: Promise<{
         </div>
         <aside className="flex flex-col gap-4">
           {e.description && (
-            <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
-              <h2 className="mb-2 font-display text-lg font-extrabold uppercase">About</h2>
+            <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/10">
+              <h2 className="mb-2 font-display text-lg font-extrabold">About</h2>
               <p className="whitespace-pre-line text-sm text-ink/75">{e.description}</p>
             </div>
           )}
-          <dl className="grid grid-cols-3 divide-x divide-ink/5 rounded-3xl bg-white p-2 text-center ring-1 ring-ink/5">
+          <dl className="grid grid-cols-3 divide-x divide-ink/10 rounded-3xl bg-white p-2 text-center ring-1 ring-ink/10">
             {[
               ['Played', results.length],
               ['To play', upcoming.length + live.length],
@@ -76,7 +76,7 @@ export default async function EditionMatchesPage({ params }: { params: Promise<{
             ].map(([k, v]) => (
               <div key={k} className="py-3">
                 <dd className="font-display text-3xl font-extrabold tabular-nums">{v}</dd>
-                <dt className="text-[10px] font-bold uppercase tracking-widest text-ink/65">{k}</dt>
+                <dt className="text-xs font-medium text-ink/65">{k}</dt>
               </div>
             ))}
           </dl>
@@ -94,7 +94,7 @@ function RoundBlock({ title, list }: { title: React.ReactNode; list: MatchRow[] 
       <div className="flex flex-col gap-6">
         {byRound(list).map(([round, ms]) => (
           <div key={round}>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-ink/65">{round}</h3>
+            <h3 className="mb-2 text-xs font-medium text-ink/65">{round}</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {ms.map((m) => (
                 <MatchCard key={m.id} match={m} />

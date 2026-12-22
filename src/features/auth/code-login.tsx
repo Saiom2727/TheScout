@@ -32,7 +32,7 @@ export function CodeLoginForm({ next }: { next?: string }) {
   return (
     <div className="flex flex-col gap-5">
       <ActionForm action={verifyAction} className="flex flex-col gap-5" noValidate>
-        <p role="status" className="rounded-xl bg-volt/50 px-4 py-3 text-sm font-semibold">
+        <p role="status" className="rounded-xl bg-ink/5 px-4 py-3 text-sm font-semibold">
           We emailed a 6-digit code to {email}.
         </p>
         <input type="hidden" name="email" value={email} />
@@ -45,7 +45,7 @@ export function CodeLoginForm({ next }: { next?: string }) {
           pattern="\d{6}"
           maxLength={6}
           required
-          className="text-center text-2xl font-bold tracking-[0.5em]"
+          className="text-center text-2xl font-bold"
           errors={errors?.token}
         />
         {verified && !verified.ok && !errors && <FormAlert state={verified} />}

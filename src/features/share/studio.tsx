@@ -9,11 +9,18 @@ import {
   loadLogos,
   loadPhoto,
   renderCard,
+  photoBox,
   SIZES,
   type CardData,
   type CardFormat,
   type CardTemplate,
 } from './render'
+
+const TEMPLATES: [CardTemplate, string][] = [
+  ['kit', 'Shirt'],
+  ['ink', 'Black'],
+  ['paper', 'White'],
+]
 
 /**
  * Share Card Studio. The PNG is rendered ahead of time whenever an option
@@ -24,7 +31,7 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [format, setFormat] = useState<CardFormat>('story')
-  const [template, setTemplate] = useState<CardTemplate>('ink')
+  const [template, setTemplate] = useState<CardTemplate>('kit')
   const [photo, setPhoto] = useState<ImageBitmap | null>(null)
   const [photoX, setPhotoX] = useState(0.5)
   const [photoY, setPhotoY] = useState(0.5)
@@ -83,11 +90,11 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
     const d = drag.current
     if (!d || !photo) return
     const rect = e.currentTarget.getBoundingClientRect()
-    const { w, h } = SIZES[format]
+    const { w, h } = photoBox(data.kind, format)
     const scale = Math.max(w / photo.width, h / photo.height) * zoom
-    const overflowX = photo.width * scale - w // card pixels the photo is wider than the card
+    const overflowX = photo.width * scale - w // card pixels the photo is wider than its box
     const overflowY = photo.height * scale - h
-    const toCard = w / rect.width
+    const toCard = SIZES[format].w / rect.width
     const clamp = (v: number) => Math.min(1, Math.max(0, v))
     if (overflowX > 1) setPhotoX(clamp(d.px - ((e.clientX - d.x) * toCard) / overflowX))
     if (overflowY > 1) setPhotoY(clamp(d.py - ((e.clientY - d.y) * toCard) / overflowY))
@@ -125,6 +132,8 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
+  // On match and award cards the photo is the background; on a player card it sits on the shirt.
+  const photoFills = !!photo && data.kind !== 'player'
   const { w, h } = SIZES[format]
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -148,7 +157,7 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
       </div>
       <div className="flex flex-col gap-5">
         <fieldset>
-          <legend className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">Format</legend>
+          <legend className="mb-1.5 text-xs font-medium text-ink/65">Format</legend>
           <div className="grid grid-cols-2 gap-2">
             {(['story', 'feed'] as const).map((f) => (
               <button
@@ -167,25 +176,23 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
           </div>
         </fieldset>
         <fieldset>
-          <legend className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">
-            Background
-          </legend>
+          <legend className="mb-1.5 text-xs font-medium text-ink/65">Background</legend>
           <div className="grid grid-cols-3 gap-2">
-            {(['ink', 'volt', 'paper'] as const).map((t) => (
+            {TEMPLATES.map(([t, label]) => (
               <button
                 key={t}
                 type="button"
-                aria-pressed={!photo && template === t}
+                aria-pressed={!photoFills && template === t}
                 onClick={() => {
-                  resetPhoto(null)
+                  if (photoFills) resetPhoto(null)
                   setTemplate(t)
                 }}
                 className={cx(
-                  'rounded-xl border-2 py-2 font-semibold capitalize',
-                  !photo && template === t ? 'border-ink bg-ink text-white' : 'border-ink/10',
+                  'rounded-xl border-2 py-2 font-semibold',
+                  !photoFills && template === t ? 'border-ink bg-ink text-white' : 'border-ink/10',
                 )}
               >
-                {t}
+                {label}
               </button>
             ))}
           </div>
@@ -228,7 +235,7 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
           type="button"
           disabled={!blob}
           onClick={share}
-          className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-volt font-display text-lg font-bold uppercase text-ink disabled:opacity-50"
+          className="inline-flex h-14 items-center justify-center gap-2 bg-ink text-lg font-bold text-white disabled:opacity-50"
         >
           <Share2 className="size-5" aria-hidden /> Share
         </button>
@@ -236,7 +243,7 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
           type="button"
           disabled={!blob}
           onClick={download}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-full border-2 border-ink/15 font-bold disabled:opacity-50"
+          className="inline-flex h-12 items-center justify-center gap-2 border-2 border-ink/15 font-bold disabled:opacity-50"
         >
           <Download className="size-5" aria-hidden /> Download PNG
         </button>

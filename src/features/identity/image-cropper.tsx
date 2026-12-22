@@ -298,7 +298,7 @@ export function ImageCropper({
     >
       <div className="flex flex-col gap-4 p-5 sm:p-6">
         <div>
-          <h2 id="cropper-title" className="font-display text-xl font-extrabold uppercase leading-tight">
+          <h2 id="cropper-title" className="font-display text-xl font-extrabold leading-tight">
             {kind === 'logo' ? 'Adjust logo' : 'Adjust photo'}
           </h2>
           <p className="mt-1 text-sm text-ink/70">
@@ -321,11 +321,11 @@ export function ImageCropper({
           onPointerUp={(e) => pointers.current.delete(e.pointerId)}
           onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
           className={cx(
-            'relative mx-auto aspect-square w-full max-w-80 cursor-grab touch-none select-none overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-volt/60 active:cursor-grabbing',
+            'relative mx-auto aspect-square w-full max-w-80 cursor-grab touch-none select-none overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-ink/20 active:cursor-grabbing',
             background
               ? null
               : fit === 'contain'
-                ? 'bg-white bg-[repeating-conic-gradient(#0c0d1010_0_25%,transparent_0_50%)] bg-size-[20px_20px]'
+                ? 'bg-white bg-[repeating-conic-gradient(#0b0b0c10_0_25%,transparent_0_50%)] bg-size-[20px_20px]'
                 : 'bg-ink',
           )}
           style={background ? { background } : undefined}
@@ -353,8 +353,8 @@ export function ImageCropper({
           <span
             aria-hidden
             className={cx(
-              'pointer-events-none absolute shadow-[0_0_0_999px_rgb(12_13_16/0.55)] ring-2 ring-white',
-              kind === 'photo' ? 'rounded-full' : kind === 'post' ? 'rounded-xl' : 'rounded-[25%]',
+              'pointer-events-none absolute ring-2 ring-white',
+              kind === 'photo' ? '' : kind === 'post' ? 'rounded-xl' : 'rounded-[25%]',
             )}
             style={{
               left: `${((1 - fw) / 2) * 100}%`,
@@ -403,16 +403,14 @@ export function ImageCropper({
 
         {img?.logo && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink/60">
-              Background
-            </legend>
+            <legend className="mb-2 text-xs font-semibold text-ink/60">Background</legend>
             <div className="flex flex-wrap gap-2">
               {BACKGROUNDS.map((b) => {
                 const swatch = logoBackground(b.key, img.logo!, color)
                 return (
                   <label
                     key={b.key}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm font-semibold ring-1 ring-ink/15 has-checked:bg-ink has-checked:text-white has-checked:ring-ink has-focus-visible:ring-4 has-focus-visible:ring-volt/60"
+                    className="inline-flex cursor-pointer items-center gap-2 py-1.5 pl-1.5 pr-3 text-sm font-semibold ring-1 ring-ink/15 has-checked:bg-ink has-checked:text-white has-checked:ring-ink has-focus-visible:ring-4 has-focus-visible:ring-ink/20"
                   >
                     <input
                       type="radio"
@@ -438,7 +436,7 @@ export function ImageCropper({
         {/* A match photo's stage frame is already its preview. */}
         {kind !== 'post' && (
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink/5 p-3">
-            <span className="text-xs font-semibold uppercase tracking-wide text-ink/60">Preview</span>
+            <span className="text-xs font-semibold text-ink/60">Preview</span>
             <div className="flex items-end gap-3">
               {kind === 'logo' ? (
                 <>
@@ -462,7 +460,7 @@ export function ImageCropper({
             type="button"
             disabled={!img}
             onClick={() => setCrop(startCrop)}
-            className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-ink/75 hover:bg-ink/5"
+            className="inline-flex h-11 items-center gap-1.5 px-4 text-sm font-semibold text-ink/75 hover:bg-ink/5"
           >
             <RotateCcw className="size-4" aria-hidden /> Reset
           </button>
@@ -470,7 +468,7 @@ export function ImageCropper({
             <button
               type="button"
               onClick={onCancel}
-              className="h-11 rounded-full px-5 text-sm font-bold text-ink/75 hover:bg-ink/5"
+              className="h-11 px-5 text-sm font-bold text-ink/75 hover:bg-ink/5"
             >
               Cancel
             </button>
@@ -488,7 +486,7 @@ export function ImageCropper({
                   setSaving(false)
                 }
               }}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-bold text-white hover:bg-ink-2 disabled:opacity-50"
+              className="inline-flex h-11 items-center gap-1.5 bg-ink px-5 text-sm font-bold text-white hover:bg-ink-2 disabled:opacity-50"
             >
               {saving && <Loader2 className="size-4 animate-spin" aria-hidden />} Save
             </button>
