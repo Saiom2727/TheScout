@@ -77,9 +77,12 @@ export default async function ManageTeamPage({ params }: { params: Promise<{ slu
         fit="contain"
         hint="Your crest or badge. PNG with a transparent background works best; the whole image is kept."
       />
-      <div className="mb-8">
+      <div className="mb-8 flex flex-wrap gap-2">
         <ButtonLink href="/friendlies/new" variant="volt" size="sm">
           Log a friendly result
+        </ButtonLink>
+        <ButtonLink href={`/friendlies/poster?team=${team.slug}`} variant="secondary" size="sm">
+          Make a match poster
         </ButtonLink>
       </div>
 

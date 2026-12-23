@@ -6,12 +6,14 @@
  * fetched as blobs (see loadLogos), so the canvas is never tainted and can
  * still be exported. Fonts are awaited before drawing (W5).
  */
-import QRCode from 'qrcode'
-import { isTileLogo } from '@/lib/avatar'
+import { drawBadge, drawQr, fitText, fontFamilies, SIZES, type CardBadge, type CardFormat } from './canvas'
+import { drawPoster, drawSchedule, type PosterCardData, type ScheduleCardData } from './poster'
 import { scorerLines } from './scorers'
 
-export type CardFormat = 'story' | 'feed'
-export type CardTemplate = 'ink' | 'volt' | 'paper'
+export { SIZES, type CardFormat, type PosterCardData, type ScheduleCardData }
+
+/** stadium and colours: match posters and match day cards only. */
+export type CardTemplate = 'ink' | 'volt' | 'paper' | 'stadium' | 'colours'
 export type TrustLabel = 'Verified' | 'Confirmed' | 'Pending' | 'Disputed'
 
 export type MatchCardData = {
@@ -51,27 +53,12 @@ export type AwardCardData = {
   url: string
 }
 
-/** A team badge: the uploaded logo when there is one, else a coloured monogram. */
-export type CardBadge = { short: string; color: string; logo: string | null }
+export type CardData = MatchCardData | PlayerCardData | AwardCardData | PosterCardData | ScheduleCardData
 
-export type CardData = MatchCardData | PlayerCardData | AwardCardData
-
-export const SIZES: Record<CardFormat, { w: number; h: number }> = {
-  story: { w: 1080, h: 1920 },
-  feed: { w: 1080, h: 1350 },
-}
-
-const THEMES: Record<CardTemplate, { bg: string; fg: string; accent: string; muted: string }> = {
+const THEMES: Record<'ink' | 'volt' | 'paper', { bg: string; fg: string; accent: string; muted: string }> = {
   ink: { bg: '#0c0d10', fg: '#ffffff', accent: '#d4ff3a', muted: 'rgba(255,255,255,0.7)' },
   volt: { bg: '#d4ff3a', fg: '#0c0d10', accent: '#0c0d10', muted: 'rgba(12,13,16,0.7)' },
   paper: { bg: '#f4f4ef', fg: '#0c0d10', accent: '#0c0d10', muted: 'rgba(12,13,16,0.65)' },
-}
-
-function fontFamilies() {
-  const css = getComputedStyle(document.documentElement)
-  const display = css.getPropertyValue('--font-barlow').trim() || 'sans-serif'
-  const sans = css.getPropertyValue('--font-geist-sans').trim() || 'sans-serif'
-  return { display, sans }
 }
 
 export async function ensureFonts() {
@@ -98,7 +85,12 @@ export async function loadPhoto(file: File): Promise<ImageBitmap> {
 
 /** Logo URLs a card needs, so the studio can load them before drawing. */
 export function cardLogos(data: CardData): string[] {
-  const urls = data.kind === 'match' ? [data.home.logo, data.away.logo] : [data.badge?.logo ?? null]
+  const urls =
+    data.kind === 'schedule'
+      ? data.matches.flatMap((m) => [m.home.logo, m.away.logo])
+      : data.kind === 'match' || data.kind === 'poster'
+        ? [data.home.logo, data.away.logo]
+        : [data.badge?.logo ?? null]
   return urls.filter((u): u is string => !!u)
 }
 
@@ -122,99 +114,28 @@ export async function loadLogos(urls: string[]): Promise<Map<string, ImageBitmap
   return out
 }
 
-/**
- * A team badge in a size×size box at (x, y), like the TeamBadge component: a
- * flat logo tile edge to edge, an older transparent logo on a white tile (kept
- * whole), or the coloured monogram.
- */
-function drawBadge(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  badge: CardBadge,
-  logos: Map<string, ImageBitmap>,
-  bg: string,
-  outline: string,
-  font: (px: number) => string,
-) {
-  const logo = badge.logo ? logos.get(badge.logo) : undefined
-  const tile = !!logo && isTileLogo(badge.logo)
-  const radius = size * 0.2
-  ctx.save()
-  ctx.beginPath()
-  ctx.roundRect(x, y, size, size, radius)
-  ctx.fillStyle = logo ? '#ffffff' : badge.color
-  ctx.fill()
-  if (tile) {
-    ctx.save()
-    ctx.clip()
-    ctx.drawImage(logo, x, y, size, size)
-    ctx.restore()
-  }
-  // A tile in (nearly) the background colour would vanish: outline it. (A logo
-  // tile's colour isn't known here, so it always gets the outline.)
-  if (tile || Math.abs(luminance(logo ? '#ffffff' : badge.color) - luminance(bg)) < 0.15) {
-    ctx.strokeStyle = outline
-    ctx.lineWidth = 6
-    ctx.stroke()
-  }
-  if (tile) {
-    // Already drawn, under the outline.
-  } else if (logo) {
-    const inner = size * 0.84
-    const scale = Math.min(inner / logo.width, inner / logo.height)
-    const dw = logo.width * scale
-    const dh = logo.height * scale
-    ctx.drawImage(logo, x + (size - dw) / 2, y + (size - dh) / 2, dw, dh)
-  } else {
-    const text = badge.short.slice(0, 4)
-    ctx.fillStyle = luminance(badge.color) > 0.4 ? '#0c0d10' : '#ffffff'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    fitText(ctx, text, size * 0.85, font, size * 0.44)
-    ctx.fillText(text, x + size / 2, y + size / 2 + size * 0.03)
-  }
-  ctx.restore()
+export type RenderOptions = {
+  format: CardFormat
+  template: CardTemplate
+  photo: ImageBitmap | null
+  /** Where the photo sits when it overflows the card: 0 = left/top edge, 1 = right/bottom edge. */
+  photoX: number
+  photoY: number
+  /** 1 = just covers the card; up to 3× closer. */
+  zoom: number
+  /** Team logos loaded by loadLogos, keyed by URL. */
+  logos?: Map<string, ImageBitmap>
 }
 
-function fitText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  font: (px: number) => string,
-  start: number,
-) {
-  let size = start
-  ctx.font = font(size)
-  while (ctx.measureText(text).width > maxWidth && size > 20) {
-    size -= 4
-    ctx.font = font(size)
-  }
-  return size
-}
-
-export async function renderCard(
-  canvas: HTMLCanvasElement,
-  data: CardData,
-  opts: {
-    format: CardFormat
-    template: CardTemplate
-    photo: ImageBitmap | null
-    /** Where the photo sits when it overflows the card: 0 = left/top edge, 1 = right/bottom edge. */
-    photoX: number
-    photoY: number
-    /** 1 = just covers the card; up to 3× closer. */
-    zoom: number
-    /** Team logos loaded by loadLogos, keyed by URL. */
-    logos?: Map<string, ImageBitmap>
-  },
-) {
+export async function renderCard(canvas: HTMLCanvasElement, data: CardData, opts: RenderOptions) {
   const { w, h } = SIZES[opts.format]
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')!
-  const t = THEMES[opts.photo ? 'ink' : opts.template]
+  if (data.kind === 'poster') return drawPoster(ctx, data, opts)
+  if (data.kind === 'schedule') return drawSchedule(ctx, data, opts)
+  const { template } = opts
+  const t = THEMES[opts.photo || template === 'stadium' || template === 'colours' ? 'ink' : template]
   const { display, sans } = fontFamilies()
   const D = (px: number, italic = true) => `${italic ? 'italic ' : ''}800 ${px}px ${display}`
   const S = (px: number, weight = 600) => `${weight} ${px}px ${sans}`
@@ -370,10 +291,7 @@ export async function renderCard(
     drawFooter(ctx, w, h, pad, t, data.filterLabel.toUpperCase(), 'Pending', S, D, true)
   }
 
-  // QR to the page (scan from a story to open the match/profile).
-  const qr = document.createElement('canvas')
-  await QRCode.toCanvas(qr, data.url, { margin: 1, width: 170, color: { dark: '#0c0d10', light: '#ffffff' } })
-  ctx.drawImage(qr, w - pad - 170, h - pad - 170)
+  await drawQr(ctx, data.url, w - pad - 170, h - pad - 170)
 }
 
 function drawFooter(
@@ -381,7 +299,7 @@ function drawFooter(
   w: number,
   h: number,
   pad: number,
-  t: (typeof THEMES)[CardTemplate],
+  t: (typeof THEMES)['ink'],
   line: string,
   trust: TrustLabel,
   S: (px: number, weight?: number) => string,
@@ -408,11 +326,4 @@ function drawFooter(
   ctx.font = S(28)
   ctx.fillText('thescout · scan for live stats', pad, h - pad)
   void w
-}
-
-function luminance(hex: string) {
-  const h = hex.replace('#', '')
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number]
-  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }

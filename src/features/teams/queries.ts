@@ -132,6 +132,20 @@ export const getMyManagedTeams = cache(async () => {
   return data ?? []
 })
 
+/** The team a typed opponent means: its slug (picked from the suggestions) or its exact name. */
+export async function getTeamForPoster(slugOrName: string) {
+  const bySlug = await getTeamBySlug(slugOrName)
+  if (bySlug) return bySlug
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('teams')
+    .select('id, name, short_name, primary_color, logo_path')
+    .eq('name', slugOrName)
+    .limit(1)
+    .maybeSingle()
+  return data
+}
+
 /** Open invites (status 'invited') for the Manage page. */
 export const getOpenTeamInvites = cache(async (teamId: string) => {
   const supabase = await createClient()

@@ -2181,3 +2181,39 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 
 - Not checked on a real iPhone; the insets were emulated in Chrome. An already-installed Home Screen app may need to be closed and reopened to load the new page.
 - Light-mode status bar readability: KI-166.
+
+## 2026-12-23: Match posters and tournament match day cards
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** Om Gunjal
+
+**Implemented / changed**
+
+- Scheduled match: "Create match poster" on its page. MATCH DAY, both team shirts (uploaded logo or short name), competition and round, date, kick-off, venue, QR code to the match. Once the match is live or finished, the same link gives the result card as before.
+- Tournament with matches left to play: "Create match day card" on its Matches tab and under Manage. One day's fixtures per card, with buttons to pick the day; matches without a kick-off get a "No date yet" card. A story holds 8 matches and a feed card 6; longer days are split evenly over several cards.
+- `/friendlies/poster`: the same poster for a friendly that hasn't been played. Linked from home, team Manage and Log a friendly. Nothing is saved; the details are in the URL.
+- Story and feed sizes; Stadium, Colours or Ink background, or the user's own photo.
+
+**Key files / modules**
+
+- `src/features/share/`: `poster.ts` (drawing), `stadium.ts`, `schedule.ts` (days, splitting), `shirt-colors.ts`, `canvas.ts` (helpers moved out of `render.ts`), `studio.tsx`
+- `src/app/(site)/share/match/[id]/page.tsx`, `src/app/(site)/share/tournament/[slug]/schedule/page.tsx`, `src/app/(site)/friendlies/poster/page.tsx`
+
+**Decisions (and why)**
+
+- Ported from the design test branch `feat/tournament-matchday-card` and redrawn in v2's look. The shirt redesign, kit patterns and their migrations were left out: that branch is only a visual experiment. Merging it later will conflict in these files.
+- Days follow the tournament's timezone, not UTC. Postponed and cancelled matches are left out.
+- When both teams' colours are close, the away shirt is drawn white or black.
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npm run typecheck`, `npm run lint`, `npm run format:check`: clean. `npx vitest run`: 114 passed (new: `schedule.test.ts`, `shirt-colors.test.ts`).
+- Full `npx playwright test`, 3 workers: 69 passed, 2 skipped, 2 failed. `phase2.spec.ts:160` failed on a used local database (leftover "Searchable Cup" tournaments); it now types all but the last letter of the name. `service-worker.spec.ts:18`: see KI-169. Afterwards `phase2`, `service-worker` and `match-poster` (new) ran twice each with one worker: 24 passed. The full suite was not run again.
+- Manual, desktop Chrome, local Supabase: match poster, 2-match and 10-match days, both sizes, all three backgrounds, one and two grounds, long names, an uploaded logo.
+
+**Incomplete / known limitations / bugs**
+
+- Not checked on a real phone or in Safari. The own-photo background was not checked on these cards.

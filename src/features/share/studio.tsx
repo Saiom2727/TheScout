@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, ImagePlus, Share2, Trash2 } from 'lucide-react'
 import { cx } from '@/ui/cx'
 import {
@@ -14,17 +14,40 @@ import {
   type CardFormat,
   type CardTemplate,
 } from './render'
+import { SCHEDULE_ROWS } from './poster'
+import { splitEvenly } from './schedule'
+
+const TEMPLATES: CardTemplate[] = ['ink', 'volt', 'paper']
+const POSTER_TEMPLATES: CardTemplate[] = ['stadium', 'colours', 'ink']
+const NOUNS: Partial<Record<CardData['kind'], string>> = {
+  poster: 'Match poster',
+  schedule: 'Match day card',
+}
 
 /**
  * Share Card Studio. The PNG is rendered ahead of time whenever an option
  * changes, so the Share button can call navigator.share immediately inside
  * the tap (iOS drops "user activation" during slow work, W2).
  */
-export function ShareStudio({ data, fileName }: { data: CardData; fileName: string }) {
+export function ShareStudio({ data: whole, fileName }: { data: CardData; fileName: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [format, setFormat] = useState<CardFormat>('story')
-  const [template, setTemplate] = useState<CardTemplate>('ink')
+  const isPoster = whole.kind === 'poster' || whole.kind === 'schedule'
+  const templates = isPoster ? POSTER_TEMPLATES : TEMPLATES
+  const [template, setTemplate] = useState<CardTemplate>(templates[0]!)
+  // A day with more matches than fit on one card is split; which part is showing, per file name
+  // (so another day starts again at its first card).
+  const [picked, setPicked] = useState({ fileName, part: 0 })
+  const parts = useMemo<CardData[]>(
+    () =>
+      whole.kind === 'schedule'
+        ? splitEvenly(whole.matches, SCHEDULE_ROWS[format]).map((matches) => ({ ...whole, matches }))
+        : [whole],
+    [whole, format],
+  )
+  const part = picked.fileName === fileName ? Math.min(picked.part, parts.length - 1) : 0
+  const data = parts[part]!
   const [photo, setPhoto] = useState<ImageBitmap | null>(null)
   const [photoX, setPhotoX] = useState(0.5)
   const [photoY, setPhotoY] = useState(0.5)
@@ -35,7 +58,7 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
 
   // Team logos, loaded once per card; null until they're in (or failed).
   const [logos, setLogos] = useState<Map<string, ImageBitmap> | null>(null)
-  const logoKey = cardLogos(data).join('|')
+  const logoKey = cardLogos(whole).join('|')
   useEffect(() => {
     let cancelled = false
     let loaded: Map<string, ImageBitmap> | null = null
@@ -96,7 +119,12 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
     drag.current = null
   }
 
-  const file = () => (blob ? new File([blob], `${fileName}-${format}.png`, { type: 'image/png' }) : null)
+  const file = () =>
+    blob
+      ? new File([blob], `${fileName}${parts.length > 1 ? `-${part + 1}` : ''}-${format}.png`, {
+          type: 'image/png',
+        })
+      : null
 
   async function share() {
     const f = file()
@@ -125,6 +153,7 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
+  const noun = NOUNS[data.kind] ?? 'Share card'
   const { w, h } = SIZES[format]
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -132,7 +161,7 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={photo ? 'Share card preview. Drag to move the photo.' : 'Share card preview'}
+          aria-label={photo ? `${noun} preview. Drag to move the photo.` : `${noun} preview`}
           className={cx(
             'h-auto max-h-[55vh] w-auto max-w-full rounded-xl shadow-xl sm:max-h-[70vh]',
             // Only block touch scrolling when there's a photo to drag; otherwise the
@@ -166,12 +195,34 @@ export function ShareStudio({ data, fileName }: { data: CardData; fileName: stri
             ))}
           </div>
         </fieldset>
+        {parts.length > 1 && (
+          <fieldset>
+            <legend className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">Cards</legend>
+            <p className="mb-2 text-xs text-ink/65">Too many matches for one image. Share each card.</p>
+            <div className="flex flex-wrap gap-2">
+              {parts.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-pressed={part === i}
+                  onClick={() => setPicked({ fileName, part: i })}
+                  className={cx(
+                    'rounded-xl border-2 px-4 py-2 font-semibold',
+                    part === i ? 'border-ink bg-ink text-white' : 'border-ink/10',
+                  )}
+                >
+                  Card {i + 1}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <fieldset>
           <legend className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">
             Background
           </legend>
           <div className="grid grid-cols-3 gap-2">
-            {(['ink', 'volt', 'paper'] as const).map((t) => (
+            {templates.map((t) => (
               <button
                 key={t}
                 type="button"

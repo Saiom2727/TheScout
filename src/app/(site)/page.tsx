@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { IntentLink as Link } from '@/ui/link'
 import { redirect } from 'next/navigation'
-import { CircleCheck, Plus, Swords, Trophy, UsersRound } from 'lucide-react'
+import { CircleCheck, Megaphone, Plus, Swords, Trophy, UsersRound } from 'lucide-react'
 import { getMe, getViewer } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
 import type { MatchRow } from '@/lib/sports/types'
@@ -232,6 +232,11 @@ export default async function HomePage({
             <li>
               <Link href="/friendlies/new" className="flex items-center gap-2 hover:underline">
                 <Swords className="size-4" aria-hidden /> Log a friendly result
+              </Link>
+            </li>
+            <li>
+              <Link href="/friendlies/poster" className="flex items-center gap-2 hover:underline">
+                <Megaphone className="size-4" aria-hidden /> Make a friendly match poster
               </Link>
             </li>
             <li>

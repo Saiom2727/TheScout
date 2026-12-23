@@ -155,6 +155,16 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
               </Link>
             </p>
           )}
+          {match.status === 'scheduled' && (
+            <p className="mt-6 flex justify-center">
+              <Link
+                href={`/share/match/${match.id}`}
+                className="rounded-full bg-volt px-5 py-2.5 font-display font-bold uppercase text-ink"
+              >
+                Create match poster
+              </Link>
+            </p>
+          )}
           {match.venue && (
             <p className="mt-6 flex items-center justify-center gap-1.5 text-sm text-white/75">
               <MapPin className="size-4" aria-hidden /> {match.venue}
