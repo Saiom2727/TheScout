@@ -25,7 +25,7 @@ import { scorerLines } from './scorers'
 import { drawStadium } from './stadium'
 
 export type CardFormat = 'story' | 'feed'
-/** kit: the team's shirt fabric; ink and paper: plain black or white; stadium: match posters only. */
+/** kit: the team's shirt fabric; ink and paper: plain black or white; stadium: match posters and match day cards only. */
 export type CardTemplate = 'kit' | 'ink' | 'paper' | 'stadium'
 export type TrustLabel = 'Verified' | 'Confirmed' | 'Pending' | 'Disputed'
 
@@ -84,10 +84,33 @@ export type PosterCardData = {
   url: string
 }
 
+/** A tournament's fixtures for one day. */
+export type ScheduleCardData = {
+  kind: 'schedule'
+  tournament: string
+  /** The tournament's colours, for the fabric background. */
+  color: Paint
+  /** Already formatted; null when the matches have no date yet. */
+  day: string | null
+  /** The ground, when every match is at the same one. */
+  venue: string | null
+  matches: ScheduleMatch[]
+  url: string
+}
+export type ScheduleMatch = {
+  /** Already formatted; null when not decided. */
+  time: string | null
+  round: string | null
+  /** Only when the day is spread over several grounds. */
+  venue: string | null
+  home: CardBadge & { name: string }
+  away: CardBadge & { name: string }
+}
+
 /** A team badge: the uploaded logo when there is one, else a coloured monogram. */
 export type CardBadge = { short: string; color: Paint; logo: string | null }
 
-export type CardData = MatchCardData | PlayerCardData | AwardCardData | PosterCardData
+export type CardData = MatchCardData | PlayerCardData | AwardCardData | PosterCardData | ScheduleCardData
 
 export const SIZES: Record<CardFormat, { w: number; h: number }> = {
   story: { w: 1080, h: 1920 },
@@ -124,6 +147,9 @@ export async function loadPhoto(file: File): Promise<ImageBitmap> {
 
 /** Logo URLs a card needs, so the studio can load them before drawing. */
 export function cardLogos(data: CardData): string[] {
+  if (data.kind === 'schedule') {
+    return data.matches.flatMap((m) => [m.home.logo, m.away.logo]).filter((u): u is string => !!u)
+  }
   const urls =
     data.kind === 'match' || data.kind === 'poster'
       ? [data.home.logo, data.away.logo]
@@ -248,7 +274,7 @@ const PAD = 72
  * turn a drag into a photo position.
  */
 export function photoBox(kind: CardData['kind'], format: CardFormat) {
-  if (kind === 'poster') return { x: 0, y: 0, ...SIZES[format] }
+  if (kind === 'poster' || kind === 'schedule') return { x: 0, y: 0, ...SIZES[format] }
   if (kind !== 'player') return { x: 0, y: 0, w: SIZES[format].w, h: PANEL[format] }
   return format === 'story' ? { x: PAD, y: 1090, w: 380, h: 475 } : { x: PAD, y: 705, w: 300, h: 375 }
 }
@@ -525,22 +551,9 @@ function twoLines(name: string): [string, string?] {
 
 const POSTER_ACCENT = '#b8ff1f'
 
-/** Match poster: MATCH DAY, the two shirts, then when and where. Always light on dark. */
-async function drawPoster(ctx: CanvasRenderingContext2D, data: PosterCardData, opts: RenderOptions) {
-  const { w, h } = SIZES[opts.format]
-  const story = opts.format === 'story'
-  const family = fontFamily()
-  const D = (px: number) => `900 ${px}px ${family}`
-  const B = (px: number) => `700 ${px}px ${family}`
-  const [homeKit, awayKit] = matchKits(data.home.color, data.away.color)
-  const muted = 'rgba(255,255,255,0.8)'
-  const scrim = (stops: [number, number][]) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h)
-    for (const [at, a] of stops) g.addColorStop(at, `rgba(8,9,12,${a})`)
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, w, h)
-  }
-  const line = (
+/** Fitted, single-line lettering for posters and match day cards. */
+function lineOn(ctx: CanvasRenderingContext2D) {
+  return (
     s: string,
     x: number,
     y: number,
@@ -558,11 +571,20 @@ async function drawPoster(ctx: CanvasRenderingContext2D, data: PosterCardData, o
     ctx.textAlign = align
     ctx.fillText(shown, x, y)
   }
+}
 
+/** Full-size background: photo, shirt fabric, stadium or black, dark enough for white lettering. */
+function drawPosterBackdrop(ctx: CanvasRenderingContext2D, opts: RenderOptions, kit: Paint, away?: Paint) {
+  const { w, h } = SIZES[opts.format]
+  const scrim = (stops: [number, number][]) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h)
+    for (const [at, a] of stops) g.addColorStop(at, `rgba(8,9,12,${a})`)
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, h)
+  }
   ctx.fillStyle = BLACK
   ctx.fillRect(0, 0, w, h)
   ctx.textBaseline = 'alphabetic'
-  const fabric = !opts.photo && opts.template === 'kit'
   if (opts.photo) {
     drawPhoto(ctx, opts.photo, photoBox('poster', opts.format), opts)
     scrim([
@@ -572,8 +594,8 @@ async function drawPoster(ctx: CanvasRenderingContext2D, data: PosterCardData, o
       [0.8, 0.9],
       [1, 0.96],
     ])
-  } else if (fabric) {
-    drawFabric(ctx, w, h, homeKit, awayKit)
+  } else if (opts.template === 'kit') {
+    drawFabric(ctx, w, h, kit, away)
     drawFolds(ctx, w, h)
     scrim([
       [0, 0.74],
@@ -584,6 +606,20 @@ async function drawPoster(ctx: CanvasRenderingContext2D, data: PosterCardData, o
   } else if (opts.template === 'stadium') {
     drawStadium(ctx, w, h)
   }
+}
+
+/** Match poster: MATCH DAY, the two shirts, then when and where. Always light on dark. */
+async function drawPoster(ctx: CanvasRenderingContext2D, data: PosterCardData, opts: RenderOptions) {
+  const { w, h } = SIZES[opts.format]
+  const story = opts.format === 'story'
+  const family = fontFamily()
+  const D = (px: number) => `900 ${px}px ${family}`
+  const B = (px: number) => `700 ${px}px ${family}`
+  const [homeKit, awayKit] = matchKits(data.home.color, data.away.color)
+  const muted = 'rgba(255,255,255,0.8)'
+  const line = lineOn(ctx)
+  const fabric = !opts.photo && opts.template === 'kit'
+  drawPosterBackdrop(ctx, opts, homeKit, awayKit)
 
   const y = story
     ? {
@@ -669,6 +705,107 @@ async function drawPoster(ctx: CanvasRenderingContext2D, data: PosterCardData, o
   await drawQr(ctx, data.url, w - PAD - 170, qrY)
 }
 
+/** Most matches that stay readable on one match day card; the studio splits longer days. */
+export const SCHEDULE_ROWS: Record<CardFormat, number> = { story: 8, feed: 6 }
+
+/** Match day card: MATCH DAY and the date, then one row per match: home, kick-off, away. */
+async function drawSchedule(ctx: CanvasRenderingContext2D, data: ScheduleCardData, opts: RenderOptions) {
+  const { w, h } = SIZES[opts.format]
+  const story = opts.format === 'story'
+  const family = fontFamily()
+  const D = (px: number) => `900 ${px}px ${family}`
+  const B = (px: number) => `700 ${px}px ${family}`
+  const muted = 'rgba(255,255,255,0.8)'
+  const line = lineOn(ctx)
+  const logos = opts.logos ?? new Map<string, ImageBitmap>()
+  drawPosterBackdrop(ctx, opts, data.color)
+
+  const y = story
+    ? { kicker: 200, title: 250, day: 100, venue: 58, gap: 44 }
+    : { kicker: 96, title: 124, day: 82, venue: 50, gap: 30 }
+  ctx.letterSpacing = '6px'
+  line(data.tournament.toUpperCase(), w / 2, y.kicker, w - PAD * 2, B, 36)
+  ctx.letterSpacing = '0px'
+
+  // MATCH DAY on one line, as wide as the card allows.
+  const space = 0.22
+  let px = 400
+  const width = () => {
+    ctx.font = D(px)
+    return ctx.measureText('MATCH').width + ctx.measureText('DAY').width + px * space
+  }
+  while (width() > w - PAD * 2) px -= 2
+  const left = (w - width()) / 2
+  let at = y.title + ctx.measureText('H').actualBoundingBoxAscent
+  ctx.save()
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'
+  ctx.shadowBlur = 24
+  ctx.shadowOffsetY = 6
+  line('MATCH', left, at, w, D, px, '#ffffff', 'left')
+  line('DAY', w - left, at, w, D, px, POSTER_ACCENT, 'right')
+  ctx.restore()
+  at += y.day
+  line(data.day ?? 'Dates to be confirmed', w / 2, at, w - PAD * 2, D, 64)
+  if (data.venue) {
+    at += y.venue
+    line(data.venue, w / 2, at, w - PAD * 2, B, 36, muted)
+  }
+
+  // The rows share the space down to the QR code; a short day gets bigger rows, centred.
+  const qrY = h - 170 - (story ? PAD : 24)
+  const top = at + y.gap
+  const bottom = qrY - (story ? 48 : 24)
+  const rowH = Math.min(story ? 290 : 220, (bottom - top) / data.matches.length)
+  const first = top + (bottom - top - rowH * data.matches.length) / 2
+  // Rows sit on a dark panel, so names read over the crowd, a photo or a bright kit.
+  ctx.fillStyle = 'rgba(8,9,12,0.66)'
+  ctx.fillRect(PAD / 2, first, w - PAD, rowH * data.matches.length)
+  ctx.fillStyle = POSTER_ACCENT
+  ctx.fillRect(PAD / 2, first, w - PAD, 5)
+
+  // With several grounds, each row has a strip at the bottom for its round and ground.
+  const strip = data.matches.some((m) => m.venue) ? 36 : 0
+  const room = rowH - strip
+  const badge = Math.min(96, room * 0.64)
+  const clock = 216 // width of the kick-off column
+  const nameW = w / 2 - PAD - clock / 2 - badge - 20
+  const namePx = Math.min(44, room * 0.3)
+  data.matches.forEach((m, i) => {
+    const rowTop = first + i * rowH
+    const mid = rowTop + room / 2 + (strip ? 4 : 0)
+    if (i) {
+      ctx.fillStyle = 'rgba(255,255,255,0.16)'
+      ctx.fillRect(PAD, rowTop, w - PAD * 2, 2)
+    }
+    // Centre column: the time, with the round under it (or in the strip).
+    const under = strip ? null : m.round
+    const timePx = Math.min(62, room * 0.4)
+    const timeY = mid + timePx * (under ? 0.12 : 0.36)
+    line(m.time ?? 'TBC', w / 2, timeY, clock - 12, D, timePx, POSTER_ACCENT)
+    if (under) line(under, w / 2, timeY + 36, clock - 12, B, 26, muted)
+    if (strip) {
+      const where = [m.round, m.venue].filter(Boolean).join(' · ')
+      line(where, w / 2, rowTop + rowH - 18, w - PAD * 2, B, 26, muted)
+    }
+    for (const right of [false, true]) {
+      const team = right ? m.away : m.home
+      const edge = right ? w - PAD : PAD
+      drawBadge(ctx, right ? edge - badge : edge, mid - badge / 2, badge, team, logos, BLACK, muted, D)
+      const x = right ? edge - badge - 20 : edge + badge + 20
+      // Both lines of a long name at one size, set by the longer.
+      const lines = twoLines(team.name).filter((l) => l !== undefined)
+      const size = Math.min(...lines.map((l) => fitText(ctx, l, nameW, D, namePx)))
+      lines.forEach((l, n) => {
+        const nameY = mid + size * (0.36 + (n - (lines.length - 1) / 2) * 1.1)
+        line(l, x, nameY, nameW, D, size, '#ffffff', right ? 'right' : 'left')
+      })
+    }
+  })
+
+  line('The Scout', PAD, qrY + 158, 500, D, 50, '#ffffff', 'left')
+  await drawQr(ctx, data.url, w - PAD - 170, qrY)
+}
+
 export async function renderCard(canvas: HTMLCanvasElement, data: CardData, opts: RenderOptions) {
   const { w, h } = SIZES[opts.format]
   const panelH = PANEL[opts.format]
@@ -676,6 +813,7 @@ export async function renderCard(canvas: HTMLCanvasElement, data: CardData, opts
   canvas.height = h
   const ctx = canvas.getContext('2d')!
   if (data.kind === 'poster') return drawPoster(ctx, data, opts)
+  if (data.kind === 'schedule') return drawSchedule(ctx, data, opts)
   const family = fontFamily()
   /** Display lettering. */
   const D = (px: number) => `900 ${px}px ${family}`

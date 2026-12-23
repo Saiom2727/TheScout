@@ -10,6 +10,8 @@ import {
 } from '@/features/competitions/queries'
 import { AwardsSummary } from '@/features/competitions/awards'
 import { MatchCard } from '@/features/matches/match-card'
+import { matchDays } from '@/features/share/schedule'
+import { ButtonLink } from '@/ui/button'
 import { EmptyState, SectionTitle } from '@/ui/misc'
 
 function byRound(list: MatchRow[]) {
@@ -50,6 +52,11 @@ export default async function EditionMatchesPage({ params }: { params: Promise<{
       {summary && <AwardsSummary {...summary} shareBase={`/share/tournament/${e.slug}`} />}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex flex-col gap-10">
+          {matchDays(matches, e.timezone).length > 0 && (
+            <ButtonLink href={`/share/tournament/${e.slug}/schedule`} size="sm" className="self-start">
+              Create match day card
+            </ButtonLink>
+          )}
           <RoundBlock
             title={
               <>

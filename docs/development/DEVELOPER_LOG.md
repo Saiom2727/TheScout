@@ -2348,3 +2348,38 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - Friendlies still can't be scheduled in the app. Not checked on a real phone or in Safari.
+
+## 2026-12-23: Tournament match day cards
+
+**Phase:** V2 UI · **Branch:** feat/tournament-matchday-card (from v2-shirts-and-posters) · **Author(s):** Om Gunjal
+
+**Implemented / changed**
+
+- A tournament with matches left to play has a "Create match day card" button on its Matches tab and under Manage. It opens the share studio with one day's fixtures: tournament name, MATCH DAY, date, ground, and a row per match with both badges, names, kick-off and round, plus a QR code to the tournament.
+- One card per day, chosen with buttons; it opens on the next day that has a match to play. Matches without a kick-off get their own "No date yet" card.
+- Story and feed sizes; Stadium, Colours (the tournament's own pattern) or Black background, or the user's own photo.
+- A story card holds 8 matches and a feed card 6. A longer day is split evenly over several cards, shared one at a time.
+- Single matches already have the match poster (2026-12-22); it is unchanged.
+
+**Key files / modules**
+
+- `src/features/share/schedule.ts` (days, splitting), `src/features/share/render.ts` (`drawSchedule`), `src/features/share/studio.tsx`, `src/app/(site)/share/tournament/[slug]/schedule/page.tsx`
+
+**Decisions (and why)**
+
+- Days follow the tournament's timezone, not UTC, so a late kick-off stays on the right day.
+- Matches already played stay on that day's card, with their kick-off and no score. Postponed and cancelled ones are left out.
+
+**Database changes**
+
+- None
+
+**Tests run and outcomes**
+
+- `npm run typecheck`, `npm run lint`, `npm run format:check`: clean. `npx vitest run`: 147 passed (new: `schedule.test.ts`).
+- Full end-to-end run, 5 workers: 71 passed, 2 skipped, 2 failed (`phase2.spec.ts:48` and `:134`, see KI-168). Both passed when `phase2.spec.ts` and `match-poster.spec.ts` were rerun with one worker (10 passed).
+- Manual, desktop Chrome, local Supabase: 1, 2, 8 and 10 match days in both sizes, long names, one and two grounds, all backgrounds and a photo; the single-match poster still draws correctly.
+
+**Incomplete / known limitations / bugs**
+
+- Uploaded team logos weren't checked on this card (monogram badges were). Not checked on a real phone or in Safari.

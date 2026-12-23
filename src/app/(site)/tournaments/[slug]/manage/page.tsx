@@ -40,6 +40,8 @@ import { MatchCard } from '@/features/matches/match-card'
 import { cancelEntryInvite } from '@/features/notifications/actions'
 import { InviteTeamToEditionForm } from '@/features/notifications/components'
 import { getMyManagedTeams } from '@/features/teams/queries'
+import { matchDays } from '@/features/share/schedule'
+import { ButtonLink } from '@/ui/button'
 import { ActionButton } from '@/ui/client'
 import { cx } from '@/ui/cx'
 import { Avatar, SectionTitle } from '@/ui/misc'
@@ -200,6 +202,11 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
               <p className="mb-3 text-sm text-ink/65">
                 Open a match to go live, log goals and cards, or set the result. Times are in {e.timezone}.
               </p>
+              {matchDays(matches, e.timezone).length > 0 && (
+                <ButtonLink href={`/share/tournament/${e.slug}/schedule`} size="sm" className="mb-4">
+                  Create match day card
+                </ButtonLink>
+              )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {matches.map((m) => (
                   <MatchCard key={m.id} match={m} />

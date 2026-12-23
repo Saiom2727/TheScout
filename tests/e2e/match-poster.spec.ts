@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { acceptDialogs, expectAccessible, newUser, rand } from './helpers'
 
 /** The poster was really drawn: a full-size PNG comes out of Download. */
-async function downloadsPoster(page: Page, file: RegExp) {
-  await expect(page.getByRole('img', { name: 'Match poster preview' })).toBeVisible()
+async function downloadsPoster(page: Page, file: RegExp, noun = 'Match poster') {
+  await expect(page.getByRole('img', { name: `${noun} preview` })).toBeVisible()
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download PNG' }).click()
   const d = await download
@@ -76,5 +76,35 @@ test('a friendly poster needs no saved match', async ({ page }) => {
   await page.getByRole('button', { name: 'Feed 4:5' }).click()
   await expect
     .poll(async () => downloadsPoster(page, /-feed\.png$/), { timeout: 15_000 })
+    .toEqual({ w: 1080, h: 1350 })
+})
+
+test('a tournament has a match day card for its fixtures', async ({ page }) => {
+  test.setTimeout(120_000)
+  acceptDialogs(page)
+  await newUser(page, 'Mia Matchday')
+  await page.goto('/tournaments/new')
+  await page.getByLabel('Competition name').fill(`Matchday Cup ${rand()}`)
+  await page.getByRole('button', { name: /Create & add teams/ }).click()
+  await expect(page).toHaveURL(/\/manage$/)
+  await expect(page.getByRole('link', { name: 'Create match day card' })).toHaveCount(0)
+  // Five teams play ten matches: one story card's worth is 8, so the day is split in two.
+  for (const name of ['Rovers', 'Albion', 'United', 'Harbour', 'Wanderers']) {
+    await enterNewTeam(page, `${name} ${rand()}`)
+  }
+  await page.getByRole('button', { name: 'Generate fixtures' }).click()
+  await expect(page.getByRole('button', { name: 'Generate fixtures' })).toHaveCount(0)
+
+  await page.getByRole('link', { name: 'Create match day card' }).click()
+  await expect(page.getByRole('heading', { name: 'Match day card' })).toBeVisible()
+  expect(await downloadsPoster(page, /^scout-.*-tbc-1-story\.png$/, 'Match day card')).toEqual({
+    w: 1080,
+    h: 1920,
+  })
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Feed 4:5' }).click()
+  await page.getByRole('button', { name: 'Card 2' }).click()
+  await expect
+    .poll(async () => downloadsPoster(page, /-tbc-2-feed\.png$/, 'Match day card'), { timeout: 15_000 })
     .toEqual({ w: 1080, h: 1350 })
 })
