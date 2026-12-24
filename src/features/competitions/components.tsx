@@ -517,7 +517,7 @@ export function EditionSettingsForm({
         <legend className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">
           Points & match length
         </legend>
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Field
             label="Win"
             name="points_win"

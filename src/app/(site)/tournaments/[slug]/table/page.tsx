@@ -36,7 +36,7 @@ export default async function TablePage({ params }: { params: Promise<{ slug: st
         <section key={group ?? 'all'}>
           {group && <SectionTitle>Group {group}</SectionTitle>}
           <div className="overflow-x-auto rounded-3xl bg-white ring-1 ring-ink/5">
-            <table className="w-full min-w-[560px] text-sm">
+            <table className="w-full text-sm sm:min-w-[560px]">
               <caption className="sr-only">{group ? `Group ${group} table` : 'League table'}</caption>
               <thead>
                 <tr className="border-b border-ink/5 text-[11px] font-bold uppercase tracking-wider text-ink/65">
@@ -49,13 +49,13 @@ export default async function TablePage({ params }: { params: Promise<{ slug: st
                   <th scope="col" className="w-10 text-center">
                     <abbr title="Played">P</abbr>
                   </th>
-                  <th scope="col" className="w-10 text-center">
+                  <th scope="col" className="hidden w-10 text-center sm:table-cell">
                     <abbr title="Won">W</abbr>
                   </th>
-                  <th scope="col" className="w-10 text-center">
+                  <th scope="col" className="hidden w-10 text-center sm:table-cell">
                     <abbr title="Drawn">D</abbr>
                   </th>
-                  <th scope="col" className="w-10 text-center">
+                  <th scope="col" className="hidden w-10 text-center sm:table-cell">
                     <abbr title="Lost">L</abbr>
                   </th>
                   <th scope="col" className="hidden w-16 text-center sm:table-cell">
@@ -64,7 +64,7 @@ export default async function TablePage({ params }: { params: Promise<{ slug: st
                   <th scope="col" className="w-12 text-center">
                     <abbr title="Goal difference">GD</abbr>
                   </th>
-                  <th scope="col" className="w-14 text-center text-ink">
+                  <th scope="col" className="w-14 pr-2 text-center text-ink sm:pr-0">
                     <abbr title="Points">Pts</abbr>
                   </th>
                   <th scope="col" className="hidden w-36 pr-4 text-left md:table-cell">
@@ -101,16 +101,16 @@ export default async function TablePage({ params }: { params: Promise<{ slug: st
                       </Link>
                     </td>
                     <td className="text-center tabular-nums">{r.played}</td>
-                    <td className="text-center tabular-nums">{r.won}</td>
-                    <td className="text-center tabular-nums">{r.drawn}</td>
-                    <td className="text-center tabular-nums">{r.lost}</td>
+                    <td className="hidden text-center tabular-nums sm:table-cell">{r.won}</td>
+                    <td className="hidden text-center tabular-nums sm:table-cell">{r.drawn}</td>
+                    <td className="hidden text-center tabular-nums sm:table-cell">{r.lost}</td>
                     <td className="hidden text-center tabular-nums text-ink/70 sm:table-cell">
                       {r.goalsFor}:{r.goalsAgainst}
                     </td>
                     <td className="text-center tabular-nums">
                       {r.goalDiff > 0 ? `+${r.goalDiff}` : r.goalDiff}
                     </td>
-                    <td className="text-center font-display text-lg font-extrabold tabular-nums">
+                    <td className="pr-2 text-center font-display text-lg font-extrabold tabular-nums sm:pr-0">
                       {r.points}
                     </td>
                     <td className="hidden pr-4 md:table-cell">

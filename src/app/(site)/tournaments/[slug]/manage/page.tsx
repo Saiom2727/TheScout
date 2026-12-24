@@ -123,7 +123,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
           ) : (
             <ul className="divide-y divide-ink/5 rounded-3xl bg-white ring-1 ring-ink/5">
               {entries.map(({ team, group_label }) => (
-                <li key={team.id} className="flex items-center gap-3 p-3">
+                <li key={team.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
                   <TeamBadge
                     name={team.name}
                     shortName={team.short_name}
@@ -131,7 +131,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
                     logoPath={team.logo_path}
                     size="md"
                   />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-40">
                     <p className="truncate font-semibold">{team.name}</p>
                     {e.format !== 'groups' && group_label && (
                       <p className="text-xs text-ink/65">Group {group_label}</p>

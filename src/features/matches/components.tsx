@@ -115,10 +115,10 @@ export function ScorekeeperPanel({
             {error}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <a
             href={`/matches/${match.id}/score`}
-            className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white"
+            className="rounded-full bg-ink px-3 py-2 text-center text-sm font-bold text-white sm:px-4"
           >
             Open Tap-Pad
           </a>
@@ -126,7 +126,7 @@ export function ScorekeeperPanel({
             type="button"
             disabled={pending}
             onClick={() => run(() => undoLastEvent(match.id))}
-            className="rounded-full bg-ink/5 px-4 py-2 text-sm font-bold text-ink/75 hover:bg-ink/10"
+            className="rounded-full bg-ink/5 px-3 py-2 text-center text-sm font-bold text-ink/75 hover:bg-ink/10 sm:px-4"
           >
             Undo last event
           </button>
@@ -135,7 +135,7 @@ export function ScorekeeperPanel({
               type="button"
               disabled={pending}
               onClick={() => run(() => lockMatch(match.id, !match.locked_at))}
-              className="rounded-full bg-volt px-4 py-2 text-sm font-bold text-ink"
+              className="col-span-2 rounded-full bg-volt px-4 py-2 text-center text-sm font-bold text-ink sm:col-auto"
             >
               {match.locked_at ? 'Unlock result' : friendly ? 'Lock result' : 'Lock result (Verified)'}
             </button>
@@ -143,7 +143,11 @@ export function ScorekeeperPanel({
         </div>
         <div>
           <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-ink/65">Status</p>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Match status">
+          <div
+            className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:col-auto"
+            role="group"
+            aria-label="Match status"
+          >
             {STATUS_OPTIONS.map((s) => (
               <button
                 key={s.value}
@@ -152,7 +156,7 @@ export function ScorekeeperPanel({
                 aria-pressed={match.status === s.value}
                 onClick={() => run(() => setMatchStatus(match.id, s.value))}
                 className={cx(
-                  'rounded-full px-4 py-2 text-sm font-bold transition-colors',
+                  'rounded-full px-4 py-2 text-center text-sm font-bold transition-colors',
                   match.status === s.value ? 'bg-ink text-white' : 'bg-ink/5 text-ink/75 hover:bg-ink/10',
                 )}
               >
@@ -304,12 +308,12 @@ function EventForm({
                 logoPath={t.logo_path}
                 size="xs"
               />
-              <span className="truncate">{t.name}</span>
+              <span className="line-clamp-2 min-w-0 break-words leading-tight">{t.name}</span>
             </button>
           )
         })}
       </div>
-      <div className="grid grid-cols-[1fr_96px] gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_96px]">
         <SelectField label="Event" name="type" value={type} onChange={(e) => setType(e.target.value)}>
           {EVENT_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
