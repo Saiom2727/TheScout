@@ -61,7 +61,12 @@ type DbError = { code?: string; message: string }
 // Our RPCs raise these codes with messages written for users.
 const USER_FACING_CODES = new Set(['P0001', 'P0002', '22023', '28000', '23514'])
 
+// Postgres uses 23514 for its own CHECK failures too; that text names tables and constraints.
+const RAW_CHECK_FAILURE = /violates check constraint/i
+
 export function dbErrorMessage(error: DbError): string {
+  if (error.code === '23514' && RAW_CHECK_FAILURE.test(error.message))
+    return 'Some of those details aren’t valid. Check them and try again.'
   if (error.code && USER_FACING_CODES.has(error.code)) return error.message
   if (error.code === '23505')
     return /taken|handle|already/i.test(error.message) ? error.message : 'That already exists.'

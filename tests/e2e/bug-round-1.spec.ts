@@ -117,6 +117,12 @@ test('APP-3 entry form after last own team; APP-6 settings errors; APP-4/5 Tap-P
   await entry.getByRole('button', { name: 'Enter team' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: mine })).toBeVisible()
   await expect(entry.getByRole('radio', { name: 'My teams' })).toHaveCount(0)
+  // A one-letter name is caught by the form, not by the database constraint.
+  await entry.getByLabel('Team name').fill('A')
+  await entry.getByRole('button', { name: 'Enter team' }).click()
+  await expect(entry.getByText('Team name needs at least 2 characters.')).toBeVisible()
+  await expect(entry.getByLabel('Team name')).toHaveAttribute('aria-invalid', 'true')
+  await expect(entry.getByText(/check constraint/)).toHaveCount(0)
   await entry.getByLabel('Team name').fill(guest)
   await entry.getByRole('button', { name: 'Enter team' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: guest })).toBeVisible()

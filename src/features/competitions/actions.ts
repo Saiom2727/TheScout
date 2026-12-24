@@ -179,6 +179,10 @@ const entrySchema = z
     message: 'Pick one of your teams or name a new one.',
     path: ['new_name'],
   })
+  .refine((d) => d.team_id || !d.new_name || d.new_name.length >= 2, {
+    message: 'Team name needs at least 2 characters.',
+    path: ['new_name'],
+  })
 
 export async function addEntry(_: State, formData: FormData): Promise<State> {
   const parsed = entrySchema.safeParse(formFields(formData))

@@ -2217,3 +2217,33 @@ User feedback list (5 areas, 17 items). Everything below is in migration **0011*
 **Incomplete / known limitations / bugs**
 
 - Not checked on a real phone or in Safari. The own-photo background was not checked on these cards.
+
+## 2026-12-24: Friendly error for too-short team names
+
+**Phase:** V2 · **Branch:** v2 · **Author(s):** Om Gunjal
+
+**Implemented / changed**
+
+- "Enter a team" on a tournament's Manage page: a one-letter new team name now shows "Team name needs at least 2 characters." under the field, instead of a raw database error (KI-170).
+- Raw Postgres check-constraint errors are no longer shown on any form that uses `dbErrorMessage`; people see "Some of those details aren’t valid. Check them and try again."
+
+**Key files / modules**
+
+- `src/features/competitions/actions.ts` (`entrySchema`), `src/lib/forms.ts`, `src/lib/forms.test.ts` (new), `tests/e2e/bug-round-1.spec.ts`
+
+**Decisions (and why)**
+
+- Our own database functions raise the same code (`23514`) with messages written for users, so only text containing "violates check constraint" is replaced.
+
+**Database changes**
+
+- None.
+
+**Tests run and outcomes**
+
+- `npm run typecheck`, `npm run lint`, `npx prettier --check`: clean. `npx vitest run`: 116 passed (2 new).
+- `npx playwright test bug-round-1 feedback phase1 --workers=2`: 14 passed, 1 failed (`feedback.spec.ts:208`, timed out creating a tournament, before any team was entered). Rerun alone three times: 3 passed (KI-171). The full e2e suite was not run.
+
+**Incomplete / known limitations / bugs**
+
+- Not deployed.
