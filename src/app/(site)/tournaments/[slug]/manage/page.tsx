@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { ArrowRight } from 'lucide-react'
 import { requireMe } from '@/lib/auth/viewer'
 import {
+  clearGroups,
   drawBracket,
   removeEntry,
   removeStaff,
@@ -10,6 +11,7 @@ import {
   resetUnplayedFixtures,
 } from '@/features/competitions/actions'
 import {
+  BracketEditor,
   ConcludeForm,
   DeleteEditionButton,
   DrawGroupsForm,
@@ -24,6 +26,7 @@ import {
   EntryGroupEditor,
 } from '@/features/competitions/components'
 import {
+  getBracketSeeds,
   getEditionBySlug,
   getEditionMatches,
   getEntries,
@@ -54,13 +57,14 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
   if (!e) notFound()
   if ((await getMyStaffRole(e.id)) !== 'organizer') redirect(`/tournaments/${slug}`)
 
-  const [entries, matches, staff, myTeams, inviteCode, requests] = await Promise.all([
+  const [entries, matches, staff, myTeams, inviteCode, requests, seeds] = await Promise.all([
     getEntries(e.id),
     getEditionMatches(e.id),
     getStaff(e.id),
     getMyManagedTeams(),
     getInviteCode(e.id),
     getEntryRequests(e.id),
+    e.bracket_size ? getBracketSeeds(e.id) : Promise.resolve([]),
   ])
   const groupLabels = [...new Set(entries.map((x) => x.group_label).filter((g): g is string => !!g))].sort()
   const entered = new Set(entries.map((x) => x.team.id))
@@ -74,6 +78,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
       )
       .values(),
   ]
+  const bracketStarted = matches.some((m) => m.bracket_round != null && m.status !== 'scheduled')
   const unplayed = groupMatches.filter((m) => m.status === 'scheduled').length
   const tables = computeStandings(entries, matches, e)
   const leagueTop =
@@ -187,7 +192,18 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
             Put every team in a group with its Group box above, or draw the groups at random here. Moving a
             team later is fine until fixtures are generated.
           </p>
-          <DrawGroupsForm editionId={e.id} teamCount={entries.length} />
+          <div className="flex flex-col gap-3">
+            <DrawGroupsForm editionId={e.id} teamCount={entries.length} />
+            {groupCount > 0 && (
+              <ActionButton
+                action={clearGroups.bind(null, e.id)}
+                confirm="Take every team out of its group?"
+                className="self-start rounded-full px-3 py-1.5 text-sm font-semibold text-live hover:bg-live/10"
+              >
+                Clear all groups
+              </ActionButton>
+            )}
+          </div>
         </section>
       )}
 
@@ -222,7 +238,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
               <h3 className="font-display text-xl font-extrabold uppercase text-volt">Draw the bracket</h3>
               <p className="text-sm text-white/75">
                 Creates the first-round matches. Byes go to the first seeds; later rounds appear automatically
-                as results come in.
+                as results come in. You can change the seeding or undo the draw afterwards.
               </p>
               <ActionButton
                 action={drawBracket.bind(null, e.id, true)}
@@ -262,19 +278,21 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
           {e.format === 'groups' && !e.bracket_size && groupMatches.length > 0 && groupCount > 0 && (
             <KnockoutStageForm editionId={e.id} groupSizes={groupSizes} />
           )}
-          {e.format === 'groups' && !!e.bracket_size && (
-            <div className="flex flex-col gap-2 rounded-3xl bg-ink p-5 text-white">
-              <h3 className="font-display text-xl font-extrabold uppercase text-volt">
-                Knockout stage is on
-              </h3>
-              <p className="text-sm text-white/75">Later rounds appear as results come in.</p>
+          {e.format !== 'league' && !!e.bracket_size && (
+            <>
+              <BracketEditor
+                key={seeds.map((t) => t.id).join(',')}
+                editionId={e.id}
+                seeds={seeds}
+                started={bracketStarted}
+              />
               <Link
                 href={`/tournaments/${e.slug}/bracket`}
                 className="self-start text-sm font-bold underline"
               >
                 See the knockouts
               </Link>
-            </div>
+            </>
           )}
           {entries.length >= 2 && (
             <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">

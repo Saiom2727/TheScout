@@ -32,6 +32,17 @@ export const getEntries = cache(async (editionId: string) => {
   )
 })
 
+/** Knockout seeding, best seed first. */
+export const getBracketSeeds = cache(async (editionId: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('bracket_seeds')
+    .select('seed, team:teams!inner(id, slug, name, short_name, primary_color, logo_path)')
+    .eq('edition_id', editionId)
+    .order('seed')
+  return ((data ?? []) as unknown as { seed: number; team: TeamLite }[]).map((r) => r.team)
+})
+
 export const getEditionMatches = cache(async (editionId: string) => {
   const supabase = await createClient()
   const { data } = await supabase

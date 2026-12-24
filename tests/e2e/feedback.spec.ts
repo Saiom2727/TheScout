@@ -273,6 +273,13 @@ test('conclude a league: champion, golden boot and summary cards', async ({ page
   await expect(page.getByRole('region', { name: '1 tournament win' })).toBeVisible()
 })
 
+/** Press Continue in the confirm dialog (a no-op if the auto-accept handler already did). */
+const confirmIfAsked = (page: Page) =>
+  page
+    .getByRole('button', { name: /^(Continue|Yes, do it)$/ })
+    .click({ timeout: 2000 })
+    .catch(() => {})
+
 test('groups: draw groups, play the group stage, then create the knockout stage', async ({ page }) => {
   test.setTimeout(120_000)
   acceptDialogs(page)
@@ -305,6 +312,19 @@ test('groups: draw groups, play the group stage, then create the knockout stage'
     .poll(() => groupBoxes.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value).sort()))
     .toEqual(['A', 'A', 'B', 'B'])
 
+  // The draw can be undone, and done again.
+  await page.getByRole('button', { name: 'Clear all groups' }).click()
+  await confirmIfAsked(page)
+  await expect
+    .poll(() => groupBoxes.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value).join('')))
+    .toBe('')
+  await page.getByLabel('Groups', { exact: true }).selectOption('2')
+  await page.getByRole('button', { name: 'Draw groups' }).click()
+  await confirmIfAsked(page)
+  await expect
+    .poll(() => groupBoxes.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value).sort()))
+    .toEqual(['A', 'A', 'B', 'B'])
+
   await page.getByRole('button', { name: 'Generate fixtures' }).click()
   await expect(page.getByRole('button', { name: 'Generate fixtures' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Reset unplayed fixtures' })).toBeVisible()
@@ -322,6 +342,27 @@ test('groups: draw groups, play the group stage, then create the knockout stage'
 
   await page.goto(`${base}/manage`)
   await page.getByLabel('Teams through per group').selectOption('1')
+  await page.getByRole('button', { name: 'Create knockout stage' }).click()
+  await expect(page.getByRole('heading', { name: 'Knockout stage is on' })).toBeVisible()
+
+  // The seeding can be changed and redrawn: the two group winners swap seeds.
+  const seeding = page.getByRole('list', { name: 'Seeding' })
+  const firstPair = page.getByRole('list', { name: 'First round pairings' }).getByRole('listitem').first()
+  const before = (await firstPair.textContent())!
+  await seeding
+    .getByRole('button', { name: /^Move .* down$/ })
+    .first()
+    .click()
+  await expect(firstPair).not.toHaveText(before)
+  await page.getByRole('button', { name: 'Save seeding' }).click()
+  await confirmIfAsked(page)
+  await expect(page.getByRole('button', { name: 'Save seeding' })).toBeDisabled()
+  await expect(firstPair).not.toHaveText(before)
+
+  // ...or the knockout stage undone, and created again.
+  await page.getByRole('button', { name: 'Undo knockout stage' }).click()
+  await confirmIfAsked(page)
+  await expect(page.getByRole('button', { name: 'Create knockout stage' })).toBeVisible()
   await page.getByRole('button', { name: 'Create knockout stage' }).click()
   await expect(page.getByRole('heading', { name: 'Knockout stage is on' })).toBeVisible()
 

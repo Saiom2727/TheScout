@@ -3,6 +3,7 @@ import {
   computePlayerStats,
   computeStandings,
   knockoutOptions,
+  bracketPairs,
   knockoutSeeds,
   matchWinner,
   roundRobin,
@@ -113,62 +114,83 @@ describe('matchWinner', () => {
 })
 
 describe('knockoutSeeds', () => {
-  const pairs = (seeds: string[]) => {
-    let size = 2
-    while (size < seeds.length) size *= 2
-    return Array.from({ length: size / 2 }, (_, k) =>
-      [seeds[k] ?? 'bye', seeds[size - 1 - k] ?? 'bye'].join(' v '),
-    )
-  }
-
-  it('two groups, top two: winners meet the other group’s runner-up', () => {
-    expect(
-      pairs(
-        knockoutSeeds(
-          [
-            ['A1', 'A2', 'A3'],
-            ['B1', 'B2', 'B3'],
-          ],
-          2,
-        ),
-      ),
-    ).toEqual(['A1 v B2', 'B1 v A2'])
+  const t = (id: string, points: number, goalDiff = 0, goalsFor = 0, played = 3) => ({
+    id,
+    played,
+    points,
+    goalDiff,
+    goalsFor,
   })
+  const pairs = (seeds: string[]) => bracketPairs(seeds).map(([a, b]) => `${a ?? 'bye'} v ${b ?? 'bye'}`)
 
-  it('four groups, top two: no same-group first-round match', () => {
-    const groups = ['A', 'B', 'C', 'D'].map((g) => [`${g}1`, `${g}2`, `${g}3`])
-    const seeds = knockoutSeeds(groups, 2)
-    expect(seeds.slice(0, 4)).toEqual(['A1', 'B1', 'C1', 'D1'])
-    for (const p of pairs(seeds)) expect(p[0]).not.toBe(p.split(' v ')[1]![0])
-  })
-
-  it('three groups, top two: byes go to winners and groups stay apart', () => {
+  it('best group winner meets the worst runner-up, so the best two can only meet in the final', () => {
     const seeds = knockoutSeeds(
       [
-        ['A1', 'A2'],
-        ['B1', 'B2'],
-        ['C1', 'C2'],
+        [t('A1', 9, 6, 8), t('A2', 6, 1, 4)],
+        [t('B1', 7, 3, 6), t('B2', 3, -1, 3)],
+        [t('C1', 6, 2, 5), t('C2', 4, 0, 4)],
+        [t('D1', 5, 1, 3), t('D2', 1, -4, 1)],
       ],
       2,
     )
+    expect(seeds.slice(0, 4)).toEqual(['A1', 'B1', 'C1', 'D1'])
+    // runners-up rank A2, C2, B2, D2; B1 v B2 is the one same-group clash, so B2 and C2 swap
+    expect(pairs(seeds)).toEqual(['A1 v D2', 'B1 v C2', 'C1 v B2', 'D1 v A2'])
+  })
+
+  it('compares groups of different sizes per game', () => {
+    const seeds = knockoutSeeds(
+      [
+        [t('A1', 6, 3, 5, 2)], // 3.0 per game
+        [t('B1', 7, 3, 5, 3)], // 2.33 per game
+      ],
+      1,
+    )
+    expect(seeds).toEqual(['A1', 'B1'])
+  })
+
+  it('byes go to the best seeds, so the extra matches are played by the worst teams', () => {
+    const seeds = knockoutSeeds(
+      [
+        [t('A1', 9, 5, 7), t('A2', 3, -1, 2)],
+        [t('B1', 6, 2, 5), t('B2', 4, 0, 3)],
+        [t('C1', 7, 3, 6), t('C2', 1, -4, 1)],
+      ],
+      2,
+    )
+    // 6 teams in a bracket of 8: the two best winners (A1, C1) skip round 1
     expect(seeds).toHaveLength(6)
-    for (const p of pairs(seeds)) {
-      const [a, b] = p.split(' v ')
-      if (b !== 'bye') expect(a![0]).not.toBe(b![0])
-    }
+    const ps = pairs(seeds)
+    expect(ps.filter((p) => p.includes('bye')).map((p) => p.split(' v ')[0])).toEqual(['A1', 'C1'])
+    expect(ps.filter((p) => !p.includes('bye')).join(' ')).toContain('B1')
   })
 
   it('winners only, and short groups are skipped', () => {
-    expect(knockoutSeeds([['A1'], ['B1', 'B2']], 2)).toEqual(['A1', 'B1', 'B2'])
+    expect(knockoutSeeds([[t('A1', 3)], [t('B1', 6), t('B2', 3)]], 2)).toEqual(['B1', 'A1', 'B2'])
     expect(
       knockoutSeeds(
         [
-          ['A1', 'A2'],
-          ['B1', 'B2'],
+          [t('A1', 6), t('A2', 3)],
+          [t('B1', 9), t('B2', 0)],
         ],
         1,
       ),
-    ).toEqual(['A1', 'B1'])
+    ).toEqual(['B1', 'A1'])
+  })
+})
+
+describe('bracketPairs', () => {
+  it('pairs seed k with seed size+1-k and gives byes to the top seeds', () => {
+    expect(bracketPairs(['1', '2', '3', '4'])).toEqual([
+      ['1', '4'],
+      ['2', '3'],
+    ])
+    expect(bracketPairs(['1', '2', '3', '4', '5'])).toEqual([
+      ['1', null],
+      ['2', null],
+      ['3', null],
+      ['4', '5'],
+    ])
   })
 })
 

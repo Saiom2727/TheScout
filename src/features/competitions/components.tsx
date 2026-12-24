@@ -3,7 +3,7 @@
 import { confirmDialog } from '@/ui/confirm'
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { copyText } from '@/lib/clipboard'
-import { knockoutOptions } from '@/lib/sports/standings'
+import { bracketPairs, knockoutOptions } from '@/lib/sports/standings'
 import type { TeamLite } from '@/lib/sports/types'
 import { ActionButton } from '@/ui/client'
 import { buttonClasses } from '@/ui/button'
@@ -30,6 +30,8 @@ import {
   drawGroups,
   generateFixtures,
   generateKnockoutStage,
+  redrawBracket,
+  undoKnockoutStage,
   joinByInvite,
   requestEntry,
   resolveEntryRequest,
@@ -827,6 +829,123 @@ export function KnockoutStageForm({ editionId, groupSizes }: { editionId: string
       >
         {pending ? 'Creating…' : 'Create knockout stage'}
       </button>
+      {note && <div className="rounded-xl bg-white px-3 py-2">{note}</div>}
+    </div>
+  )
+}
+
+/**
+ * Organisers: see the knockout seeding, move teams up or down to change who
+ * meets whom in round 1, and redraw. Or undo the whole knockout stage.
+ * Only while no knockout match has started.
+ */
+export function BracketEditor({
+  editionId,
+  seeds,
+  started,
+}: {
+  editionId: string
+  seeds: TeamLite[]
+  started: boolean
+}) {
+  const [order, setOrder] = useState(seeds)
+  const { pending, run, note } = useRun()
+  const changed = order.some((t, i) => t.id !== seeds[i]?.id)
+  const pairs = bracketPairs(order.map((t, i) => ({ team: t, seed: i + 1 })))
+  const move = (i: number, by: -1 | 1) =>
+    setOrder((o) => {
+      const next = [...o]
+      const j = i + by
+      if (j < 0 || j >= next.length) return o
+      ;[next[i], next[j]] = [next[j]!, next[i]!]
+      return next
+    })
+  const label = (x: { team: TeamLite; seed: number } | null) =>
+    x ? `${x.team.name} (seed ${x.seed})` : 'bye'
+  return (
+    <div className="flex flex-col gap-3 rounded-3xl bg-ink p-5 text-white">
+      <h3 className="font-display text-xl font-extrabold uppercase text-volt">Knockout stage is on</h3>
+      <p className="text-sm text-white/75">
+        Seed 1 meets the last seed, seed 2 the second to last, and so on, so the best teams meet late. With
+        fewer teams than the bracket holds, the best seeds get byes and the lowest seeds play the extra
+        matches.
+      </p>
+      {started ? (
+        <p className="rounded-xl bg-white/10 px-3 py-2 text-sm">
+          A knockout match has started, so the draw is locked.
+        </p>
+      ) : (
+        <>
+          <ol className="flex flex-col gap-1" aria-label="Seeding">
+            {order.map((t, i) => (
+              <li key={t.id} className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-1.5 text-sm">
+                <span className="w-6 font-bold text-volt">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate">{t.name}</span>
+                <button
+                  type="button"
+                  onClick={() => move(i, -1)}
+                  disabled={i === 0 || pending}
+                  aria-label={`Move ${t.name} up`}
+                  className="rounded-full px-2 py-0.5 font-bold hover:bg-white/10 disabled:opacity-30"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => move(i, 1)}
+                  disabled={i === order.length - 1 || pending}
+                  aria-label={`Move ${t.name} down`}
+                  className="rounded-full px-2 py-0.5 font-bold hover:bg-white/10 disabled:opacity-30"
+                >
+                  ↓
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div>
+            <p className="mb-1 text-xs font-bold uppercase tracking-widest text-white/75">First round</p>
+            <ul className="flex flex-col gap-1 text-sm" aria-label="First round pairings">
+              {pairs.map(([a, b], k) => (
+                <li key={k} className="rounded-xl bg-white/5 px-3 py-1.5">
+                  {label(a)} <span className="text-white/60">v</span> {label(b)}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <button
+            type="button"
+            disabled={pending || !changed}
+            onClick={async () => {
+              if (await confirmDialog('Redraw the first round with this seeding?'))
+                run(() =>
+                  redrawBracket(
+                    editionId,
+                    order.map((t) => t.id),
+                  ),
+                )
+            }}
+            className="rounded-full bg-volt px-5 py-3 font-display font-bold uppercase text-ink disabled:opacity-50"
+          >
+            {pending ? 'Saving…' : 'Save seeding'}
+          </button>
+          {changed && (
+            <button
+              type="button"
+              onClick={() => setOrder(seeds)}
+              className="self-start rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-white/10"
+            >
+              Reset changes
+            </button>
+          )}
+          <ActionButton
+            action={undoKnockoutStage.bind(null, editionId)}
+            confirm="Undo the knockout stage? Its matches are deleted and you can create it again."
+            className="self-start rounded-full px-3 py-1.5 text-sm font-semibold text-white/85 hover:bg-white/10"
+          >
+            Undo knockout stage
+          </ActionButton>
+        </>
+      )}
       {note && <div className="rounded-xl bg-white px-3 py-2">{note}</div>}
     </div>
   )

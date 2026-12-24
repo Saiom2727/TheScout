@@ -238,53 +238,100 @@ function balanceHomeAway<T>(rounds: [T, T][][]): void {
   }
 }
 
+/** What a team did in the group stage, for seeding. */
+export type SeedTeam = { id: string; played: number; points: number; goalDiff: number; goalsFor: number }
+
+/** Better first. Per-game rates, so groups of different sizes compare fairly. */
+function byPerformance(a: SeedTeam, b: SeedTeam) {
+  const rate = (n: number, t: SeedTeam) => (t.played ? n / t.played : 0)
+  return (
+    rate(b.points, b) - rate(a.points, a) ||
+    rate(b.goalDiff, b) - rate(a.goalDiff, a) ||
+    rate(b.goalsFor, b) - rate(a.goalsFor, a) ||
+    a.id.localeCompare(b.id)
+  )
+}
+
+/** Size of the bracket for `n` teams: the next power of two. */
+export function bracketSize(n: number) {
+  let size = 2
+  while (size < n) size *= 2
+  return size
+}
+
+/**
+ * First-round pairings for teams in seed order: seed k meets seed size+1-k, so
+ * the best seed meets the worst. A missing opponent (null) is a bye: with
+ * fewer teams than the bracket size the best seeds get them, so the extra
+ * matches are played by the lowest seeds.
+ */
+export function bracketPairs<T>(seeds: T[]): [T | null, T | null][] {
+  const size = bracketSize(seeds.length)
+  return Array.from({ length: size / 2 }, (_, k) => [seeds[k] ?? null, seeds[size - 1 - k] ?? null])
+}
+
 /**
  * Seed order for a knockout stage drawn from group tables. `groups` holds
- * each group's team ids in table order; the best `perGroup` of each
- * qualify. Seeds 1..G are the group winners (in group order), then the
- * runners-up, and so on. The order within each later rank is the rotation
- * or reversal of the groups that keeps teams from the same group apart in
- * round 1 (seed k meets seed size+1-k), so A1 v B2, B1 v A2 for two groups.
+ * each group's teams in table order; the best `perGroup` of each qualify.
+ * Group winners are seeded first, ranked against each other by their record
+ * (points per game, goal difference, goals scored), then the runners-up
+ * ranked the same way, and so on. With seed k meeting seed size+1-k, the
+ * best group winner meets the weakest runner-up, the two best teams can
+ * only meet in the final, and when the field isn't a power of two the byes
+ * go to the best seeds, so the extra matches fall to the weakest teams.
+ * Where that would pair two teams from the same group in round 1, the
+ * team is swapped with the nearest-ranked team of the same tier that fixes it.
  */
-export function knockoutSeeds(groups: string[][], perGroup: number): string[] {
-  const G = groups.length
+export function knockoutSeeds(groups: SeedTeam[][], perGroup: number): string[] {
   const groupOf = new Map<string, number>()
-  groups.forEach((list, g) => list.forEach((id) => groupOf.set(id, g)))
-  const base = [...Array(G).keys()]
-  const orders: number[][] = []
-  for (let s = 0; s < G; s++) {
-    const rotated = base.map((_, i) => base[(i + s) % G]!)
-    orders.push(rotated, [...rotated].reverse())
-  }
-  const rank = (r: number, order: number[]) =>
-    order.map((g) => groups[g]?.[r]).filter((id): id is string => id != null)
-  const clashes = (seeds: string[]) => {
-    let size = 2
-    while (size < seeds.length) size *= 2
-    let n = 0
-    for (let k = 0; k < size / 2; k++) {
-      const a = seeds[k]
-      const b = seeds[size - 1 - k]
-      if (a != null && b != null && groupOf.get(a) === groupOf.get(b)) n++
+  groups.forEach((list, g) => list.forEach((t) => groupOf.set(t.id, g)))
+  const seeds: string[] = []
+  const tiers: [number, number][] = [] // [start, end) of each tier within seeds
+  for (let r = 0; r < perGroup; r++) {
+    const tier = groups
+      .map((list) => list[r])
+      .filter((t): t is SeedTeam => t != null)
+      .sort(byPerformance)
+    if (tier.length) {
+      tiers.push([seeds.length, seeds.length + tier.length])
+      seeds.push(...tier.map((t) => t.id))
     }
+  }
+  const size = bracketSize(seeds.length)
+  const opponent = (i: number) => size - 1 - i
+  const clash = (i: number) => {
+    const o = opponent(i)
+    const a = seeds[i]
+    const b = seeds[o]
+    return a != null && b != null && groupOf.get(a) === groupOf.get(b)
+  }
+  const pairClashes = () => {
+    let n = 0
+    for (let k = 0; k < size / 2; k++) if (clash(k)) n++
     return n
   }
-  let best: string[] = []
-  let bestClashes = Infinity
-  const search = (r: number, acc: string[]) => {
-    if (bestClashes === 0) return
-    if (r === perGroup) {
-      const c = clashes(acc)
-      if (c < bestClashes) {
-        bestClashes = c
-        best = acc
+  for (let k = 0; k < size / 2; k++) {
+    if (!clash(k)) continue
+    // Move one of the pair to the nearest-ranked place in its tier that is clash-free.
+    for (const i of [opponent(k), k]) {
+      const [start, end] = tiers.find(([s, e]) => i >= s && i < e) ?? [i, i + 1]
+      const candidates = Array.from({ length: end - start }, (_, n) => start + n)
+        .filter((j) => j !== i)
+        .sort((x, y) => Math.abs(x - i) - Math.abs(y - i))
+      const before = pairClashes()
+      let fixed = false
+      for (const j of candidates) {
+        ;[seeds[i], seeds[j]] = [seeds[j]!, seeds[i]!]
+        if (pairClashes() < before) {
+          fixed = true
+          break
+        }
+        ;[seeds[i], seeds[j]] = [seeds[j]!, seeds[i]!]
       }
-      return
+      if (fixed) break
     }
-    for (const order of r === 0 ? [base] : orders) search(r + 1, [...acc, ...rank(r, order)])
   }
-  search(0, [])
-  return best
+  return seeds
 }
 
 /**

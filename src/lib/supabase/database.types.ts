@@ -1743,6 +1743,7 @@ export type Database = {
           unread: number
         }[]
       }
+      redraw_bracket: { Args: { p_edition: string; p_teams: string[] }; Returns: number }
       remind_friendly: { Args: { p_match: string }; Returns: string }
       request_entry: {
         Args: {
@@ -1756,6 +1757,7 @@ export type Database = {
         Returns: string
       }
       request_roster_claim: { Args: { p_membership: string }; Returns: undefined }
+      reset_bracket: { Args: { p_edition: string }; Returns: number }
       resolve_entry_request: {
         Args: { p_accept: boolean; p_group?: string; p_request: string }
         Returns: undefined

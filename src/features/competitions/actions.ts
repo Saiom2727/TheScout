@@ -513,7 +513,15 @@ export async function generateKnockoutStage(editionId: string, perGroup: number)
   ).filter((t) => t.group)
   if (tables.length < 1) return fail('Put teams into groups first.')
   const seeds = knockoutSeeds(
-    tables.map((t) => t.rows.map((r) => r.team.id)),
+    tables.map((t) =>
+      t.rows.map((r) => ({
+        id: r.team.id,
+        played: r.played,
+        points: r.points,
+        goalDiff: r.goalDiff,
+        goalsFor: r.goalsFor,
+      })),
+    ),
     perGroup,
   )
   if (seeds.length < 2) return fail('At least 2 teams need to qualify.')
@@ -521,6 +529,46 @@ export async function generateKnockoutStage(editionId: string, perGroup: number)
   if (error) return fail(dbErrorMessage(error))
   revalidatePath('/', 'layout')
   return ok(undefined, `Knockout stage created with ${seeds.length} teams.`)
+}
+
+/** Undo the knockout stage (before any knockout match has started). */
+export async function undoKnockoutStage(editionId: string): Promise<ActionResult> {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('reset_bracket', { p_edition: editionId })
+  if (error) return fail(dbErrorMessage(error))
+  revalidatePath('/', 'layout')
+  return ok(undefined, 'Knockout stage undone.')
+}
+
+/** Change the seeding (best seed first) and redraw the first round. */
+export async function redrawBracket(editionId: string, teamIds: string[]): Promise<ActionResult> {
+  if (!Array.isArray(teamIds) || teamIds.some((id) => !z.uuid().safeParse(id).success))
+    return fail('Check the seeding.')
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('redraw_bracket', { p_edition: editionId, p_teams: teamIds })
+  if (error) return fail(dbErrorMessage(error))
+  revalidatePath('/', 'layout')
+  return ok(undefined, 'Bracket updated.')
+}
+
+/** Take every team out of its group again (before fixtures exist). */
+export async function clearGroups(editionId: string): Promise<ActionResult> {
+  const supabase = await createClient()
+  const { count: fixtures } = await supabase
+    .from('matches')
+    .select('id', { count: 'exact', head: true })
+    .eq('edition_id', editionId)
+    .is('bracket_round', null)
+  if (fixtures) return fail('Reset the group fixtures first, then clear the groups.')
+  const { data, error } = await supabase
+    .from('entries')
+    .update({ group_label: null })
+    .eq('edition_id', editionId)
+    .not('group_label', 'is', null)
+    .select('team_id')
+  if (error) return fail(dbErrorMessage(error))
+  revalidatePath('/', 'layout')
+  return ok(undefined, data?.length ? 'Groups cleared.' : 'No teams were in a group.')
 }
 
 // ---------------------------------------------------------------- invite link
