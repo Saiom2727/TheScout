@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { getMe } from '@/lib/auth/viewer'
+import { getMyManagedTeams } from '@/features/teams/queries'
 import { createClient } from '@/lib/supabase/server'
 import type { EventRow, MatchRow, TeamLite } from '@/lib/sports/types'
 import { MATCH_SELECT } from '@/features/matches/match-card'
@@ -42,6 +43,13 @@ export const getBracketSeeds = cache(async (editionId: string) => {
     .eq('edition_id', editionId)
     .order('seed')
   return ((data ?? []) as unknown as { seed: number; team: TeamLite }[]).map((r) => r.team)
+})
+
+/** Teams the viewer manages that are already entered in this tournament. */
+export const getMyTeamsInEdition = cache(async (editionId: string) => {
+  const [mine, entries] = await Promise.all([getMyManagedTeams(), getEntries(editionId)])
+  const entered = new Set(entries.map((x) => x.team.id))
+  return mine.filter((t) => entered.has(t.id))
 })
 
 export const getEditionMatches = cache(async (editionId: string) => {

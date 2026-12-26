@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { Trophy } from 'lucide-react'
 import { getMe, getViewer } from '@/lib/auth/viewer'
-import { getEditionForInvite } from '@/features/competitions/queries'
+import { MAX_TEAMS_PER_PERSON } from '@/features/competitions/limits'
+import { getEditionForInvite, getEntries } from '@/features/competitions/queries'
 import { JoinTournamentForm } from '@/features/competitions/components'
 import { getMyManagedTeams } from '@/features/teams/queries'
 import { ButtonLink } from '@/ui/button'
@@ -34,7 +35,13 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
   const viewer = await getViewer()
   const me = viewer ? await getMe() : null
   if (viewer && !me) redirect(`/onboarding?next=${encodeURIComponent(here)}`)
-  const myTeams = me ? await getMyManagedTeams() : []
+  const [myTeams, entries] = me
+    ? await Promise.all([getMyManagedTeams(), getEntries(e.edition_id)])
+    : [[], []]
+  const entered = new Set(entries.map((x) => x.team.id))
+  const myEntered = myTeams.filter((t) => entered.has(t.id))
+  const eligible = myTeams.filter((t) => !entered.has(t.id))
+  const atLimit = myEntered.length >= MAX_TEAMS_PER_PERSON
 
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-10 sm:py-16">
@@ -59,16 +66,28 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
         <div className="flex flex-col gap-3 rounded-3xl bg-white p-6 ring-1 ring-ink/5">
           <p className="font-semibold">Enter your team in a minute.</p>
           <p className="text-sm text-ink/70">
-            Not on The Scout yet? Create a free account, then create your team on the next screen.
+            Log in to pick one of your teams that’s already on The Scout. New here? Create a free account,
+            then create your team on the next screen.
           </p>
           <ButtonLink href={`/sign-up?next=${encodeURIComponent(here)}`}>Create account</ButtonLink>
           <ButtonLink href={`/log-in?next=${encodeURIComponent(here)}`} variant="secondary">
             I already have an account
           </ButtonLink>
         </div>
+      ) : atLimit ? (
+        <p role="status" className="rounded-2xl bg-ink/5 p-4 text-sm">
+          You’ve already entered {myEntered.map((t) => t.name).join(' and ')}. One person can enter up to{' '}
+          {MAX_TEAMS_PER_PERSON} teams in a tournament.
+        </p>
       ) : (
         <div className="rounded-3xl bg-white p-6 ring-1 ring-ink/5">
-          <JoinTournamentForm code={code.toLowerCase()} myTeams={myTeams} />
+          {myEntered.length > 0 && (
+            <p className="mb-4 rounded-2xl bg-ink/5 p-3 text-sm">
+              {myEntered.map((t) => t.name).join(' and ')} {myEntered.length === 1 ? 'is' : 'are'} already in.
+              You can enter {MAX_TEAMS_PER_PERSON - myEntered.length} more team.
+            </p>
+          )}
+          <JoinTournamentForm code={code.toLowerCase()} myTeams={eligible} />
           <p className="mt-4 text-xs text-ink/65">
             Your team goes straight into the tournament. The organiser can move it to another group or remove
             it.

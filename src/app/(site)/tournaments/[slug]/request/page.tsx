@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getMe, getViewer } from '@/lib/auth/viewer'
 import { RequestToJoinForm } from '@/features/competitions/components'
+import { MAX_TEAMS_PER_PERSON } from '@/features/competitions/limits'
 import {
   getEditionBySlug,
   getEntries,
@@ -63,7 +64,15 @@ export default async function RequestToJoinPage({ params }: { params: Promise<{ 
       getMyManagedTeams(),
     ])
     const entered = new Set(entries.map((x) => x.team.id))
-    if (mine?.status === 'pending') {
+    const myEntered = teams.filter((t) => entered.has(t.id))
+    if (myEntered.length >= MAX_TEAMS_PER_PERSON) {
+      body = (
+        <p role="status" className="rounded-2xl bg-ink/5 p-4 text-sm">
+          You’ve already entered {myEntered.map((t) => t.name).join(' and ')}. One person can enter up to{' '}
+          {MAX_TEAMS_PER_PERSON} teams in a tournament.
+        </p>
+      )
+    } else if (mine?.status === 'pending') {
       body = (
         <p role="status" className="rounded-2xl bg-volt p-4 font-semibold">
           Your request for {mine.team?.name ?? mine.team_name} is waiting for the organiser. They’ll review it
@@ -76,6 +85,12 @@ export default async function RequestToJoinPage({ params }: { params: Promise<{ 
           {mine?.status === 'declined' && (
             <p className="mb-4 rounded-2xl bg-ink/5 p-4 text-sm">
               Your last request was declined. You can ask again.
+            </p>
+          )}
+          {myEntered.length > 0 && (
+            <p className="mb-4 rounded-2xl bg-ink/5 p-4 text-sm">
+              {myEntered.map((t) => t.name).join(' and ')} {myEntered.length === 1 ? 'is' : 'are'} already in.
+              You can enter {MAX_TEAMS_PER_PERSON - myEntered.length} more team.
             </p>
           )}
           <RequestToJoinForm

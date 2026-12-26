@@ -9,7 +9,8 @@ import {
   RegistrationChip,
   sideLabel,
 } from '@/features/competitions/edition-card'
-import { getEditionBySlug, getMyStaffRole } from '@/features/competitions/queries'
+import { MAX_TEAMS_PER_PERSON } from '@/features/competitions/limits'
+import { getEditionBySlug, getMyStaffRole, getMyTeamsInEdition } from '@/features/competitions/queries'
 import { ButtonLink } from '@/ui/button'
 import { TabNav } from '@/ui/client'
 import { Chip } from '@/ui/misc'
@@ -35,6 +36,8 @@ export default async function EditionLayout({
   const e = await getEditionBySlug(slug)
   if (!e) notFound()
   const role = await getMyStaffRole(e.id)
+  // Teams of mine already in: a person can enter up to MAX_TEAMS_PER_PERSON.
+  const myEntered = role ? [] : await getMyTeamsInEdition(e.id)
   const base = `/tournaments/${e.slug}`
   const tabs = [
     { href: base, label: 'Matches' },
@@ -124,14 +127,16 @@ export default async function EditionLayout({
             ) : (
               !role &&
               !e.concluded_at &&
-              e.registration_open && (
+              e.registration_open &&
+              myEntered.length < MAX_TEAMS_PER_PERSON && (
                 <ButtonLink
                   href={`${base}/request`}
                   variant="volt"
                   size="sm"
                   className="self-start sm:self-auto"
                 >
-                  <UserPlus className="size-4" aria-hidden /> Ask to join
+                  <UserPlus className="size-4" aria-hidden />{' '}
+                  {myEntered.length ? 'Enter another team' : 'Ask to join'}
                 </ButtonLink>
               )
             )}
