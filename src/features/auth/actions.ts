@@ -78,6 +78,26 @@ export async function logIn(_: State, formData: FormData): Promise<State> {
   redirect(safeNextPath(parsed.data.next, '/'))
 }
 
+/**
+ * Start "Continue with Google". Returns the Google sign-in address; the button sends the browser there.
+ * Google returns through Supabase to /auth/confirm, which signs the person in. A first-time person
+ * goes through profile setup (onboarding passes existing people straight on to `next`).
+ */
+export async function signInWithGoogle(next?: string): Promise<ActionResult<{ url: string }>> {
+  const nextPath = safeNextPath(next, '/')
+  const after = `/onboarding?next=${encodeURIComponent(nextPath)}`
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: confirmUrl(after), queryParams: { prompt: 'select_account' } },
+  })
+  if (error || !data.url) {
+    if (error) reportError(error, { where: 'auth.signInWithGoogle', code: error.code ?? 'none' })
+    return fail('Couldn’t start Google sign-in. Try again, or use your email.')
+  }
+  return ok({ url: data.url })
+}
+
 export async function logOut(): Promise<void> {
   const supabase = await createClient()
   const { error } = await supabase.auth.signOut()

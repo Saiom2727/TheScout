@@ -18,6 +18,9 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get('token_hash')
   const type = searchParams.get('type') as EmailOtpType | null
 
+  // Google (or another provider) sent the person back with an error, e.g. they cancelled.
+  if (searchParams.get('error')) return NextResponse.redirect(new URL('/log-in?error=oauth', origin))
+
   const supabase = await createClient()
 
   if (code) {
