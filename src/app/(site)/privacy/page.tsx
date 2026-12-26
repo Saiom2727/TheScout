@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 }
 
 /** Where people send privacy requests. Must be a mailbox that is read. */
-const CONTACT_EMAIL = 'privacy@thescout.in'
+const CONTACT_EMAIL = 'thescouttfootball@gmail.com'
 const UPDATED = '26 December 2026'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
