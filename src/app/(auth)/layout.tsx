@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Logo } from '@/ui/brand'
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -7,7 +8,16 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <Logo />
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pb-16 pt-6 sm:items-center sm:pt-0">
-        <div className="w-full max-w-md">{children}</div>
+        <div className="w-full max-w-md">
+          {children}
+          <p className="mt-8 text-center text-xs text-ink/65">
+            By continuing you agree to our{' '}
+            <Link href="/privacy" className="font-semibold underline underline-offset-2">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </div>
       </main>
     </div>
   )

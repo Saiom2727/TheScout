@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Bell, ChevronRight, ImageIcon, KeyRound, LogOut, Pencil, UserRound } from 'lucide-react'
+import { Bell, ChevronRight, ImageIcon, KeyRound, LogOut, Pencil, ShieldCheck, UserRound } from 'lucide-react'
 import { getMe, requireViewer } from '@/lib/auth/viewer'
 import { logOut } from '@/features/auth/actions'
 import { ThemeSettings } from '@/features/theme/theme-menu'
@@ -104,6 +104,12 @@ export default async function SettingsPage({
               <LogOut className="size-5" aria-hidden /> Log out
             </button>
           </form>
+        </Card>
+      </Section>
+
+      <Section title="About">
+        <Card className="overflow-hidden">
+          <Row href="/privacy" icon={<ShieldCheck className="size-5" />} label="Privacy policy" />
         </Card>
       </Section>
     </div>
