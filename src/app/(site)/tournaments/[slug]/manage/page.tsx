@@ -9,6 +9,7 @@ import {
   removeStaff,
   reopenEdition,
   resetUnplayedFixtures,
+  setEditionLogo,
 } from '@/features/competitions/actions'
 import {
   BracketEditor,
@@ -36,9 +37,11 @@ import {
   getOpenEntryInvites,
   getStaff,
 } from '@/features/competitions/queries'
-import { env } from '@/lib/env'
+import { siteOrigin } from '@/lib/site-url'
 import { suggestChampion } from '@/lib/sports/awards'
 import { computeStandings } from '@/lib/sports/standings'
+import { PhotoUpload } from '@/features/identity/photo-upload'
+import { avatarUrl } from '@/lib/avatar'
 import { MatchCard } from '@/features/matches/match-card'
 import { cancelEntryInvite } from '@/features/notifications/actions'
 import { InviteTeamToEditionForm } from '@/features/notifications/components'
@@ -66,6 +69,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
     getEntryRequests(e.id),
     e.bracket_size ? getBracketSeeds(e.id) : Promise.resolve([]),
   ])
+  const origin = await siteOrigin()
   const groupLabels = [...new Set(entries.map((x) => x.group_label).filter((g): g is string => !!g))].sort()
   const entered = new Set(entries.map((x) => x.team.id))
   const groupMatches = matches.filter((m) => m.bracket_round == null)
@@ -178,10 +182,7 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
           {e.concluded_at ? (
             <p className="text-sm text-ink/65">The tournament is concluded, so the link is off.</p>
           ) : (
-            <InviteLinkPanel
-              editionId={e.id}
-              url={inviteCode ? `${env.NEXT_PUBLIC_SITE_URL}/join/${inviteCode}` : null}
-            />
+            <InviteLinkPanel editionId={e.id} url={inviteCode ? `${origin}/join/${inviteCode}` : null} />
           )}
         </div>
       </section>
@@ -374,6 +375,18 @@ export default async function ManageEditionPage({ params }: { params: Promise<{ 
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <SectionTitle>Settings</SectionTitle>
+          <PhotoUpload
+            userId={me.id}
+            name={e.competition.name}
+            color={e.primary_color}
+            current={avatarUrl(e.logo_path)}
+            save={setEditionLogo.bind(null, e.id)}
+            fileStem="tournament"
+            title="Tournament logo"
+            square
+            fit="contain"
+            hint="Your tournament’s logo. PNG with a transparent background works best; the whole image is kept."
+          />
           <EditionSettingsForm edition={e} />
         </div>
         <div className="self-start rounded-3xl border-2 border-dashed border-live/30 p-5">

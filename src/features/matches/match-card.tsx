@@ -10,7 +10,7 @@ export const MATCH_SELECT = `
   home_score, away_score, home_pens, away_pens, trust, locked_at, bracket_round,
   home:teams!matches_home_team_id_fkey(id, slug, name, short_name, primary_color, logo_path),
   away:teams!matches_away_team_id_fkey(id, slug, name, short_name, primary_color, logo_path),
-  edition:competition_editions(slug, season_label, competition:competitions(name))
+  edition:competition_editions(slug, season_label, logo_path, competition:competitions(name))
 ` as const
 
 const TRUST: Record<TrustLevel, { label: string; cls: string; hint: string }> = {

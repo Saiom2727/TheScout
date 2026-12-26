@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import type { EventRow, MatchRow, TeamLite } from '@/lib/sports/types'
 import { MATCH_SELECT } from '@/features/matches/match-card'
 import { tournamentAwards } from '@/lib/sports/awards'
+import type { MatchPhoto } from '@/features/matches/queries'
 
 export const getEditionBySlug = cache(async (slug: string) => {
   const supabase = await createClient()
@@ -207,3 +208,28 @@ export const getMyEntryRequest = cache(async (editionId: string) => {
     .maybeSingle()
   return data
 })
+
+/** The tournament's behind-the-scenes album, oldest first, with who posted each photo. */
+export async function getTournamentPhotos(editionId: string): Promise<MatchPhoto[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('edition_photos')
+    .select(
+      'id, path, caption, width, height, created_at, uploaded_by, profile:profiles!edition_photos_uploaded_by_fkey(actor:actors!profiles_actor_id_fkey(handle, display_name))',
+    )
+    .eq('edition_id', editionId)
+    .order('created_at')
+  return (data ?? []).map(({ profile, ...p }) => ({ ...p, uploader: profile?.actor ?? null }))
+}
+
+/** What the viewer may do with the tournament's photos (the DB enforces the same rules). */
+export async function getTournamentPhotoRights(
+  editionId: string,
+): Promise<{ canAdd: boolean; canModerate: boolean; meId: string | null }> {
+  const me = await getMe()
+  if (!me) return { canAdd: false, canModerate: false, meId: null }
+  const supabase = await createClient()
+  const { data } = await supabase.rpc('edition_photo_rights', { p_edition: editionId }).single()
+  const r = data as { can_add: boolean | null; can_moderate: boolean | null } | null
+  return { canAdd: !!r?.can_add, canModerate: !!r?.can_moderate, meId: me.id }
+}

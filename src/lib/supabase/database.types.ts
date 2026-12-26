@@ -89,6 +89,7 @@ export type Database = {
           format: Database['v2']['Enums']['competition_format']
           id: string
           location: string | null
+          logo_path: string | null
           match_minutes: number
           points_draw: number
           points_loss: number
@@ -115,6 +116,7 @@ export type Database = {
           format?: Database['v2']['Enums']['competition_format']
           id?: string
           location?: string | null
+          logo_path?: string | null
           match_minutes?: number
           points_draw?: number
           points_loss?: number
@@ -140,6 +142,7 @@ export type Database = {
           format?: Database['v2']['Enums']['competition_format']
           id?: string
           location?: string | null
+          logo_path?: string | null
           match_minutes?: number
           points_draw?: number
           points_loss?: number
@@ -350,6 +353,55 @@ export type Database = {
             columns: ['edition_id']
             isOneToOne: true
             referencedRelation: 'competition_editions'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      edition_photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          edition_id: string
+          height: number
+          id: string
+          path: string
+          uploaded_by: string | null
+          width: number
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          edition_id: string
+          height: number
+          id?: string
+          path: string
+          uploaded_by?: string | null
+          width: number
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          edition_id?: string
+          height?: number
+          id?: string
+          path?: string
+          uploaded_by?: string | null
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'edition_photos_edition_id_fkey'
+            columns: ['edition_id']
+            isOneToOne: false
+            referencedRelation: 'competition_editions'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'edition_photos_uploaded_by_fkey'
+            columns: ['uploaded_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
             referencedColumns: ['id']
           },
         ]
@@ -1547,6 +1599,7 @@ export type Database = {
           format: Database['v2']['Enums']['competition_format']
           id: string
           location: string | null
+          logo_path: string | null
           match_minutes: number
           points_draw: number
           points_loss: number
@@ -1647,6 +1700,7 @@ export type Database = {
           team_count: number
         }[]
       }
+      edition_photo_rights: { Args: { p_edition: string }; Returns: Record<string, unknown> }
       feed: {
         Args: { p_actor?: string; p_before?: string; p_limit?: number; p_post?: string; p_scope?: string }
         Returns: {

@@ -43,7 +43,10 @@ select is_empty(
         'private.is_conversation_member(uuid)',
         'private.can_add_match_photo(uuid)',
         'private.can_moderate_match_photos(uuid)',
-        'private.match_photo_path_match(text)'
+        'private.match_photo_path_match(text)',
+        'private.can_add_edition_photo(uuid)',
+        'private.can_moderate_edition_photos(uuid)',
+        'private.edition_photo_path_edition(text)'
       )
   $$,
   'no private function is executable by anon/authenticated unless allow-listed'

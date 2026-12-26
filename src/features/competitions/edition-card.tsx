@@ -2,12 +2,13 @@ import { IntentLink as Link } from '@/ui/link'
 import { CalendarDays, Clock, MapPin, Shirt, Users } from 'lucide-react'
 import { formatTime } from '@/lib/format-time'
 import { cx } from '@/ui/cx'
-import { Avatar, Chip } from '@/ui/misc'
+import { Chip } from '@/ui/misc'
+import { TeamBadge } from '@/ui/team-badge'
 import { editionPhase } from './queries'
 
 /** Columns an EditionCard needs. `next` is the next scheduled fixture (see withNextFixture). */
 export const EDITION_CARD_SELECT =
-  'id, slug, season_label, format, starts_on, ends_on, start_time, concluded_at, location, primary_color, team_size, registration_open, timezone, competition:competitions!inner(name), entries(count), next:matches(kickoff_at)'
+  'id, slug, season_label, format, starts_on, ends_on, start_time, concluded_at, location, primary_color, logo_path, team_size, registration_open, timezone, competition:competitions!inner(name), entries(count), next:matches(kickoff_at)'
 
 /** Narrow the embedded `next` list to the soonest upcoming fixture. */
 export function withNextFixture<
@@ -95,6 +96,7 @@ export function EditionCard({
     concluded_at?: string | null
     location: string | null
     primary_color: string
+    logo_path?: string | null
     team_size?: number | null
     registration_open?: boolean
     timezone?: string
@@ -132,12 +134,12 @@ export function EditionCard({
         )}
       </div>
       <div className="-mt-7 flex flex-1 flex-col gap-4 px-5 pb-5">
-        <Avatar
+        <TeamBadge
           name={e.competition.name}
           color={e.primary_color}
+          logoPath={e.logo_path}
           size="lg"
-          square
-          className="relative ring-4 ring-white"
+          className="relative rounded-2xl ring-4 ring-white"
         />
         <div>
           <h3 className="font-display text-2xl font-extrabold uppercase leading-none tracking-tight group-hover:underline">

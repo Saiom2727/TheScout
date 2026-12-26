@@ -1,6 +1,6 @@
 # Phone test checklist: live site
 
-Run this on **https://the-scout-two.vercel.app** before the pilot tournament. It covers what the 16 Dec check skipped: everything that needs a signed-in user.
+Run this on **https://thescout.in** before the pilot tournament. It covers what the 16 Dec check skipped: everything that needs a signed-in user.
 
 **You need:**
 
@@ -15,10 +15,10 @@ Tick each box as you go. When something fails, write down the phone, the browser
 
 ## 0. Before you start (dashboards, once)
 
-- [ ] **Supabase → Authentication → URL Configuration:** Site URL is `https://the-scout-two.vercel.app`. Redirect URLs include `https://the-scout-two.vercel.app/**`. Closes KI-105.
-- [ ] **Vercel → Settings → Environment Variables (Production):** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL=https://the-scout-two.vercel.app`, `NEXT_PUBLIC_FEATURE_SOCIAL=false`. Redeploy after any change: `NEXT_PUBLIC_` values are baked in at build time.
+- [ ] **Supabase → Authentication → URL Configuration:** Site URL is `https://thescout.in`. Redirect URLs include `https://thescout.in/**`. Closes KI-105.
+- [ ] **Vercel → Settings → Environment Variables (Production):** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL=https://thescout.in`, `NEXT_PUBLIC_FEATURE_SOCIAL=false`. Redeploy after any change: `NEXT_PUBLIC_` values are baked in at build time.
 - [ ] **Vercel → Settings → Git:** note which branch is production (`main` or `v2`). The landing page should read "Your career. On the record."
-- [ ] `https://the-scout-two.vercel.app/api/health` shows app and db ok.
+- [ ] `https://thescout.in/api/health` shows app and db ok.
 
 ## 1. Sign up and sign in (both phones)
 

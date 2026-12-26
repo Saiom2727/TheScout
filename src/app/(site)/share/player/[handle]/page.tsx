@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { avatarUrl } from '@/lib/avatar'
-import { env } from '@/lib/env'
+import { siteOrigin } from '@/lib/site-url'
 import { getPerson, getPersonCareerTotals, getPersonMemberships } from '@/features/identity/queries'
 import { ShareStudio } from '@/features/share/studio'
 import type { PlayerCardData } from '@/features/share/render'
@@ -35,7 +35,7 @@ export default async function SharePlayerPage({ params }: { params: Promise<{ ha
       { label: 'Assists', value: totals.assists },
     ],
     filterLabel: 'Verified & confirmed matches only',
-    url: `${env.NEXT_PUBLIC_SITE_URL}/u/${person.actor.handle}`,
+    url: `${await siteOrigin()}/u/${person.actor.handle}`,
   }
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">

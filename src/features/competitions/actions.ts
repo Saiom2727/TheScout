@@ -10,6 +10,8 @@ import { fail, ok, type ActionResult } from '@/lib/result'
 import { scheduleRounds } from '@/lib/sports/schedule'
 import { computeStandings, knockoutSeeds, roundRobin } from '@/lib/sports/standings'
 import { createClient } from '@/lib/supabase/server'
+import { AVATAR_BUCKET } from '@/lib/avatar'
+import { MAX_CAPTION, MAX_TOURNAMENT_PHOTOS, thumbPath, TOURNAMENT_PHOTO_BUCKET } from '@/lib/match-photos'
 import { isValidTimeZone, zonedLocalToUtc } from '@/lib/time'
 
 type State = ActionResult | null
@@ -569,6 +571,117 @@ export async function clearGroups(editionId: string): Promise<ActionResult> {
   if (error) return fail(dbErrorMessage(error))
   revalidatePath('/', 'layout')
   return ok(undefined, data?.length ? 'Groups cleared.' : 'No teams were in a group.')
+}
+
+// ---------------------------------------------------------------- logo and photos
+
+/** Save (or clear) the tournament's logo after the browser uploaded it to the organiser's own folder. */
+export async function setEditionLogo(editionId: string, path: string | null): Promise<ActionResult> {
+  const me = await getMe()
+  if (!me) return fail('Sign in first.')
+  if (path !== null && !new RegExp(`^${me.id}/tournament-\\d{10,16}\\.(webp|png)$`).test(path))
+    return fail('That upload didn’t work. Try again.')
+  const supabase = await createClient()
+  const { data: before } = await supabase
+    .from('competition_editions')
+    .select('logo_path')
+    .eq('id', editionId)
+    .single()
+  const { data, error } = await supabase
+    .from('competition_editions')
+    .update({ logo_path: path })
+    .eq('id', editionId)
+    .select('id')
+  if (error) {
+    reportError(error, { where: 'competitions.setEditionLogo', code: error.code ?? 'none' })
+    return fail(dbErrorMessage(error))
+  }
+  if (!data?.length) return fail('Only the tournament’s organisers can change its logo.')
+  // The old file may sit in another organiser's folder; then storage refuses and it stays (harmless).
+  if (before?.logo_path && before.logo_path !== path)
+    await supabase.storage.from(AVATAR_BUCKET).remove([before.logo_path])
+  revalidatePath('/', 'layout')
+  return ok(undefined, path ? 'Logo updated.' : 'Logo removed.')
+}
+
+const photoInput = z.object({
+  path: z.string(),
+  caption: z
+    .string()
+    .trim()
+    .max(MAX_CAPTION)
+    .optional()
+    .transform((v) => v || undefined),
+  width: z.number().int().min(1).max(4096),
+  height: z.number().int().min(1).max(4096),
+})
+
+/**
+ * Save behind-the-scenes photos the browser already uploaded to storage (full +
+ * thumbnail each). If the rows can't be saved, the uploaded files are removed again.
+ */
+export async function addTournamentPhotos(
+  editionId: string,
+  photos: z.input<typeof photoInput>[],
+): Promise<ActionResult> {
+  const me = await getMe()
+  if (!me) return fail('Sign in first.')
+  const parsed = z.array(photoInput).min(1).max(MAX_TOURNAMENT_PHOTOS).safeParse(photos)
+  if (!z.uuid().safeParse(editionId).success || !parsed.success)
+    return fail('That upload didn’t work. Try again.')
+  const own = new RegExp(`^${editionId}/${me.id}/\\d{10,16}\\.(webp|jpg)$`)
+  const supabase = await createClient()
+  const files = parsed.data.flatMap((p) => [p.path, thumbPath(p.path)])
+  if (!parsed.data.every((p) => own.test(p.path))) {
+    await supabase.storage
+      .from(TOURNAMENT_PHOTO_BUCKET)
+      .remove(files.filter((f) => f.startsWith(`${editionId}/${me.id}/`)))
+    return fail('That upload didn’t work. Try again.')
+  }
+  const { error } = await supabase.from('edition_photos').insert(
+    parsed.data.map((p) => ({
+      edition_id: editionId,
+      path: p.path,
+      caption: p.caption ?? null,
+      width: p.width,
+      height: p.height,
+    })),
+  )
+  if (error) {
+    await supabase.storage.from(TOURNAMENT_PHOTO_BUCKET).remove(files)
+    if (error.code !== 'P0001' && error.code !== '42501')
+      reportError(error, { where: 'competitions.addTournamentPhotos', code: error.code ?? 'none' })
+    return fail(
+      error.code === '42501'
+        ? 'Only the tournament’s organisers and helpers can add photos.'
+        : dbErrorMessage(error),
+    )
+  }
+  revalidatePath('/', 'layout')
+  const n = parsed.data.length
+  return ok(undefined, n === 1 ? 'Photo added.' : `${n} photos added.`)
+}
+
+/** Remove a photo (its uploader, or an organiser) and its files. */
+export async function deleteTournamentPhoto(photoId: string, editionId: string): Promise<ActionResult> {
+  if (!z.uuid().safeParse(photoId).success) return fail('Photo not found.')
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('edition_photos')
+    .delete()
+    .eq('id', photoId)
+    .eq('edition_id', editionId)
+    .select('path')
+  if (error) return fail(dbErrorMessage(error))
+  const row = data?.[0]
+  if (!row) return fail('Only whoever posted it or an organiser can remove this photo.')
+  const { error: storageError } = await supabase.storage
+    .from(TOURNAMENT_PHOTO_BUCKET)
+    .remove([row.path, thumbPath(row.path)])
+  if (storageError)
+    reportError(storageError, { where: 'competitions.deleteTournamentPhoto', code: 'storage' })
+  revalidatePath('/', 'layout')
+  return ok(undefined, 'Photo removed.')
 }
 
 // ---------------------------------------------------------------- invite link

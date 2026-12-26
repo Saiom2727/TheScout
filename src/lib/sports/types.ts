@@ -39,7 +39,12 @@ export type MatchRow = {
   bracket_round?: number | null
   home: TeamLite
   away: TeamLite
-  edition?: { slug: string; season_label: string; competition: { name: string } } | null
+  edition?: {
+    slug: string
+    season_label: string
+    logo_path?: string | null
+    competition: { name: string }
+  } | null
 }
 
 export type PersonLite = {

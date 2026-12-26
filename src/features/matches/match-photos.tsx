@@ -9,14 +9,41 @@ import {
   MATCH_PHOTO_BUCKET,
   MAX_CAPTION,
   MAX_MATCH_PHOTOS,
+  MAX_TOURNAMENT_PHOTOS,
   matchPhotoUrls,
   thumbPath,
+  TOURNAMENT_PHOTO_BUCKET,
 } from '@/lib/match-photos'
 import { createClient } from '@/lib/supabase/client'
 import { LocalTime } from '@/ui/client'
 import { confirmDialog } from '@/ui/confirm'
+import { addTournamentPhotos, deleteTournamentPhoto } from '@/features/competitions/actions'
 import { addMatchPhotos, deleteMatchPhoto } from './actions'
 import type { MatchPhoto } from './queries'
+
+/** A photo album belongs to a match, or to a tournament (behind the scenes). */
+export type AlbumKind = 'match' | 'tournament'
+
+const ALBUM = {
+  match: {
+    bucket: MATCH_PHOTO_BUCKET,
+    max: MAX_MATCH_PHOTOS,
+    noun: 'match',
+    add: addMatchPhotos,
+    remove: deleteMatchPhoto,
+    empty: 'No photos yet. Players and match staff can add them.',
+    heading: 'Photos',
+  },
+  tournament: {
+    bucket: TOURNAMENT_PHOTO_BUCKET,
+    max: MAX_TOURNAMENT_PHOTOS,
+    noun: 'tournament',
+    add: addTournamentPhotos,
+    remove: deleteTournamentPhoto,
+    empty: 'No photos yet. Organisers and helpers can share behind-the-scenes photos here.',
+    heading: 'Behind the scenes',
+  },
+} as const
 
 const FULL_EDGE = 1600
 const THUMB_EDGE = 480
@@ -96,8 +123,11 @@ export function MatchPhotos({
   canAdd,
   canModerate,
   meId,
+  kind = 'match',
 }: {
+  /** The match's id (or the tournament's, for kind="tournament"). */
   matchId: string
+  kind?: AlbumKind
   photos: MatchPhoto[]
   canAdd: boolean
   canModerate: boolean
@@ -106,7 +136,8 @@ export function MatchPhotos({
   const [staged, setStaged] = useState<Staged[] | null>(null)
   const [open, setOpen] = useState<number | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
-  const left = MAX_MATCH_PHOTOS - photos.length
+  const album = ALBUM[kind]
+  const left = album.max - photos.length
 
   function pick(files: File[]) {
     setMessage(null)
@@ -115,7 +146,7 @@ export function MatchPhotos({
     if (images.length > left)
       setMessage({
         ok: false,
-        text: `A match can have ${MAX_MATCH_PHOTOS} photos, so only the first ${left} were added.`,
+        text: `A ${album.noun} can have ${album.max} photos, so only the first ${left} were added.`,
       })
     setStaged(
       images.slice(0, left).map((file) => ({ file, preview: URL.createObjectURL(file), caption: '' })),
@@ -138,7 +169,7 @@ export function MatchPhotos({
     <section aria-labelledby="match-photos" className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id="match-photos" className="font-display text-2xl font-extrabold uppercase">
-          Photos
+          {album.heading}
           {photos.length > 0 && (
             <span className="ml-2 align-middle text-sm font-bold text-ink/65">{photos.length}</span>
           )}
@@ -160,7 +191,9 @@ export function MatchPhotos({
               />
             </label>
           ) : (
-            <p className="text-sm text-ink/65">This match has the maximum of {MAX_MATCH_PHOTOS} photos.</p>
+            <p className="text-sm text-ink/65">
+              This {album.noun} has the maximum of {album.max} photos.
+            </p>
           ))}
       </div>
 
@@ -176,9 +209,7 @@ export function MatchPhotos({
       )}
 
       {photos.length === 0 ? (
-        <p className="py-4 text-center text-sm text-ink/65">
-          No photos yet. Players and match staff can add them.
-        </p>
+        <p className="py-4 text-center text-sm text-ink/65">{album.empty}</p>
       ) : (
         <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2">
           {photos.map((p, i) => (
@@ -191,7 +222,7 @@ export function MatchPhotos({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- public storage image, already resized */}
                 <img
-                  src={matchPhotoUrls(p.path).thumb}
+                  src={matchPhotoUrls(p.path, album.bucket).thumb}
                   alt=""
                   loading="lazy"
                   decoding="async"
@@ -205,6 +236,7 @@ export function MatchPhotos({
 
       {staged && (
         <StagingDialog
+          kind={kind}
           matchId={matchId}
           staged={staged}
           albumFirst={photos[0] ?? null}
@@ -225,6 +257,7 @@ export function MatchPhotos({
       )}
       {open !== null && photos[open] && (
         <Lightbox
+          kind={kind}
           photos={photos}
           index={open}
           onIndex={setOpen}
@@ -243,6 +276,7 @@ export function MatchPhotos({
 
 /** Review the picked photos, add captions, then upload them all. */
 function StagingDialog({
+  kind,
   matchId,
   staged,
   albumFirst,
@@ -252,6 +286,7 @@ function StagingDialog({
   onClose,
   onDone,
 }: {
+  kind: AlbumKind
   matchId: string
   staged: Staged[]
   /** The album's first photo: it sets the feed frame for the others. */
@@ -262,6 +297,7 @@ function StagingDialog({
   onClose: () => void
   onDone: (text: string) => void
 }) {
+  const album = ALBUM[kind]
   const dialog = useRef<HTMLDialogElement>(null)
   const [progress, setProgress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -301,7 +337,7 @@ function StagingDialog({
           [thumbPath(path), img.thumb],
         ] as const) {
           const { error } = await supabase.storage
-            .from(MATCH_PHOTO_BUCKET)
+            .from(album.bucket)
             .upload(p, blob, { contentType: type, cacheControl: '31536000' })
           if (error) throw new Error('Couldn’t upload the photos. Try again.')
           uploaded.push(p)
@@ -309,7 +345,7 @@ function StagingDialog({
         rows.push({ path, caption: s.caption, width: img.width, height: img.height })
       }
       setProgress('Saving…')
-      const res = await addMatchPhotos(matchId, rows)
+      const res = await album.add(matchId, rows)
       if (!res.ok) {
         // The action already removed the files it was given.
         uploaded.length = 0
@@ -317,7 +353,7 @@ function StagingDialog({
       }
       onDone(res.message ?? 'Photos added.')
     } catch (e) {
-      if (uploaded.length) await supabase.storage.from(MATCH_PHOTO_BUCKET).remove(uploaded)
+      if (uploaded.length) await supabase.storage.from(album.bucket).remove(uploaded)
       setError(e instanceof Error ? e.message : 'Couldn’t upload the photos. Try again.')
       setProgress(null)
     }
@@ -507,6 +543,7 @@ function FeedPreview({
 
 /** Full-size viewer with previous/next (buttons, arrow keys) and delete. */
 function Lightbox({
+  kind,
   photos,
   index,
   onIndex,
@@ -515,6 +552,7 @@ function Lightbox({
   matchId,
   onDeleted,
 }: {
+  kind: AlbumKind
   photos: MatchPhoto[]
   index: number
   onIndex: (i: number) => void
@@ -523,6 +561,7 @@ function Lightbox({
   matchId: string
   onDeleted: (text: string) => void
 }) {
+  const album = ALBUM[kind]
   const dialog = useRef<HTMLDialogElement>(null)
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -567,8 +606,8 @@ function Lightbox({
           {/* eslint-disable-next-line @next/next/no-img-element -- public storage image, already resized */}
           <img
             key={photo.id}
-            src={matchPhotoUrls(photo.path).full}
-            alt={photo.caption ?? `Match photo ${index + 1}`}
+            src={matchPhotoUrls(photo.path, album.bucket).full}
+            alt={photo.caption ?? `${kind === 'match' ? 'Match' : 'Tournament'} photo ${index + 1}`}
             width={photo.width}
             height={photo.height}
             className="max-h-[75dvh] w-auto max-w-full rounded-2xl object-contain"
@@ -613,10 +652,14 @@ function Lightbox({
               type="button"
               disabled={pending}
               onClick={async () => {
-                if (!(await confirmDialog('Remove this photo from the match?', { confirmLabel: 'Remove' })))
+                if (
+                  !(await confirmDialog(`Remove this photo from the ${album.noun}?`, {
+                    confirmLabel: 'Remove',
+                  }))
+                )
                   return
                 start(async () => {
-                  const res = await deleteMatchPhoto(photo.id, matchId)
+                  const res = await album.remove(photo.id, matchId)
                   if (res.ok) onDeleted(res.message ?? 'Photo removed.')
                   else setError(res.error)
                 })

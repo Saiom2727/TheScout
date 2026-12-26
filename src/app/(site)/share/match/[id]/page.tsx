@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { avatarUrl } from '@/lib/avatar'
 import { formatTime } from '@/lib/format-time'
 import { isPlayed } from '@/lib/sports/types'
-import { env } from '@/lib/env'
+import { siteOrigin } from '@/lib/site-url'
 import { getMatch, getMatchEvents } from '@/features/matches/queries'
 import { ShareStudio } from '@/features/share/studio'
 import type { CardData, TrustLabel } from '@/features/share/render'
@@ -47,7 +47,7 @@ export default async function ShareMatchPage({ params }: { params: Promise<{ id:
   const common = {
     competition: m.edition ? `${m.edition.competition.name} ${m.edition.season_label}` : 'Friendly',
     round: m.round_label,
-    url: `${env.NEXT_PUBLIC_SITE_URL}/matches/${m.id}`,
+    url: `${await siteOrigin()}/matches/${m.id}`,
   }
   const zone = m.timezone || 'UTC'
   const data: CardData = upcoming

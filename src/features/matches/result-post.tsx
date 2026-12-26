@@ -3,7 +3,6 @@ import { ArrowRight, Images, Swords } from 'lucide-react'
 import { matchWinner } from '@/lib/sports/standings'
 import { LocalTime } from '@/ui/client'
 import { cx } from '@/ui/cx'
-import { Avatar } from '@/ui/misc'
 import { TeamBadge } from '@/ui/team-badge'
 import { TrustBadge } from './match-card'
 import { PhotoCarousel } from './photo-carousel'
@@ -32,7 +31,13 @@ function PostHeader({
   return (
     <header className="flex items-center gap-3 px-4 pt-4 sm:px-5">
       {ed ? (
-        <Avatar name={ed.competition.name} color="#0c0d10" square size="sm" />
+        <TeamBadge
+          name={ed.competition.name}
+          color="#0c0d10"
+          logoPath={ed.logo_path}
+          size="sm"
+          className="rounded-2xl"
+        />
       ) : (
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink/5">
           <Swords className="size-4" aria-hidden />

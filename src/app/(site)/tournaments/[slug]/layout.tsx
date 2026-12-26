@@ -12,7 +12,8 @@ import {
 import { getEditionBySlug, getMyStaffRole } from '@/features/competitions/queries'
 import { ButtonLink } from '@/ui/button'
 import { TabNav } from '@/ui/client'
-import { Avatar, Chip } from '@/ui/misc'
+import { Chip } from '@/ui/misc'
+import { TeamBadge } from '@/ui/team-badge'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
@@ -45,6 +46,7 @@ export default async function EditionLayout({
         ]),
     { href: `${base}/stats`, label: 'Stats' },
     { href: `${base}/teams`, label: 'Teams' },
+    { href: `${base}/photos`, label: 'Photos' },
     ...(role === 'organizer' ? [{ href: `${base}/manage`, label: 'Manage' }] : []),
   ]
   return (
@@ -58,7 +60,13 @@ export default async function EditionLayout({
         />
         <div className="relative mx-auto max-w-6xl px-4 pb-4 pt-8 sm:px-6 sm:pt-12">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
-            <Avatar name={e.competition.name} color={e.primary_color} size="xl" square />
+            <TeamBadge
+              name={e.competition.name}
+              color={e.primary_color}
+              logoPath={e.logo_path}
+              size="xl"
+              className="rounded-2xl ring-white/20"
+            />
             <div className="min-w-0 flex-1">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <PhaseChip edition={e} />

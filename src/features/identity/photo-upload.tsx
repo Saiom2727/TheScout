@@ -37,7 +37,7 @@ export function PhotoUpload({
   color: string
   current: string | null
   save?: (path: string | null) => Promise<ActionResult>
-  fileStem?: 'avatar' | 'team'
+  fileStem?: 'avatar' | 'team' | 'tournament'
   title?: string
   square?: boolean
   fit?: 'cover' | 'contain'
@@ -50,7 +50,8 @@ export function PhotoUpload({
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<Blob | null>(null)
   const [, start] = useTransition()
-  const noun = fileStem === 'team' ? 'logo' : 'photo'
+  const isLogo = fileStem !== 'avatar'
+  const noun = isLogo ? 'logo' : 'photo'
 
   const cropError = useCallback((text: string) => {
     setEditing(null)
@@ -79,7 +80,7 @@ export function PhotoUpload({
     setBusy(true)
     try {
       // Logos are flat PNG tiles; the .png tells TeamBadge to show them edge to edge.
-      const ext = fileStem === 'team' ? 'png' : 'webp'
+      const ext = isLogo ? 'png' : 'webp'
       const path = `${userId}/${fileStem}-${Date.now()}.${ext}`
       const supabase = createClient()
       const { error } = await supabase.storage
@@ -93,7 +94,7 @@ export function PhotoUpload({
       }
       setPreview(URL.createObjectURL(blob))
       setPreviewTile(ext === 'png')
-      setMessage({ ok: true, text: fileStem === 'team' ? 'Logo updated.' : 'Photo updated.' })
+      setMessage({ ok: true, text: isLogo ? 'Logo updated.' : 'Photo updated.' })
     } catch {
       setMessage({ ok: false, text: 'Couldn’t upload that image. Try again.' })
     } finally {
